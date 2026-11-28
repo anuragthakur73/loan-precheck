@@ -95,7 +95,7 @@ def main(argv):
     LOGS.mkdir(exist_ok=True)
     conn = sqlite3.connect(LOGS / "checkpoints.sqlite", check_same_thread=False)
     try:
-        app = G.build(rules, SqliteSaver(conn))
+        app = G.build(rules, SqliteSaver(conn), HttpOneA(api) if api else None)   # judgement checks need 1A
         if "--resume" in argv:
             thread = _opt(argv, "--resume")
             if not G.paused(app, thread):

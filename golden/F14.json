@@ -80,7 +80,8 @@
           "rule_id": "DB-VL-007",
           "text": "TCS is not financed: 90% of the on-road price without TCS is Rs 10,80,000"
         }
-      ]
+      ],
+      "confirm": []
     }
   ]
 }

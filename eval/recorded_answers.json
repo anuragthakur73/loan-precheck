@@ -1,0 +1,167 @@
+{
+ "source": "SYNTHETIC: answers written by Claude (29 Nov 2026) in 1A's style to exercise the plumbing; not model output. Replace: python -m eval.run_eval --api http://127.0.0.1:8000 --record",
+ "answers": {
+  "Home loan pre-submission check against Demo Bank rule DB-HL-001 (Eligible purposes). Facts from the loan file: purpose: purchase resale; property: residential flat; ready. Branch officer's notes: \"Buyer is a dentist and will run her clinic from this flat after purchase; the family will keep living in their rented house.\". Question: under rule DB-HL-001, is this an eligible purpose for a Demo Bank home loan? Start your answer with Yes, No or Unclear. Answer Unclear if the notes do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "Yes. Purchase of a resale flat is an eligible purpose under Demo Bank rule DB-HL-001.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": null,
+     "rule_id": "DB-HL-001",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-001",
+     "cited_text": "",
+     "link": ""
+    }
+   ],
+   "cost_usd": 0.0011,
+   "request_id": "synthetic-F17-DB-HL-001"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-002 (Ineligible properties and uses). Facts from the loan file: purpose: purchase resale; property: residential flat; ready. Branch officer's notes: \"Buyer is a dentist and will run her clinic from this flat after purchase; the family will keep living in their rented house.\". Question: under rule DB-HL-002, can Demo Bank finance this property and this use? Start your answer with Yes, No or Unclear. Answer Unclear if the notes do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "No. Under DB-HL-002 Demo Bank does not finance a residential property the applicant intends to use for commercial purposes, and the notes say the flat will be used as a clinic.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": null,
+     "rule_id": "DB-HL-002",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-002",
+     "cited_text": "",
+     "link": ""
+    },
+    {
+     "chunk_id": null,
+     "rule_id": null,
+     "policy_version": null,
+     "doc_id": "RBI-CB-CREDIT-FAC-2025",
+     "clause_no": "92",
+     "cited_text": "",
+     "link": ""
+    }
+   ],
+   "cost_usd": 0.0011,
+   "request_id": "synthetic-F17-DB-HL-002"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-001 (Eligible purposes). Facts from the loan file: purpose: purchase resale; property: independent house; ready. Branch officer's notes: \"Independent house in an unauthorised colony. The society has applied for regularisation; the development charges have not been paid yet.\". Question: under rule DB-HL-001, is this an eligible purpose for a Demo Bank home loan? Start your answer with Yes, No or Unclear. Answer Unclear if the notes do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "Yes. Purchase of a house is an eligible purpose under Demo Bank rule DB-HL-001.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": null,
+     "rule_id": "DB-HL-001",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-001",
+     "cited_text": "",
+     "link": ""
+    }
+   ],
+   "cost_usd": 0.0011,
+   "request_id": "synthetic-F18-DB-HL-001"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-002 (Ineligible properties and uses). Facts from the loan file: purpose: purchase resale; property: independent house; ready. Branch officer's notes: \"Independent house in an unauthorised colony. The society has applied for regularisation; the development charges have not been paid yet.\". Question: under rule DB-HL-002, can Demo Bank finance this property and this use? Start your answer with Yes, No or Unclear. Answer Unclear if the notes do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "No. DB-HL-002 excludes property in an unauthorised colony unless it has been regularised and the development charges paid; the notes say the charges have not been paid.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": null,
+     "rule_id": "DB-HL-002",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-002",
+     "cited_text": "",
+     "link": ""
+    },
+    {
+     "chunk_id": null,
+     "rule_id": null,
+     "policy_version": null,
+     "doc_id": "RBI-CB-CREDIT-FAC-2025",
+     "clause_no": "92",
+     "cited_text": "",
+     "link": ""
+    }
+   ],
+   "cost_usd": 0.0011,
+   "request_id": "synthetic-F18-DB-HL-002"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-001 (Eligible purposes). Facts from the loan file: purpose: purchase resale; property: independent house; ready. Branch officer's notes: \"Seller mentioned that part of the ground floor could be let to a shop later. Buyer says the family will live there and has not decided about the shop.\". Question: under rule DB-HL-001, is this an eligible purpose for a Demo Bank home loan? Start your answer with Yes, No or Unclear. Answer Unclear if the notes do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "Yes. Purchase of a house is an eligible purpose under Demo Bank rule DB-HL-001.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": null,
+     "rule_id": "DB-HL-001",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-001",
+     "cited_text": "",
+     "link": ""
+    }
+   ],
+   "cost_usd": 0.0011,
+   "request_id": "synthetic-F19-DB-HL-001"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-002 (Ineligible properties and uses). Facts from the loan file: purpose: purchase resale; property: independent house; ready. Branch officer's notes: \"Seller mentioned that part of the ground floor could be let to a shop later. Buyer says the family will live there and has not decided about the shop.\". Question: under rule DB-HL-002, can Demo Bank finance this property and this use? Start your answer with Yes, No or Unclear. Answer Unclear if the notes do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "Unclear. DB-HL-002 excludes a residential property the applicant intends to use for commercial purposes, and the notes say the buyer has not decided about letting part of it to a shop.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": null,
+     "rule_id": "DB-HL-002",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-002",
+     "cited_text": "",
+     "link": ""
+    }
+   ],
+   "cost_usd": 0.0011,
+   "request_id": "synthetic-F19-DB-HL-002"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-001 (Eligible purposes). Facts from the loan file: purpose: purchase resale; property: residential flat; ready. Branch officer's notes: \"Buyer will live in the flat with family. Housing society is registered. Salary account with us for 6 years.\". Question: under rule DB-HL-001, is this an eligible purpose for a Demo Bank home loan? Start your answer with Yes, No or Unclear. Answer Unclear if the notes do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "Yes. Purchase of a resale flat for the family to live in is an eligible purpose under DB-HL-001.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": null,
+     "rule_id": "DB-HL-001",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-001",
+     "cited_text": "",
+     "link": ""
+    }
+   ],
+   "cost_usd": 0.0011,
+   "request_id": "synthetic-F20-DB-HL-001"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-002 (Ineligible properties and uses). Facts from the loan file: purpose: purchase resale; property: residential flat; ready. Branch officer's notes: \"Buyer will live in the flat with family. Housing society is registered. Salary account with us for 6 years.\". Question: under rule DB-HL-002, can Demo Bank finance this property and this use? Start your answer with Yes, No or Unclear. Answer Unclear if the notes do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "Yes. Nothing in the notes shows an unauthorised colony, a missing sanctioned plan or commercial use, which are the cases DB-HL-002 excludes.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": null,
+     "rule_id": "DB-HL-002",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-002",
+     "cited_text": "",
+     "link": ""
+    }
+   ],
+   "cost_usd": 0.0011,
+   "request_id": "synthetic-F20-DB-HL-002"
+  }
+ }
+}

@@ -44,7 +44,9 @@ def f07(**change):
     return d
 
 # ---------------------------------------------------------------- the graph equals the engine (ADR-002 unchanged)
-@pytest.mark.parametrize("g,e", RUNS, ids=IDS)
+PLAIN = [(g, e) for g, e in RUNS if not g["file"].get("notes")]       # files with notes: judgement step (S3)
+
+@pytest.mark.parametrize("g,e", PLAIN, ids=[f'{g["golden_id"]}@{e["as_on"]}' for g, e in PLAIN])
 def test_graph_report_equals_engine(g, e):
     """Officer says 'not yet' to every question, so the file is checked as it is: same report as engine.run."""
     a = app()
@@ -59,7 +61,7 @@ def test_only_missing_facts_pause_documents_do_not():
     paused = {}
     for gid, g in GOLD.items():
         a = app()
-        t, _ = go(a, g["file"])
+        t, _ = go(a, g["file"], FakeOneA() if g["file"].get("notes") else None)
         q = G.paused(a, t)
         paused[gid] = [x["id"] for x in q["questions"]] if q else []
     for gid, g in GOLD.items():
@@ -108,7 +110,7 @@ def test_resumed_file_is_rechecked_from_the_start():
     t, _ = go(a, f07())
     out = G.resume(a, t, {"applicants[0].credit_score": 760})
     assert out["trace"] == ["validate", "completeness", "ask_officer", "validate", "completeness", "rules", "checks",
-                            "report"]
+                            "judge", "report"]
 
 def test_invalid_answer_is_asked_again_and_not_stored():
     a = app()

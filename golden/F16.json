@@ -72,6 +72,8 @@
       "status": "Eligible",
       "pending": [],
       "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
         "DB-HL-003": "pass",
         "DB-HL-004": "pass",
         "DB-HL-005": "pass",
@@ -86,7 +88,8 @@
       },
       "deviations": [],
       "approver": null,
-      "fix": []
+      "fix": [],
+      "confirm": []
     },
     {
       "as_on": "2027-01-15",
@@ -94,6 +97,8 @@
       "status": "Not Eligible",
       "pending": [],
       "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
         "DB-HL-003": "pass",
         "DB-HL-004": "pass",
         "DB-HL-005": "pass",
@@ -113,7 +118,8 @@
           "rule_id": "DB-HL-009",
           "text": "Reduce the loan to Rs 56,00,000 (80% of the valuer's Rs 70,00,000, lower than the cost; RBI CF 111; no deviation)"
         }
-      ]
+      ],
+      "confirm": []
     }
   ]
 }

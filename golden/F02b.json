@@ -72,6 +72,8 @@
       "status": "Not Eligible",
       "pending": [],
       "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
         "DB-HL-003": "pass",
         "DB-HL-004": "pass",
         "DB-HL-005": "pass",
@@ -91,7 +93,8 @@
           "rule_id": "DB-HL-009",
           "text": "Reduce the loan to Rs 30,00,000: the 90% band applies up to Rs 30 lakh (RBI CF 111; no deviation on LTV)"
         }
-      ]
+      ],
+      "confirm": []
     }
   ]
 }

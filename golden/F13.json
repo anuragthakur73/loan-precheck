@@ -75,6 +75,8 @@
         "property.valuation_report"
       ],
       "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
         "DB-HL-003": "pass",
         "DB-HL-004": "pass",
         "DB-HL-005": "pass",
@@ -89,7 +91,8 @@
       },
       "deviations": [],
       "approver": null,
-      "fix": []
+      "fix": [],
+      "confirm": []
     }
   ]
 }

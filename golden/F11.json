@@ -72,6 +72,8 @@
       "status": "Not Eligible",
       "pending": [],
       "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
         "DB-HL-003": "pass",
         "DB-HL-004": "pass",
         "DB-HL-005": "pass",
@@ -91,7 +93,8 @@
           "rule_id": "DB-HL-012",
           "text": "Tenure of 30 years or less (no tenure deviation under v1.0)"
         }
-      ]
+      ],
+      "confirm": []
     },
     {
       "as_on": "2027-01-15",
@@ -99,6 +102,8 @@
       "status": "Eligible – Deviation Approval Required",
       "pending": [],
       "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
         "DB-HL-003": "pass",
         "DB-HL-004": "pass",
         "DB-HL-005": "pass",
@@ -115,7 +120,8 @@
         "DB-HL-012"
       ],
       "approver": "regional_credit_head",
-      "fix": []
+      "fix": [],
+      "confirm": []
     }
   ]
 }

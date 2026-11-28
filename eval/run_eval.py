@@ -1,7 +1,11 @@
 # run: python -m eval.run_eval [--api http://127.0.0.1:8000] [--json eval/reports/latest.json]    (Week 8 S4, ADR-004)
+#      python -m eval.run_eval --api http://127.0.0.1:8000 --record --repeat 3                     (Week 8 S3, ADR-005)
+# Judgement checks (files with officer's notes): offline they use eval/recorded_answers.json (its source is printed);
+# with --api they ask the live 1A; --record saves those answers as the new recording; --repeat N asks N times and
+# reports whether the verdicts agreed (the model's labels drifted between runs in Week 7).
 # Every golden run through the LangGraph workflow (officer: "not yet" to every question), scored against the
 # hand-written expected results. Five metrics (Week 8 plan), the first two are the ones that hurt a branch:
-#   1. missed pending items   - an item the file still needs that the check did not list (target 0)
+#   1. missed pending items   - an item the file still needs, or an "officer to confirm" question, not listed (target 0)
 #   2. wrongly passed files   - reported more favourably than expected: Eligible / Deviation when it is Not
 #                               Eligible or Query, or Eligible when it needs a deviation (target 0)
 #   3. check accuracy         - each expected check status matched
@@ -14,7 +18,9 @@ import csv, datetime, json, os, pathlib, sys
 from langgraph.checkpoint.memory import InMemorySaver
 from precheck import graph as G
 from precheck.engine import NE, OK, DEV, Q
+from precheck.onea import HttpOneA
 from precheck.rules import LiveRules, SnapshotRules
+from eval import recorded
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 D = datetime.date.fromisoformat
@@ -37,9 +43,10 @@ def score(results: list[tuple[dict, dict, dict]]) -> dict:
          "checks_expected": 0, "checks_right": 0, "status_right": 0, "results": 0, "results_cited": 0,
          "deviations_right": 0, "fixes_right": 0, "detail": []}
     for g, e, r in results:
-        got = [p["id"] for p in r["pending"] if p["stage"] == "pre_submission"]
-        missed = [x for x in e["pending"] if x not in got]
-        extra = [x for x in got if x not in e["pending"]]
+        got = [p["id"] for p in r["pending"] if p["stage"] == "pre_submission"] + [c["id"] for c in r.get("confirm", [])]
+        want = e["pending"] + e.get("confirm", [])
+        missed = [x for x in want if x not in got]
+        extra = [x for x in got if x not in want]
         wrong_pass = RANK[r["status"]] > RANK[e["status"]]
         bad_checks = {k: (r["checks"].get(k, {}).get("status"), v) for k, v in e["checks"].items()
                       if r["checks"].get(k, {}).get("status") != v}
@@ -47,7 +54,9 @@ def score(results: list[tuple[dict, dict, dict]]) -> dict:
                    if not (c.get("policy_version") and c.get("effective_from") and c.get("link"))]
         devs_ok = sorted(r["deviations"]) == sorted(e["deviations"]) and r["approver"] == e["approver"]
         fixes_ok = sorted(x["rule_id"] for x in r["fixes"]) == sorted(x["rule_id"] for x in e["fix"])
-        m["pending_expected"] += len(e["pending"])
+        m["pending_expected"] += len(want)
+        m["model_calls"] = m.get("model_calls", 0) + len(r.get("judgements", []))
+        m["model_cost"] = round(m.get("model_cost", 0.0) + sum(j["cost_usd"] for j in r.get("judgements", [])), 6)
         m["missed_pending"] += len(missed)
         m["extra_pending"] += len(extra)
         m["wrongly_passed"] += wrong_pass
@@ -64,12 +73,13 @@ def score(results: list[tuple[dict, dict, dict]]) -> dict:
                             "fixes_ok": fixes_ok})
     return m
 
-def run_all(rules) -> list:
-    app = G.build(rules, InMemorySaver())
+def run_all(rules, onea=None) -> list:
+    onea = onea if onea is not None else recorded.RecordedOneA()
+    app = G.build(rules, InMemorySaver(), onea)
     out = []
     for g, e in golden():
         t = G.new_thread(g["golden_id"])
-        st = G.start(app, G.intake(g["file"], None, D(e["as_on"])), t)
+        st = G.start(app, G.intake(g["file"], onea if g["file"].get("notes") else None, D(e["as_on"])), t)
         while (q := G.paused(app, t)):
             st = G.resume(app, t, {x["id"]: None for x in q["questions"]})
         out.append((g, e, st["report"]))
@@ -78,9 +88,10 @@ def run_all(rules) -> list:
 def _pct(a, b):
     return f"{100 * a / b:.1f}%" if b else "–"
 
-def render(m: dict, source: str) -> str:
+def render(m: dict, source: str, answers: str = "", repeat: dict | None = None) -> str:
     rv, n = reviewed()
     L = [f"Pre-check eval: {m['runs']} golden runs, rules from {source}",
+         f"Judgement checks: {m.get('model_calls', 0)} model calls, USD {m.get('model_cost', 0):.4f}; answers: {answers}",
          "",
          f"  1. missed pending items   {m['missed_pending']} of {m['pending_expected']}        (target 0)",
          f"  2. wrongly passed files   {m['wrongly_passed']} of {m['runs']}        (target 0)",
@@ -90,6 +101,8 @@ def render(m: dict, source: str) -> str:
          "",
          f"  also: extra pending items {m['extra_pending']}; deviations + approver right {m['deviations_right']}/{m['runs']}; "
          f"fixes right {m['fixes_right']}/{m['runs']}",
+         *([f"  judgement verdicts the same in all {repeat['n']} runs: {repeat['same']} of {repeat['checks']}"
+            + (f"  (differed: {', '.join(repeat['differed'])})" if repeat["differed"] else "")] if repeat else []),
          f"  golden files reviewed by a banker: {rv} of {n}"
          + ("  <- the expected results are Claude's until reviewed; do not quote these numbers yet" if rv < n else "")]
     bad = [d for d in m["detail"] if d["missed_pending"] or d["extra_pending"] or d["wrongly_passed"] or d["wrong_checks"]
@@ -108,11 +121,39 @@ def render(m: dict, source: str) -> str:
 def gate(m: dict) -> bool:
     return m["missed_pending"] == 0 and m["wrongly_passed"] == 0 and m["results_cited"] == m["results"]
 
+def consistency(runs: list[list]) -> dict:
+    """Did every judgement check get the same verdict in every repeat?"""
+    by = {}
+    for res in runs:
+        for g, e, r in res:
+            for j in r.get("judgements", []):
+                by.setdefault(f'{g["golden_id"]}:{j["rule_id"]}', []).append(j["verdict"])
+    differed = sorted(k for k, v in by.items() if len(set(v)) > 1)
+    return {"n": len(runs), "checks": len(by), "same": len(by) - len(differed), "differed": differed}
+
 def main(argv) -> int:
     api = argv[argv.index("--api") + 1] if "--api" in argv else None
     rules = LiveRules(api) if api else SnapshotRules()
-    m = score(run_all(rules))
-    text = render(m, api or "rules_snapshot/ (offline)")
+    n = int(argv[argv.index("--repeat") + 1]) if "--repeat" in argv else 1
+    if api:
+        onea = recorded.Recorder(HttpOneA(api)) if "--record" in argv else HttpOneA(api)
+        answers = f"live 1A {api}"
+    else:
+        onea = recorded.RecordedOneA()
+        answers = f"recorded ({onea.source.split(':')[0]})"
+    runs = [run_all(rules, onea) for _ in range(n)]
+    m = score(runs[0])
+    if n > 1:                                         # every run is scored; the worst one sets the gate
+        ms = [score(x) for x in runs]
+        m = max(ms, key=lambda x: (x["wrongly_passed"], x["missed_pending"], -x["checks_right"]))
+        m["model_calls"] = sum(x.get("model_calls", 0) for x in ms)
+        m["model_cost"] = round(sum(x.get("model_cost", 0) for x in ms), 6)
+    rep_ = consistency(runs) if n > 1 else None
+    text = render(m, api or "rules_snapshot/ (offline)", answers, rep_)
+    if "--record" in argv and api:
+        onea.save(f"live: bank-policy-qa {api} /v1/answer, recorded {datetime.date.today().isoformat()} "
+                  f"({len(onea.answers)} answers)")
+        text += f"\nrecorded {len(onea.answers)} answers to {recorded.PATH.relative_to(ROOT)}"
     print(text)
     if "--json" in argv:
         p = pathlib.Path(argv[argv.index("--json") + 1])

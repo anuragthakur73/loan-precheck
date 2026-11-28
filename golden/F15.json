@@ -80,7 +80,8 @@
           "rule_id": "DB-VL-009",
           "text": "Tenure of 84 months or less (no tenure deviation for car loans)"
         }
-      ]
+      ],
+      "confirm": []
     }
   ]
 }

@@ -1,7 +1,10 @@
 # The pre-check as a LangGraph workflow (Week 8 S1, ADR-003).
 #
 #   intake (outside the graph): validate -> mask notes via 1A /v1/mask        nothing raw reaches the checkpoint
-#   graph:  validate -> completeness -> [ask_officer -> validate -> completeness]* -> rules -> checks -> status -> report
+#   graph:  validate -> completeness -> [ask_officer -> validate -> completeness]* -> rules -> checks -> judge -> report
+# judge (Week 8 S3, ADR-005): judgement checks the code left "needs_judgement" because the notes must be read are put to
+# 1A /v1/answer, one call per rule; precheck/judge.py turns the answer into pass / fail / needs_judgement. The report
+# node decides the status (engine.status_of, with "officer to confirm" items from engine.confirm_of).
 #
 # ask_officer PAUSES the graph (LangGraph interrupt) when a pre-submission FACT is missing (a field, not a document).
 # The officer answers, or says "not yet" (None); the answers are applied to the file, which is then re-validated and
@@ -17,7 +20,8 @@ from langgraph.types import interrupt, Command
 from pydantic import ValidationError
 from precheck import engine
 from precheck.completeness import pending, Pending
-from precheck.engine import Check, Report, GOVERNANCE, NE, Q, DEV
+from precheck.engine import Check, Report, GOVERNANCE, JUDGEMENT, NE, Q, DEV
+from precheck import judge as J
 from precheck.rules import SnapshotRules
 from precheck.schema import LoanFile
 from precheck.onea import MaskUnavailable
@@ -33,6 +37,7 @@ class State(TypedDict, total=False):
     checks: dict               # rule_id -> Check as dict
     deviations: list
     gov: dict
+    judgements: list           # one record per model call (rule, masked question, verdict, citations, cost)
     report: dict               # engine.Report as dict
     trace: list                # node names in the order they ran
 
@@ -102,7 +107,7 @@ def _t(state: State, name: str) -> list:
     return state.get("trace", []) + [name]
 
 # ------------------------------------------------------------------ the graph
-def build(rules=None, checkpointer=None):
+def build(rules=None, checkpointer=None, onea=None):
     rules = rules or SnapshotRules()
     seen = {}                                         # one /v1/rules read per (product, date) per process: every node
     def in_force(product, as_on):                     # of a run sees the same version, and LiveRules is called once
@@ -179,6 +184,19 @@ def build(rules=None, checkpointer=None):
         return {"checks": {k: asdict(v) for k, v in checks.items()}, "deviations": devs, "gov": asdict(gov),
                 "trace": _t(state, "checks")}
 
+    def judge_node(state: State):
+        f = _lf(state)
+        pol = in_force(f.product, f.as_on)
+        checks, recs = dict(state["checks"]), []
+        for rid in JUDGEMENT.get(f.product, ()):
+            c = checks.get(rid)
+            if not c or c["status"] != "needs_judgement":
+                continue                              # decided by code (pass / fail / pending): no model call
+            st, note, rec = J.judge(rid, f, pol, onea)
+            checks[rid] = {**c, "status": st, "note": note}
+            recs.append(rec)
+        return {"checks": checks, "judgements": recs, "trace": _t(state, "judge")}
+
     def report_node(state: State):
         f, pend = _lf(state), _pend_from(state)
         pol_meta = state.get("policy")
@@ -188,12 +206,14 @@ def build(rules=None, checkpointer=None):
         else:
             pol = in_force(f.product, f.as_on)
             checks = _checks_from(state)
-            st = engine.status_of(pend, checks)
+            conf = engine.confirm_of(f.product, checks)
+            st = engine.status_of(pend, checks, conf)
             fixes = engine._fixes(f, rules, checks, Check(**state["gov"]), state["deviations"]) if st == NE else []
             gov_id = GOVERNANCE[f.product]
             r = Report(f.file_id, f.product, f.as_on.isoformat(), pol.version, st, [p.dict() for p in pend],
                        state["checks"], state["deviations"], pol.params(gov_id)["approver"] if st == DEV else None,
-                       fixes, [f"{f.product} policy v{pol.version} is a {pol.status}"] if pol.status != "approved" else [])
+                       fixes, [f"{f.product} policy v{pol.version} is a {pol.status}"] if pol.status != "approved" else [],
+                       conf, state.get("judgements", []))
         return {"report": r.dict(), "trace": _t(state, "report")}
 
     g = StateGraph(State)
@@ -202,13 +222,15 @@ def build(rules=None, checkpointer=None):
     g.add_node("ask_officer", ask_officer)
     g.add_node("rules", rules_node)
     g.add_node("checks", checks_node)
+    g.add_node("judge", judge_node)
     g.add_node("report", report_node)
     g.add_edge(START, "validate")
     g.add_edge("validate", "completeness")
     g.add_conditional_edges("completeness", after_completeness, ["ask_officer", "rules"])
     g.add_edge("ask_officer", "validate")             # answers -> re-validate and re-check from the start
     g.add_conditional_edges("rules", after_rules, ["checks", "report"])
-    g.add_edge("checks", "report")
+    g.add_edge("checks", "judge")
+    g.add_edge("judge", "report")
     g.add_edge("report", END)
     return g.compile(checkpointer=checkpointer)
 

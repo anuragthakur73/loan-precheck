@@ -11,6 +11,11 @@ from precheck.rules import SnapshotRules, Policy
 
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 GOVERNANCE = {"home_loan": "DB-HL-030", "vehicle_loan": "DB-VL-020"}
+# Judgement rules (Week 8 S3, ADR-005): code decides what the file's fields can; when the officer's notes must be read,
+# the check is "needs_judgement" here and the workflow asks 1A /v1/answer (precheck/judge.py). A judgement check that
+# stays "needs_judgement" is a question the OFFICER must settle before submission ("officer to confirm"), so the file
+# cannot be Eligible: status Query. (Not the same as the NTC score's needs_judgement, which is credit's call.)
+JUDGEMENT = {"home_loan": ("DB-HL-001", "DB-HL-002")}
 
 @dataclass
 class Check:
@@ -41,6 +46,8 @@ class Report:
     approver: str | None
     fixes: list = field(default_factory=list)
     notices: list = field(default_factory=list)
+    confirm: list = field(default_factory=list)       # judgement checks the officer must settle (ADR-005)
+    judgements: list = field(default_factory=list)    # model calls made for judgement checks: verdict, cites, cost
 
     def dict(self):
         return asdict(self)
@@ -92,6 +99,31 @@ def _on_road(v, includes):
 def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
     P, a, L, pr, out = pol.params, f.primary(), f.loan, f.property, {}
     years = L.tenure_months / 12 if L.tenure_months else None
+    notes = bool(f.notes and f.notes.strip())
+
+    if "DB-HL-001" in pol.rules:                             # purpose: the field by code; notes need reading
+        purposes = P("DB-HL-001").get("purposes") or []
+        if L.purpose is None:
+            out["DB-HL-001"] = Check("DB-HL-001", "pending")
+        elif L.purpose not in purposes:
+            out["DB-HL-001"] = Check("DB-HL-001", "fail", observed=L.purpose, limit=purposes,
+                                     note="purpose not in this version's list")
+        elif notes:
+            out["DB-HL-001"] = Check("DB-HL-001", "needs_judgement", observed=L.purpose,
+                                     note="purpose on the file is allowed; the officer's notes need reading")
+        else:
+            out["DB-HL-001"] = Check("DB-HL-001", "pass", observed=L.purpose)
+
+    if "DB-HL-002" in pol.rules:                             # ineligible property / use: text-only rule
+        if "sanctioned_plan" not in f.documents:
+            out["DB-HL-002"] = Check("DB-HL-002", "pending", note="sanctioned building plan not on file")
+        elif notes:
+            out["DB-HL-002"] = Check("DB-HL-002", "needs_judgement",
+                                     note="sanctioned plan on file; the officer's notes need reading")
+        else:
+            out["DB-HL-002"] = Check("DB-HL-002", "pass",
+                                     note="sanctioned plan on file; no notes, so nothing on the file shows an "
+                                          "excluded colony or use")
 
     p = P("DB-HL-003")                                       # applicant type / constitution
     excluded = set(p.get("excluded_applicants") or [])
@@ -384,11 +416,24 @@ def deviations(checks: dict[str, Check], pol: Policy, gov_id: str) -> tuple[list
     gov = Check(gov_id, "pass" if len(devs) <= maxdev else "fail", observed=len(devs), limit=maxdev)
     return devs, gov
 
-def status_of(pend, checks) -> str:
+def confirm_of(product: str, checks) -> list[dict]:
+    """Judgement checks still undecided: the officer must settle them before submission (ADR-005)."""
+    def st(c):
+        return c["status"] if isinstance(c, dict) else c.status
+    def note(c):
+        return c["note"] if isinstance(c, dict) else c.note
+    return [{"id": f"confirm:{rid}", "rule_id": rid, "note": note(checks[rid])}
+            for rid in JUDGEMENT.get(product, ()) if rid in checks and st(checks[rid]) == "needs_judgement"]
+
+def status_of(pend, checks, confirm=()) -> str:
+    """Order: something missing -> Query; a failure -> Not Eligible; a judgement the officer must settle -> Query;
+    deviations -> approval required; else Eligible."""
     if [p for p in pend if p.stage == "pre_submission"]:
         return Q
     if any(c.status == "fail" for c in checks.values()):
         return NE
+    if confirm:
+        return Q
     if any(c.status == "deviation" for c in checks.values()):
         return DEV
     return OK
@@ -414,14 +459,15 @@ def run(f: LoanFile, rules=None, as_on: datetime.date | None = None, _fixing=Tru
     for rid, c in checks.items():                        # cite the version in force for every result
         r = pol.rule(rid)
         c.policy_version, c.effective_from, c.rbi_ref, c.link = r["policy_version"], r["effective_from"], r["rbi_ref"], r["link"]
-    st = status_of(pend, checks)
+    conf = confirm_of(f.product, checks)
+    st = status_of(pend, checks, conf)
     fixes = []
     if st == NE and _fixing:
         fixes = _fixes(f, rules, checks, gov, devs)
     approver = pol.params(gov_id)["approver"] if st == DEV else None
     return Report(f.file_id, f.product, f.as_on.isoformat(), pol.version, st, [p.dict() for p in pend],
                   {k: asdict(v) for k, v in checks.items()}, devs, approver, fixes,
-                  [f"{f.product} policy v{pol.version} is a {pol.status}"] if pol.status != "approved" else [])
+                  [f"{f.product} policy v{pol.version} is a {pol.status}"] if pol.status != "approved" else [], conf)
 
 def _apply(f: LoanFile, change: str, to) -> LoanFile:
     d = f.model_dump()

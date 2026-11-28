@@ -75,7 +75,8 @@
       },
       "deviations": [],
       "approver": null,
-      "fix": []
+      "fix": [],
+      "confirm": []
     }
   ]
 }

@@ -83,7 +83,7 @@ def test_units_and_limit_direction():
     assert (c["DB-HL-011"]["observed"], c["DB-HL-011"]["limit"]) == ("57.1%", "at most 55%")
     assert c["DB-HL-021"]["limit"].startswith("at least") and c["DB-HL-012"]["limit"] == "at most 30 years"
     r, pol = report("F13")
-    assert view(r, pol)["checks"][2]["limit"] == "at least Rs 3,60,000 a year (ITR)"
+    assert {x["rule_id"]: x for x in view(r, pol)["checks"]}["DB-HL-005"]["limit"] == "at least Rs 3,60,000 a year (ITR)"
     assert rupees(1234567) == "Rs 12,34,567" and rupees(999) == "Rs 999" and person("regional_credit_head") == "Regional Credit Head"
 
 def test_draft_notice_in_plain_words():
@@ -150,8 +150,9 @@ def results():
 
 def test_eval_on_the_golden_set(results):
     m = E.score(results)
-    assert (m["runs"], m["missed_pending"], m["wrongly_passed"], m["extra_pending"]) == (19, 0, 0, 0)
-    assert m["checks_right"] == m["checks_expected"] and m["status_right"] == 19
+    assert (m["runs"], m["missed_pending"], m["wrongly_passed"], m["extra_pending"]) == (23, 0, 0, 0)
+    assert m["checks_right"] == m["checks_expected"] and m["status_right"] == 23
+    assert m["model_calls"] == 8 and m["pending_expected"] == 4             # 4 notes files x 2 rules; 3 pending + 1 confirm
     assert m["results_cited"] == m["results"] > 0 and E.gate(m)
 
 def _doctor(results, gid, fn):
@@ -172,7 +173,7 @@ def test_eval_wrongly_passed_is_only_the_favourable_direction(results, gid, new,
     def setst(r):
         r["status"] = new
     m = _doctor(results, gid, setst)
-    assert m["wrongly_passed"] == wrong and m["status_right"] == 18
+    assert m["wrongly_passed"] == wrong and m["status_right"] == 22
 
 def test_eval_citation_coverage(results):
     def uncite(r):
@@ -183,6 +184,7 @@ def test_eval_citation_coverage(results):
 def test_eval_cli_and_json(tmp_path, capsys):
     assert E.main(["--json", str(tmp_path / "e.json")]) == 0
     out = capsys.readouterr().out
-    assert "1. missed pending items   0 of 3" in out and "golden files reviewed by a banker: 0 of 16" in out
+    assert "1. missed pending items   0 of 4" in out and "golden files reviewed by a banker: 0 of 20" in out
+    assert "answers: recorded (SYNTHETIC)" in out
     j = json.loads((tmp_path / "e.json").read_text(encoding="utf-8"))
-    assert j["wrongly_passed"] == 0 and j["reviewed"] == [0, 16]
+    assert j["wrongly_passed"] == 0 and j["reviewed"] == [0, 20]

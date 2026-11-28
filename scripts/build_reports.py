@@ -7,20 +7,24 @@ from langgraph.checkpoint.memory import InMemorySaver
 from precheck import graph as G
 from precheck.report import view, to_markdown, to_html
 from precheck.rules import SnapshotRules
+from eval.recorded import RecordedOneA
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "reports"
 EXAMPLES = {"F01": "Eligible", "F04": "Eligible – Deviation Approval Required", "F12": "Not Eligible (3 deviations)",
-            "F13": "Query – Pending Documents", "F08": "Car loan, Not Eligible (90% of on-road price)"}
+            "F13": "Query – Pending Documents", "F08": "Car loan, Not Eligible (90% of on-road price)",
+            "F17": "Not Eligible: notes show commercial use (judgement check)",
+            "F19": "Query: officer to confirm (judgement check undecided)"}
 
 def build(rules=None) -> dict[str, str]:
     rules = rules or SnapshotRules()
-    app = G.build(rules, InMemorySaver())
+    onea = RecordedOneA()                             # judgement checks: recorded 1A answers (eval/recorded.py)
+    app = G.build(rules, InMemorySaver(), onea)
     files = {}
     for gid in EXAMPLES:
         g = json.loads((ROOT / "golden" / f"{gid}.json").read_text(encoding="utf-8"))
         t = G.new_thread(gid)
-        st = G.start(app, G.intake(g["file"]), t)
+        st = G.start(app, G.intake(g["file"], onea if g["file"].get("notes") else None), t)
         while (q := G.paused(app, t)):
             st = G.resume(app, t, {x["id"]: None for x in q["questions"]})
         r = st["report"]

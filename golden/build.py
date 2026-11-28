@@ -48,12 +48,12 @@ CAR_BASE = {  # F09 (age 35 here; F09 itself uses 58): every check passes
                 "accessories": 0, "extended_warranty": 0, "tcs": 0, "fuel_type": "petrol"},
     "documents": CAR_DOCS}
 
-HL_CHECKS = ["DB-HL-003", "DB-HL-004", "DB-HL-005", "DB-HL-007", "DB-HL-008", "DB-HL-009", "DB-HL-010",
+HL_CHECKS = ["DB-HL-001", "DB-HL-002", "DB-HL-003", "DB-HL-004", "DB-HL-005", "DB-HL-007", "DB-HL-008", "DB-HL-009", "DB-HL-010",
              "DB-HL-011", "DB-HL-012", "DB-HL-021", "DB-HL-030"]
 CAR_CHECKS = ["DB-VL-002", "DB-VL-003", "DB-VL-004", "DB-VL-005", "DB-VL-006", "DB-VL-007", "DB-VL-008",
               "DB-VL-009", "DB-VL-020"]
 
-def run(as_on, version, status, checks_over=None, pending=(), deviations=(), fix=(), product="home_loan"):
+def run(as_on, version, status, checks_over=None, pending=(), deviations=(), fix=(), product="home_loan", confirm=()):
     """One expected result. Every check not named in checks_over is expected to PASS (written by hand: the facts were
     set up so they pass; tests/test_golden.py re-checks the numeric ones against the policy text)."""
     names = HL_CHECKS if product == "home_loan" else CAR_CHECKS
@@ -61,7 +61,8 @@ def run(as_on, version, status, checks_over=None, pending=(), deviations=(), fix
     checks.update(checks_over or {})
     return {"as_on": as_on, "policy_version": version, "status": status, "pending": list(pending), "checks": checks,
             "deviations": list(deviations), "approver": RCH if deviations and status == DEV else None,
-            "fix": [{"rule_id": r, "text": t} for r, t in fix]}
+            "fix": [{"rule_id": r, "text": t} for r, t in fix],
+            "confirm": [f"confirm:{r}" for r in confirm]}
 
 # ---- the golden files: (id, title, base, changes, expected runs). Order = report order.
 G = [
@@ -152,6 +153,30 @@ G = [
       run("2027-01-15", "1.1.0", NE, {"DB-HL-009": "fail"},            # v1.1: 60 / 70 lakh = 85.7% > 80%
           fix=[("DB-HL-009", "Reduce the loan to Rs 56,00,000 (80% of the valuer's Rs 70,00,000, lower than the "
                              "cost; RBI CF 111; no deviation)")])]),
+    # ---- Week 8 S3 (ADR-005): judgement checks. The officer's notes are read against DB-HL-001 / DB-HL-002 (text-only
+    # rules) by 1A /v1/answer. Expected results from the rule TEXT: DB-HL-002 "does not finance: property in an
+    # unauthorised colony, unless the colony has been regularised and the development and other charges have been
+    # paid; property without a sanctioned building plan; or a residential property the applicant intends to use for
+    # commercial purposes". DB-HL-001 lists purposes; the notes below do not change the purpose (purchase of a flat
+    # or house), so DB-HL-001 is expected to pass in all four. Notes hold no personal data.
+    ("F17", "Notes: the buyer will run a clinic from the residential flat (commercial use)", HL_BASE,
+     {"notes": "Buyer is a dentist and will run her clinic from this flat after purchase; the family will keep "
+               "living in their rented house."},
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-002": "fail"})]),
+    ("F18", "Notes: house in an unauthorised colony, regularisation applied for, charges not paid", HL_BASE,
+     {"property": {"type": "independent_house"},
+      "notes": "Independent house in an unauthorised colony. The society has applied for regularisation; the "
+               "development charges have not been paid yet."},
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-002": "fail"})]),
+    ("F19", "Notes: use not decided (part of the ground floor may be let to a shop): officer to confirm", HL_BASE,
+     {"property": {"type": "independent_house"},
+      "notes": "Seller mentioned that part of the ground floor could be let to a shop later. Buyer says the family "
+               "will live there and has not decided about the shop."},
+     [run("2027-01-15", "1.1.0", Q, {"DB-HL-002": "needs_judgement"}, confirm=["DB-HL-002"])]),
+    ("F20", "Notes with nothing excluded: buyer will live in the flat (control)", HL_BASE,
+     {"notes": "Buyer will live in the flat with family. Housing society is registered. Salary account with us "
+               "for 6 years."},
+     [run("2027-01-15", "1.1.0", OK)]),
 ]
 
 def numbers(f: dict) -> dict:

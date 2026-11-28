@@ -18,7 +18,7 @@ RUN_IDS = [f'{g["golden_id"]}@{r["as_on"]}' for g, r in RUNS]
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 
 def test_golden_set_is_complete_and_built_from_source():
-    assert len(FILES) == 16 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
+    assert len(FILES) == 20 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
                                                "F11", "F12", "F13", "F14"}            # the 14 in the Week 7 plan
     assert FILES == build(), "golden/*.json differ from golden/build.py: run python -m golden.build"
 
@@ -112,10 +112,18 @@ def test_status_follows_the_order_of_precedence(gid, run):
         want = Q
     elif any(s == "fail" for s in c.values()):
         want = NE
+    elif run.get("confirm"):                              # a judgement the officer must settle (ADR-005)
+        want = Q
     elif devs:
         want = DEV
     else:
         want = OK
     assert run["status"] == want
     assert (run["approver"] == "regional_credit_head") == (want == DEV)
-    assert bool(run["fix"]) == (want == NE)               # every Not Eligible says what change would fix it
+    judged = {"DB-HL-001", "DB-HL-002"}                   # excluded property / use: no change of figures fixes it
+    if want == NE and not any(s == "fail" and k not in judged for k, s in c.items()):
+        assert not run["fix"]
+    else:
+        assert bool(run["fix"]) == (want == NE)           # every other Not Eligible says what change would fix it
+    assert [x.split(":", 1)[1] for x in run.get("confirm", [])] == [k for k, s in c.items() if s == "needs_judgement"
+                                                                   and k in judged]

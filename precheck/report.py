@@ -18,6 +18,8 @@ RBI = {"CF": ("RBI (Commercial Banks – Credit Facilities) Directions, 2025",
 
 MEANING = {
     Q: "Not ready to submit. Collect the items in section 1, then run the check again.",
+    "confirm": "Not ready to submit. Settle the items marked \"officer to confirm\" in section 1 (the officer's notes "
+               "could not be decided against the rule), then run the check again.",
     NE: "Do not submit as it is. A check fails that cannot be deviated, or there are more deviations than allowed. "
         "Section 4 shows a change that would fix it, re-checked.",
     DEV: "Can be submitted with a deviation request to the {approver} (section 3). The pre-check does not predict "
@@ -27,7 +29,8 @@ MEANING = {
 RESULT = {"pass": "Pass", "fail": "Fails", "deviation": "Deviation – approval required", "pending": "Pending (data missing)",
           "needs_judgement": "Needs officer / credit judgement"}
 # what each check's observed value is, and its unit (rs, pct, yrs, months, n, text)
-WHAT = {"DB-HL-003": ("Applicant type", "text"), "DB-HL-004": ("Age at maturity", "yrs"),
+WHAT = {"DB-HL-001": ("Purpose", "text"), "DB-HL-002": ("Property and use", "text"),
+        "DB-HL-003": ("Applicant type", "text"), "DB-HL-004": ("Age at maturity", "yrs"),
         "DB-HL-005": ("Income", "rs"), "DB-HL-007": ("Credit score", "n"), "DB-HL-008": ("Loan amount", "rs"),
         "DB-HL-009": ("LTV", "pct"), "DB-HL-010": ("Property cost counted", "rs"), "DB-HL-011": ("FOIR", "pct"),
         "DB-HL-012": ("Tenure", "yrs"), "DB-HL-021": ("Residual life of the building", "yrs"),
@@ -147,7 +150,10 @@ def view(r: dict, pol, answers=()) -> dict:
         "policy": (f"Demo Bank {PRODUCT[r['product']].lower()} policy v{r['policy_version']}"
                    f" ({pol.status}, in force from {date(pol.effective_from)})") if pol and r["policy_version"] else
                   "no Demo Bank policy in force on this date",
-        "status": r["status"], "meaning": MEANING[r["status"]].format(approver=approver or "approver"),
+        "status": r["status"],
+        "meaning": (MEANING["confirm"] if r["status"] == Q and r.get("confirm")
+                    and not [p for p in r["pending"] if p["stage"] == "pre_submission"]
+                    else MEANING[r["status"]]).format(approver=approver or "approver"),
         "notices": [_notice(n) for n in r["notices"]],
         "pending": [p for p in r["pending"] if p["stage"] == "pre_submission"],
         "later": [p for p in r["pending"] if p["stage"] != "pre_submission"],
@@ -156,7 +162,19 @@ def view(r: dict, pol, answers=()) -> dict:
         "max_dev": gov_c["limit"] if gov_c else None, "gov": gov,
         "fixes": [{"rule_id": x["rule_id"], "text": x["text"], "rechecked": x["rechecked"]} for x in r["fixes"]],
         "answers": list(answers),
+        "confirm": [{"rule_id": c["rule_id"], "title": pol.rule(c["rule_id"])["title"] if pol else c["rule_id"],
+                     "why": _confirm_why(c["note"])} for c in r.get("confirm", [])],
+        "judgements": [{"rule_id": j["rule_id"], "verdict": RESULT[j["verdict"]],
+                        "answer": ("[synthetic example, not model output] " if str(j.get("request_id") or "")
+                                   .startswith("synthetic") else "") + (j["answer"] or "–"),
+                        "cited": ", ".join(j["cited"]) or "–", "cost": j["cost_usd"]} for j in r.get("judgements", [])],
+        "model_cost": round(sum(j["cost_usd"] for j in r.get("judgements", [])), 6),
     }
+
+def _confirm_why(note: str) -> str:
+    """'officer to confirm: the notes do not say enough (model: unclear) ("Unclear - ...")' -> the reason only."""
+    note = re.sub(r'\s*\(".*"\)$', "", note or "")
+    return note.split("officer to confirm: ", 1)[-1] if "officer to confirm" in note else note
 
 # ------------------------------------------------------------------ Markdown
 def _cell(s) -> str:
@@ -171,7 +189,11 @@ def to_markdown(v: dict) -> str:
     if v["pending"]:
         L += ["| Item | Needed by |", "|---|---|"] + [f"| {_cell(p['label'])} | {p['rule_id'] or '–'} |" for p in v["pending"]]
     else:
-        L.append("Nothing pending.")
+        L.append("No documents or facts missing." if v["confirm"] else "Nothing pending.")
+    if v["confirm"]:
+        L += ["", "**Officer to confirm before submission** (read the rule against what you know of the property and its use):",
+              "", "| Rule | Question | Why it is open |", "|---|---|---|"]
+        L += [f"| {c['rule_id']} | {_cell(c['title'])} | {_cell(c['why'])} |" for c in v["confirm"]]
     if v["later"]:
         L += ["", "Before disbursement (not a blocker now): " + "; ".join(f"{p['label']} ({p['rule_id']})" for p in v["later"])]
     L += ["", "## 2. Policy checks", "",
@@ -197,6 +219,13 @@ def to_markdown(v: dict) -> str:
     if v["fixes"]:
         L += ["", "## 4. What would make it eligible (each change re-checked)", ""]
         L += [f"- {x['rule_id']}: {x['text']} → re-checked: **{x['rechecked']}**" for x in v["fixes"]]
+    if v["judgements"]:
+        L += ["", "## Notes read by the model (1A /v1/answer, masked notes)", "",
+              "| Rule | Result | Model's answer (start) | Cited | Cost (USD) |", "|---|---|---|---|---|"]
+        L += [f"| {j['rule_id']} | {j['verdict']} | {_cell(j['answer'])} | {_cell(j['cited'])} | {j['cost']:.4f} |"
+              for j in v["judgements"]]
+        L += ["", f"Model cost for this file: USD {v['model_cost']:.4f}. A Yes counts only with the rule cited at the "
+                  "version in force and no condition; anything unclear goes back to the officer."]
     if v["answers"]:
         L += ["", "## Answers given by the officer during this check", ""]
         L += [f"- `{a['id']}` = {a['value']} (round {a['round']})" for a in v["answers"]]
@@ -239,7 +268,12 @@ def to_html(v: dict) -> str:
                  "".join(f"<tr><td>{e(p['label'])}</td><td>{e(p['rule_id'] or '–')}</td></tr>" for p in v["pending"]) +
                  "</table>")
     else:
-        H.append("<p>Nothing pending.</p>")
+        H.append("<p>No documents or facts missing.</p>" if v["confirm"] else "<p>Nothing pending.</p>")
+    if v["confirm"]:
+        H.append("<p><b>Officer to confirm before submission</b> (read the rule against what you know of the property "
+                 "and its use):</p><table><tr><th>Rule</th><th>Question</th><th>Why it is open</th></tr>" +
+                 "".join(f"<tr><td class=\"nw\">{e(c['rule_id'])}</td><td>{e(c['title'])}</td><td>{e(c['why'])}</td></tr>"
+                         for c in v["confirm"]) + "</table>")
     if v["later"]:
         H.append("<p><small>Before disbursement (not a blocker now): " +
                  "; ".join(f"{e(p['label'])} ({e(p['rule_id'])})" for p in v["later"]) + "</small></p>")
@@ -268,6 +302,13 @@ def to_html(v: dict) -> str:
         H.append("<h2>4. What would make it eligible (each change re-checked)</h2><ul>" +
                  "".join(f"<li>{e(x['rule_id'])}: {e(x['text'])} → re-checked: <b>{e(x['rechecked'])}</b></li>"
                          for x in v["fixes"]) + "</ul>")
+    if v["judgements"]:
+        H.append("<h2>Notes read by the model (1A /v1/answer, masked notes)</h2><table><tr><th>Rule</th><th>Result</th>"
+                 "<th>Model's answer (start)</th><th>Cited</th><th>Cost (USD)</th></tr>" +
+                 "".join(f"<tr><td class=\"nw\">{e(j['rule_id'])}</td><td>{e(j['verdict'])}</td><td>{e(j['answer'])}</td>"
+                         f"<td>{e(j['cited'])}</td><td>{j['cost']:.4f}</td></tr>" for j in v["judgements"]) +
+                 f"</table><p><small>Model cost for this file: USD {v['model_cost']:.4f}. A Yes counts only with the rule "
+                 "cited at the version in force and no condition; anything unclear goes back to the officer.</small></p>")
     if v["answers"]:
         H.append("<h2>Answers given by the officer during this check</h2><ul>" +
                  "".join(f"<li><code>{e(a_['id'])}</code> = {e(str(a_['value']))} (round {a_['round']})</li>"

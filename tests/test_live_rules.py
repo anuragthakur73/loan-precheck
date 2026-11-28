@@ -151,12 +151,15 @@ def test_live_rules_refuse_another_api_version(monkeypatch):
 def test_compare_finds_no_difference_on_the_snapshot_rules():
     from langgraph.checkpoint.memory import InMemorySaver
     from precheck import graph as G
-    app = G.build(SnapshotRules(), InMemorySaver())
+    from eval.recorded import RecordedOneA
+    one = RecordedOneA()
+    app = G.build(SnapshotRules(), InMemorySaver(), one)
     n = 0
     for g, e in L.golden_runs():
-        assert L.compare(L.run_graph(app, g["file"], D(e["as_on"]))["report"], e) == []
+        assert L.compare(L.run_graph(app, g["file"], D(e["as_on"]), one if g["file"].get("notes") else None)["report"],
+                         e) == []
         n += 1
-    assert n == 19
+    assert n == 23
 
 def test_compare_reports_each_difference():
     g, e = next((g, e) for g, e in L.golden_runs() if g["golden_id"] == "F12")

@@ -2,6 +2,8 @@
 # Every golden run through the LangGraph workflow with LIVE rules from 1A (GET /v1/rules) and 1A's masking, compared
 #   1. with the hand-written expected result (status, version, pending, every check, deviations, approver, fixes), and
 #   2. with the same file checked offline on rules_snapshot/ (the two reports must be identical).
+# Files with officer's notes (F17-F20) also run their judgement checks through 1A /v1/answer (model calls, about
+# USD 0.001 each); for them the comparison is with the expected result only, as the engine alone cannot read notes.
 # Plus one live masking check: F07 with a name and a PAN in the notes, masked by 1A's real /v1/mask before the graph.
 # Exit 0 only if everything matches. Writes nothing to the repo (checkpoints in memory).
 import datetime, json, pathlib, sys, time
@@ -36,6 +38,9 @@ def compare(r: dict, e: dict) -> list[str]:
             out.append(f"{rid}: {have}, expected {want}")
     if sorted(r["deviations"]) != sorted(e["deviations"]):
         out.append(f"deviations: {r['deviations']}, expected {e['deviations']}")
+    got_c, want_c = [c["id"] for c in r.get("confirm", [])], e.get("confirm", [])
+    if got_c != want_c:
+        out.append(f"officer to confirm: {got_c}, expected {want_c}")
     if sorted(x["rule_id"] for x in r["fixes"]) != sorted(x["rule_id"] for x in e["fix"]):
         out.append(f"fixes: {[x['rule_id'] for x in r['fixes']]}, expected {[x['rule_id'] for x in e['fix']]}")
     return out
@@ -50,13 +55,13 @@ def run_graph(app, data, as_on, onea=None) -> dict:
 def main(base: str) -> int:
     live, snap = LiveRules(base), SnapshotRules()
     onea = HttpOneA(base)
-    app = G.build(live, InMemorySaver())
+    app = G.build(live, InMemorySaver(), onea)           # files with notes: judgement checks ask the live 1A
     t0, ok, rows = time.time(), 0, []
     for g, e in golden_runs():
         rid = f'{g["golden_id"]}@{e["as_on"]}'
         r = run_graph(app, g["file"], D(e["as_on"]), onea)["report"]
         diff = compare(r, e)
-        if r != run(LoanFile.model_validate(g["file"]), snap, as_on=D(e["as_on"])).dict():
+        if not g["file"].get("notes") and r != run(LoanFile.model_validate(g["file"]), snap, as_on=D(e["as_on"])).dict():
             diff.append("live report differs from the offline (snapshot) report")
         ok += not diff
         rows.append((rid, r["status"], r["policy_version"], diff))
@@ -70,7 +75,7 @@ def main(base: str) -> int:
     name, pan = "Ramesh Sharma", "ABCDE1234F"
     f07 = json.loads((ROOT / "golden" / "F07.json").read_text(encoding="utf-8"))["file"]
     f07["notes"] = f"Customer {name}, PAN {pan}, resale flat; society NOC awaited"
-    out = run_graph(G.build(live, InMemorySaver()), f07, None, onea)
+    out = run_graph(G.build(live, InMemorySaver(), onea), f07, None, onea)
     masked = out["file"]["notes"]
     mask_ok = name not in masked and "Ramesh" not in masked and pan not in masked and "NOC" in masked
     print(f"live masking: {'ok  ' if mask_ok else 'FAIL'} notes -> {masked!r}  entities {out['mask_entities']}")
