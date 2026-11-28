@@ -1,4 +1,5 @@
 # run: python -m precheck golden/F12.json [--as-on 2026-12-15] [--api http://127.0.0.1:8000] [--json] [--engine]
+#      python -m precheck golden/F13.json --report reports/ --no-ask   (officer report: reports/F13.md + .html)
 #      python -m precheck --resume F07-1a2b3c4d --answer applicants[0].credit_score=760   (a paused file, later)
 # Prints the pre-submission report: 1. pending items, 2. policy checks with rule + version, 3. deviations, fixes.
 # Default: the LangGraph workflow (Week 8 S1, ADR-003); a missing fact pauses it and the officer is asked. Paused
@@ -12,7 +13,7 @@ from precheck.rules import SnapshotRules, LiveRules
 
 ICON = {"pass": "ok  ", "fail": "FAIL", "deviation": "DEV ", "pending": "....", "needs_judgement": "?   "}
 LOGS = pathlib.Path(__file__).resolve().parent.parent / "logs"
-VALUED = ("--as-on", "--api", "--resume", "--answer")
+VALUED = ("--as-on", "--api", "--resume", "--answer", "--report")
 
 def _opt(argv, name):
     return argv[argv.index(name) + 1] if name in argv else None
@@ -45,6 +46,17 @@ def format_report(r: dict) -> str:
     out += [f"   fix {x['rule_id']}: {x['text']}  [re-checked: {x['rechecked']}]" for x in r["fixes"]]
     return "\n".join(out)
 
+def _write_report(r: dict, rules, folder: str, answers=()):
+    from precheck.report import view, to_markdown, to_html
+    pol = rules.in_force(r["product"], datetime.date.fromisoformat(r["as_on"])) if r["policy_version"] else None
+    v = view(r, pol, answers)
+    out = pathlib.Path(folder)
+    out.mkdir(parents=True, exist_ok=True)
+    for ext, text in (("md", to_markdown(v)), ("html", to_html(v))):
+        with open(out / f"{r['file_id']}.{ext}", "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+    print(f"report: {out / (r['file_id'] + '.md')} and .html")
+
 def _show(r: dict, as_json: bool, answers=()):
     if as_json:
         print(json.dumps(r, indent=2, ensure_ascii=False, default=str))
@@ -71,7 +83,10 @@ def main(argv):
 
     if "--engine" in argv:                            # Week 7 path: checks only, no workflow, no notes
         data = json.loads(open(files[0], encoding="utf-8").read())
-        _show(run(LoanFile.model_validate(data.get("file", data)), rules, as_on=as_on).dict(), as_json)
+        r = run(LoanFile.model_validate(data.get("file", data)), rules, as_on=as_on).dict()
+        _show(r, as_json)
+        if "--report" in argv:
+            _write_report(r, rules, _opt(argv, "--report"))
         return 0
 
     from langgraph.checkpoint.sqlite import SqliteSaver
@@ -95,6 +110,9 @@ def main(argv):
             out = G.start(app, G.intake(data, HttpOneA(api) if api else None, as_on), thread)
         while (q := G.paused(app, thread)):
             print(f"{q['file_id']}: paused (run {thread}) - the officer is asked:")
+            if "--no-ask" in argv:                    # batch: "not yet" to every question, report what is missing
+                out = G.resume(app, thread, {x["id"]: None for x in q["questions"]})
+                continue
             if not sys.stdin.isatty():
                 for x in q["questions"]:
                     print(f"   - {x['label']} ({x['rule_id']}): --answer {x['id']}=<value>")
@@ -102,6 +120,8 @@ def main(argv):
                 return 3
             out = G.resume(app, thread, _ask_tty(q))
         _show(out["report"], as_json, out.get("answers", []))
+        if "--report" in argv:
+            _write_report(out["report"], rules, _opt(argv, "--report"), out.get("answers", []))
     finally:
         conn.close()
     return 0

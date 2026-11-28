@@ -1,0 +1,188 @@
+# Week 8 S4 (ADR-004): the officer report (Markdown + HTML from one view) and the eval script. Offline.
+import copy, datetime, html, json, os, pathlib, re
+import pytest
+from precheck.engine import run, NE, OK, DEV, Q
+from precheck.report import view, to_markdown, to_html, person, rupees, RBI
+from precheck.rules import SnapshotRules
+from precheck.schema import LoanFile
+from eval import run_eval as E
+from scripts import build_reports as B
+
+ROOT = pathlib.Path(__file__).parent.parent
+RULES = SnapshotRules()
+D = datetime.date.fromisoformat
+GOLD = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "golden").glob("F*.json"))}
+RUNS = [(g, e) for g in GOLD.values() for e in g["expected"]]
+IDS = [f'{g["golden_id"]}@{e["as_on"]}' for g, e in RUNS]
+
+def report(gid, as_on=None):
+    g = GOLD[gid]
+    d = D(as_on or g["expected"][0]["as_on"])
+    r = run(LoanFile.model_validate(g["file"]), RULES, as_on=d).dict()
+    return r, RULES.in_force(r["product"], d)
+
+def text_of(h: str) -> str:
+    """What a reader sees: no <style>, no tags."""
+    return html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<style>.*?</style>", " ", h, flags=re.S)))
+
+# ---------------------------------------------------------------- the report
+@pytest.mark.parametrize("g,e", RUNS, ids=IDS)
+def test_markdown_and_html_say_the_same_things(g, e):
+    r, pol = report(g["golden_id"], e["as_on"])
+    v = view(r, pol)
+    md, page = to_markdown(v), text_of(to_html(v))
+    assert f"Status: {r['status']}" in md and r["status"] in page
+    for c in v["checks"]:                                    # every check, with its result, value, limit, version
+        for s in (c["rule_id"], c["result"], c["observed"], c["limit"], f"v{c['version']}", c["effective"], c["rbi"]):
+            assert s in md and s in page, (c["rule_id"], s)
+    for p in v["pending"]:
+        assert p["label"] in md and p["label"] in page
+    for d in v["deviations"]:
+        assert d["allowed"] in md and d["allowed"] in page and d["approver"] in md and d["approver"] in page
+    for x in v["fixes"]:
+        assert x["rechecked"] in md and x["rechecked"] in page
+
+@pytest.mark.parametrize("g,e", RUNS, ids=IDS)
+def test_officer_text_has_no_codes(g, e):
+    """No param keys or snake_case codes in what the officer reads (links and the answers list excepted)."""
+    r, pol = report(g["golden_id"], e["as_on"])
+    page = text_of(re.sub(r'href="[^"]*"', "", to_html(view(r, pol))))
+    assert not re.findall(r"\b[a-z]+_[a-z_]+\b", page), re.findall(r"\b[a-z]+_[a-z_]+\b", page)
+
+def test_order_is_pending_checks_deviations_fix():
+    r, pol = report("F12")
+    md = to_markdown(view(r, pol))
+    i = [md.index(h) for h in ("## 1. Pending", "## 2. Policy checks", "## 3. Deviations", "## 4. What would")]
+    assert i == sorted(i)
+
+def test_f12_too_many_deviations_and_the_rechecked_fix():
+    r, pol = report("F12")
+    md = to_markdown(view(r, pol))
+    assert "**3 deviations; DB-HL-030 allows at most 2 on one loan**" in md
+    assert "| DB-HL-007 | Credit score | 690 | at least 700 | score down to 680 | Regional Credit Head |" in md
+    assert "A tenure of 30 years leaves 2" in md and f"re-checked: **{DEV}**" in md
+
+def test_f04_deviation_names_the_approver_and_never_predicts():
+    r, pol = report("F04")
+    v = view(r, pol)
+    assert r["status"] == DEV and "deviation request to the Regional Credit Head" in v["meaning"]
+    md = to_markdown(v)
+    assert "does not predict whether it will be approved" in md
+    assert not re.search(r"\b(likely|probably|chance|expected to be approved)\b", md, re.I)
+
+def test_f13_pending_first_with_the_rule():
+    r, pol = report("F13")
+    md = to_markdown(view(r, pol))
+    assert "| Market value (valuation) | DB-HL-009 |" in md and "| Valuation report | DB-HL-009 |" in md
+    assert "Collect the items in section 1" in md
+
+def test_units_and_limit_direction():
+    r, pol = report("F12")
+    c = {x["rule_id"]: x for x in view(r, pol)["checks"]}
+    assert (c["DB-HL-005"]["observed"], c["DB-HL-005"]["limit"]) == ("Rs 90,000 a month", "at least Rs 25,000 a month")
+    assert (c["DB-HL-011"]["observed"], c["DB-HL-011"]["limit"]) == ("57.1%", "at most 55%")
+    assert c["DB-HL-021"]["limit"].startswith("at least") and c["DB-HL-012"]["limit"] == "at most 30 years"
+    r, pol = report("F13")
+    assert view(r, pol)["checks"][2]["limit"] == "at least Rs 3,60,000 a year (ITR)"
+    assert rupees(1234567) == "Rs 12,34,567" and rupees(999) == "Rs 999" and person("regional_credit_head") == "Regional Credit Head"
+
+def test_draft_notice_in_plain_words():
+    r, pol = report("F12")
+    assert view(r, pol)["notices"] == ["Policy v1.1.0 is a draft: not yet approved by the bank. Results show what it "
+                                       "would require; confirm with credit before relying on them."]
+    r, pol = report("F16", "2026-12-15")                     # v1.0.0 is approved: no notice
+    assert view(r, pol)["notices"] == []
+
+def test_html_escapes_and_has_no_scripts():
+    r, pol = report("F12")
+    v = view(r, pol)
+    v["checks"][0]["note"] = "<script>alert(1)</script> & co"
+    h = to_html(v)
+    assert "<script" not in h and "&lt;script&gt;" in h and "&amp; co" in h
+
+def test_rbi_link_for_cited_paragraphs_only():
+    r, pol = report("F12")
+    c = {x["rule_id"]: x for x in view(r, pol)["checks"]}
+    assert c["DB-HL-009"]["rbi"].endswith("para 111") and c["DB-HL-009"]["rbi_url"] == RBI["CF"][1]
+    assert c["DB-HL-011"]["rbi"] == "Bank rule only" and c["DB-HL-011"]["rbi_url"] is None
+
+@pytest.mark.skipif(not (ROOT.parent / "bank-policy-qa" / "data" / "sources.yaml").is_file(),
+                    reason="bank-policy-qa checkout not next to this repo")
+def test_rbi_pages_match_1a_sources():
+    src = (ROOT.parent / "bank-policy-qa" / "data" / "sources.yaml").read_text(encoding="utf-8")
+    for _, url in RBI.values():
+        assert f'source_url: "{url}"' in src
+
+def test_example_reports_are_what_the_code_prints():
+    files = B.build()
+    assert sorted(files) == sorted(p.name for p in (ROOT / "docs" / "reports").iterdir())
+    for name, text in files.items():
+        assert (ROOT / "docs" / "reports" / name).read_text(encoding="utf-8") == text, f"run python -m scripts.build_reports ({name})"
+
+def test_report_is_deterministic():
+    assert B.build() == B.build()
+
+def test_cli_writes_the_report(tmp_path, monkeypatch, capsys):
+    from precheck import __main__ as cli
+    monkeypatch.setattr(cli, "LOGS", tmp_path / "logs")
+    assert cli.main([str(ROOT / "golden" / "F13.json"), "--report", str(tmp_path / "out"), "--no-ask"]) == 0
+    md = (tmp_path / "out" / "F13.md").read_text(encoding="utf-8")
+    assert md == (ROOT / "docs" / "reports" / "F13.md").read_text(encoding="utf-8")
+    assert (tmp_path / "out" / "F13.html").is_file()
+
+def test_cli_report_lists_the_officers_answers(tmp_path, monkeypatch):
+    from precheck import __main__ as cli
+    import io
+    monkeypatch.setattr(cli, "LOGS", tmp_path / "logs")
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
+    cli.main([str(ROOT / "golden" / "F07.json")])
+    import sqlite3
+    t = sqlite3.connect(tmp_path / "logs" / "checkpoints.sqlite").execute(
+        "select thread_id from checkpoints limit 1").fetchone()[0]
+    assert cli.main(["--resume", t, "--answer", "applicants[0].credit_score=690", "--report", str(tmp_path / "o")]) == 0
+    md = (tmp_path / "o" / "F07.md").read_text(encoding="utf-8")
+    assert "`applicants[0].credit_score` = 690 (round 1)" in md and "Regional Credit Head" in md
+
+# ---------------------------------------------------------------- the eval
+@pytest.fixture(scope="module")
+def results():
+    return E.run_all(RULES)
+
+def test_eval_on_the_golden_set(results):
+    m = E.score(results)
+    assert (m["runs"], m["missed_pending"], m["wrongly_passed"], m["extra_pending"]) == (19, 0, 0, 0)
+    assert m["checks_right"] == m["checks_expected"] and m["status_right"] == 19
+    assert m["results_cited"] == m["results"] > 0 and E.gate(m)
+
+def _doctor(results, gid, fn):
+    out = copy.deepcopy(results)
+    for g, e, r in out:
+        if g["golden_id"] == gid:
+            fn(r)
+    return E.score(out)
+
+def test_eval_counts_a_missed_pending_item(results):
+    def drop(r):
+        r["pending"] = [p for p in r["pending"] if p["id"] != "applicants[0].credit_score"]
+    m = _doctor(results, "F07", drop)
+    assert m["missed_pending"] == 1 and not E.gate(m)
+
+@pytest.mark.parametrize("gid,new,wrong", [("F07", OK, 1), ("F12", DEV, 1), ("F04", OK, 1), ("F12", Q, 0), ("F01", NE, 0)])
+def test_eval_wrongly_passed_is_only_the_favourable_direction(results, gid, new, wrong):
+    def setst(r):
+        r["status"] = new
+    m = _doctor(results, gid, setst)
+    assert m["wrongly_passed"] == wrong and m["status_right"] == 18
+
+def test_eval_citation_coverage(results):
+    def uncite(r):
+        r["checks"]["DB-HL-011"]["link"] = ""
+    m = _doctor(results, "F12", uncite)
+    assert m["results_cited"] == m["results"] - 1 and not E.gate(m)
+
+def test_eval_cli_and_json(tmp_path, capsys):
+    assert E.main(["--json", str(tmp_path / "e.json")]) == 0
+    out = capsys.readouterr().out
+    assert "1. missed pending items   0 of 3" in out and "golden files reviewed by a banker: 0 of 16" in out
+    j = json.loads((tmp_path / "e.json").read_text(encoding="utf-8"))
+    assert j["wrongly_passed"] == 0 and j["reviewed"] == [0, 16]

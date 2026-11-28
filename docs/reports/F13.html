@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-submission check F13: Query – Pending Documents</title><style>
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d232b;max-width:1060px;margin:28px auto;padding:0 18px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 8px;border-bottom:1px solid #d9dee5;padding-bottom:4px}
+.sub{color:#56606c;margin:0 0 16px}.status{border-radius:8px;padding:12px 16px;margin:12px 0;border:1px solid}
+.status b{font-size:18px;display:block;margin-bottom:2px}
+.s-ok{background:#eaf6ee;border-color:#9fd0ae}.s-dev{background:#fff6e3;border-color:#ecc77a}
+.s-ne{background:#fdecec;border-color:#e6a3a3}.s-q{background:#eaf1fb;border-color:#9dbbe6}
+.note{background:#f4f5f7;border-left:4px solid #8a94a1;padding:6px 10px;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #d9dee5;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f4f6f9;font-weight:600}td.r-pass{color:#1e6b36}td.r-fail{color:#a01d1d;font-weight:600}
+td.r-deviation{color:#8a5a00;font-weight:600}td.r-pending,td.r-needs_judgement{color:#2a5aa0;font-weight:600}
+small{color:#56606c}td.nw,th.nw{white-space:nowrap}a{color:#1f5fbf}footer{margin-top:28px;color:#56606c;font-size:13px}
+@media print{body{margin:0;max-width:none}a{color:inherit}}
+</style></head><body>
+<h1>Pre-submission check: F13 · Home loan</h1>
+<p class="sub">Checked as on <b>15 Jan 2027</b> against Demo Bank home loan policy v1.1.0 (draft, in force from 1 Jan 2027).</p>
+<div class="status s-q"><b>Query – Pending Documents</b>Not ready to submit. Collect the items in section 1, then run the check again.</div>
+<div class="note"><b>Note:</b> Policy v1.1.0 is a draft: not yet approved by the bank. Results show what it would require; confirm with credit before relying on them.</div>
+<h2>1. Pending before submission</h2>
+<table><tr><th>Item</th><th>Needed by</th></tr><tr><td>Market value (valuation)</td><td>DB-HL-009</td></tr><tr><td>Valuation report</td><td>DB-HL-009</td></tr></table>
+<h2>2. Policy checks</h2><table><tr><th>Rule</th><th>Check</th><th>Result</th><th>On the file</th><th>Policy limit</th><th>Version · in force from</th><th>RBI</th></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/home_loan_v1_1.yaml">DB-HL-003</a></td><td>Eligible applicants</td><td class="r-pass">Pass</td><td class="nw">individual</td><td class="nw">–</td><td>v1.1.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/home_loan_v1_1.yaml">DB-HL-004</a></td><td>Age at entry and at maturity</td><td class="r-pass">Pass</td><td class="nw">60 years</td><td class="nw">at most 70 years</td><td>v1.1.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/home_loan_v1_1.yaml">DB-HL-005</a></td><td>Minimum income and work history</td><td class="r-pass">Pass</td><td class="nw">Rs 18,00,000 a year (ITR)</td><td class="nw">at least Rs 3,60,000 a year (ITR)</td><td>v1.1.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/home_loan_v1_1.yaml">DB-HL-007</a></td><td>Credit score</td><td class="r-pass">Pass</td><td class="nw">745</td><td class="nw">at least 700</td><td>v1.1.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/home_loan_v1_1.yaml">DB-HL-008</a></td><td>Loan amount limits</td><td class="r-pass">Pass</td><td class="nw">Rs 40,00,000</td><td class="nw">–</td><td>v1.1.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/home_loan_v1_1.yaml">DB-HL-010</a></td><td>Stamp duty and registration in property cost<br><small>stamp duty excluded</small></td><td class="r-pass">Pass</td><td class="nw">Rs 60,00,000</td><td class="nw">–</td><td>v1.1.0 · 1 Jan 2027</td><td><a href="https://www.rbi.org.in/ScriptS/BS_ViewMasDirections.aspx?id=13156">RBI (Commercial Banks – Credit Facilities) Directions, 2025, para 113</a></td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/home_loan_v1_1.yaml">DB-HL-009</a></td><td>Loan-to-value (LTV) limits<br><small>needs the valuer&#x27;s market value (value basis from this version)</small></td><td class="r-pending">Pending (data missing)</td><td class="nw">–</td><td class="nw">–</td><td>v1.1.0 · 1 Jan 2027</td><td><a href="https://www.rbi.org.in/ScriptS/BS_ViewMasDirections.aspx?id=13156">RBI (Commercial Banks – Credit Facilities) Directions, 2025, para 111</a></td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/home_loan_v1_1.yaml">DB-HL-011</a></td><td>Repayment capacity (FOIR)</td><td class="r-pass">Pass</td><td class="nw">33.1%</td><td class="nw">at most 60%</td><td>v1.1.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/home_loan_v1_1.yaml">DB-HL-012</a></td><td>Maximum tenure</td><td class="r-pass">Pass</td><td class="nw">20 years</td><td class="nw">at most 30 years</td><td>v1.1.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/home_loan_v1_1.yaml">DB-HL-021</a></td><td>Age and residual life of building</td><td class="r-pass">Pass</td><td class="nw">50 years</td><td class="nw">at least 25 years</td><td>v1.1.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/home_loan_v1_1.yaml">DB-HL-030</a></td><td>Deviations</td><td class="r-pass">Pass</td><td class="nw">0</td><td class="nw">at most 2</td><td>v1.1.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+</table><h2>3. Deviations: approval required</h2>
+<p>None.</p>
+<footer>Demo Bank is a fictional bank and this file is synthetic. Limits come from the Demo Bank rule version in force on the date above, via bank-policy-qa <code>/v1/rules</code>. This is a pre-submission check, not a credit decision.</footer></body></html>

@@ -7,8 +7,9 @@ fail or need deviation approval, each with the bank rule, its version and the RB
 
 Status: Week 8 — the checks (Week 7, all 19 golden results pass offline) now run as a **LangGraph workflow**: a
 missing fact pauses the file and asks the officer, and a paused file resumes later from a SQLite checkpoint. Live rules
-from 1A give the same 19/19, and a drift check fails if the saved rules differ from 1A. Next this week: the officer
-report and an eval script, two judgement checks via `/v1/answer`; then LAP.
+from 1A give the same 19/19, and a drift check fails if the saved rules differ from 1A. Each check writes an **officer
+report** (Markdown + HTML: [example](docs/reports/F12.md)), and an eval scores every golden file in CI. Next: two
+judgement checks via `/v1/answer`; then LAP.
 
 ## Why
 Three branch officers (28 Nov 2026) check documents against the checklist first; two of three check policy from
@@ -38,11 +39,13 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 | `precheck/onea.py` | Client for 1A `POST /v1/mask`; fails closed (1A down or 503 → nothing processed) |
 | `precheck/engine.py` | Code checks (DB-HL-003 … -021, DB-VL-002 … -009) reading only the params of the rules in force; deviations from DB-HL-030 / DB-VL-020; status; fixes that are re-checked before they are shown |
 | `precheck/rules.py`, `rules_snapshot/` | Rules by product and date from 1A's `GET /v1/rules` — saved responses (offline) or the live API |
-| `scripts/` | `snapshot_rules.py` saves the rules and, with `--check`, fails on any drift from live 1A; `live_golden.py` runs every golden file on live rules |
+| `precheck/report.py`, `docs/reports/` | The officer's report, Markdown and a static HTML page from one view: 1. pending, 2. every check with rule, version, date in force and RBI paragraph, 3. deviations (approver, limit, no prediction), 4. re-checked fix. Examples, one per status: [F01](docs/reports/F01.md) · [F04](docs/reports/F04.md) · [F12](docs/reports/F12.md) · [F13](docs/reports/F13.md) · [F08 car](docs/reports/F08.md) |
+| `eval/run_eval.py` | Scores every golden run: **missed pending items** and **wrongly passed files** (target 0, a CI gate), check and status accuracy, citation coverage; says how many golden files a banker has reviewed |
+| `scripts/` | `snapshot_rules.py` saves the rules and, with `--check`, fails on any drift from live 1A; `live_golden.py` runs every golden file on live rules; `build_reports.py` rewrites `docs/reports/` |
 | `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 |
 | `golden/` | 16 golden files, 19 expected results (F05, F11, F16 on two dates) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
-| `tests/` | Schema, completeness, golden-data, engine and workflow tests (offline, sockets blocked) |
-| `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status · [003](docs/adr/003-langgraph-workflow.md) LangGraph workflow, pause and resume |
+| `tests/` | Schema, completeness, golden-data, engine, workflow, live-rules, report and eval tests (offline, sockets blocked) |
+| `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status · [003](docs/adr/003-langgraph-workflow.md) LangGraph workflow, pause and resume · [004](docs/adr/004-officer-report-and-eval.md) officer report and eval |
 
 ## Run (Windows, PowerShell)
 ```powershell
@@ -56,22 +59,39 @@ $null | python -m precheck golden/F07.json     # not a terminal: prints the ques
 python -m precheck --resume F07-1a2b3c4d --answer "applicants[0].credit_score=690"
 python -m precheck golden/F12.json --engine        # the checks without the workflow (same report)
 python -m precheck golden/F11.json --as-on 2026-12-15
+python -m precheck golden/F13.json --report reports --no-ask   # officer report: reports\F13.md + reports\F13.html
+python -m eval.run_eval                            # the five metrics on all golden files (add --api ... for live rules)
+python -m scripts.build_reports                    # rewrite docs/reports/ after changing the report
 python -m scripts.snapshot_rules                   # refresh rules_snapshot/ from bank-policy-qa (uvicorn app.api:app)
 python -m scripts.snapshot_rules --check           # drift check: saved snapshots == live 1A? exit 1 names each difference
 python -m scripts.live_golden                      # all golden files on LIVE rules + 1A masking; must match offline
 ```
 
 ## Example: F12 (three deviations)
-```
-  STATUS: Not Eligible
-2. Policy checks
-   DEV  DB-HL-007 v1.1.0 690 (limit 700)  deviation allowed by DB-HL-030 (score_floor 680)
-   DEV  DB-HL-011 v1.1.0 57.1 (limit 55.0)  deviation allowed by DB-HL-030 (foir_pp 5)
-   DEV  DB-HL-012 v1.1.0 31.0 (limit 30)  deviation allowed by DB-HL-030 (tenure_years 2)
-   FAIL DB-HL-030 v1.1.0 3 (limit 2)
-   fix DB-HL-030: 3 deviations; at most 2 allowed. A tenure of 30 years leaves 2 (DB-HL-007, DB-HL-011)
-       [re-checked: Eligible – Deviation Approval Required]
-```
+The officer's report ([Markdown](docs/reports/F12.md), [HTML](docs/reports/F12.html)) opens with the status and what to
+do next, then:
+
+| Rule | Check | On the file | Policy limit | Deviation allowed | Approver |
+|---|---|---|---|---|---|
+| DB-HL-007 | Credit score | 690 | at least 700 | score down to 680 | Regional Credit Head |
+| DB-HL-011 | Repayment capacity (FOIR) | 57.1% | at most 55% | up to 5 percentage points above the cap | Regional Credit Head |
+| DB-HL-012 | Maximum tenure | 31 years | at most 30 years | up to 2 years beyond the maximum tenure | Regional Credit Head |
+
+**3 deviations; DB-HL-030 allows at most 2 on one loan.** What would make it eligible (re-checked): a tenure of 30
+years leaves 2 deviations → Eligible – Deviation Approval Required.
+
+## Eval (offline, 19 golden runs)
+| Metric | Result | Target |
+|---|---|---|
+| Missed pending items | 0 of 3 | 0 |
+| Wrongly passed files | 0 of 19 | 0 |
+| Check accuracy | 201/201 | – |
+| Status accuracy | 19/19 | – |
+| Results citing rule version | 201/201 | 100% |
+
+The expected results were written by Claude from the policy text and have **not yet been reviewed by a banker (0 of
+16)**; the set has only 3 pending items to miss. Read these as "the code does what its author expected", not as
+accuracy on real files. The banker set (10 files written independently) is the real test.
 
 ## Golden files
 | File | Case | Expected |

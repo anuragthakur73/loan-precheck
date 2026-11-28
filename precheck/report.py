@@ -1,0 +1,278 @@
+# The officer's report (Week 8 S4, ADR-004): Markdown and a static HTML page, both rendered from ONE view so they
+# can never say different things. Order is the officers' (branch interviews, 28 Nov): what is pending first, then
+# every policy check with its rule, version, effective date and RBI reference, then deviations as "approval
+# required" (approver, limit; never a prediction), then the change that would fix a Not Eligible file.
+# Deterministic: no timestamps, so the example reports in docs/reports/ can be checked in CI against this code.
+import html, re
+from precheck.engine import GOVERNANCE, NE, OK, DEV, Q
+
+PRODUCT = {"home_loan": "Home loan", "vehicle_loan": "Car loan", "lap": "Loan against property"}
+REPO_1A = "https://github.com/anuragthakur73/bank-policy-qa/blob/main/"
+# RBI Master Directions the Demo Bank rules cite (rbi_ref.direction). Titles and pages as in bank-policy-qa
+# data/sources.yaml (tests/test_report.py compares them when that checkout is next to this one). Page-level links:
+# the clause-level links (text fragments) live in 1A's search index, not in /v1/rules (ADR-004 limits).
+RBI = {"CF": ("RBI (Commercial Banks – Credit Facilities) Directions, 2025",
+              "https://www.rbi.org.in/ScriptS/BS_ViewMasDirections.aspx?id=13156"),
+       "RBC": ("RBI (Commercial Banks – Responsible Business Conduct) Directions, 2025",
+               "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13140")}
+
+MEANING = {
+    Q: "Not ready to submit. Collect the items in section 1, then run the check again.",
+    NE: "Do not submit as it is. A check fails that cannot be deviated, or there are more deviations than allowed. "
+        "Section 4 shows a change that would fix it, re-checked.",
+    DEV: "Can be submitted with a deviation request to the {approver} (section 3). The pre-check does not predict "
+         "whether it will be approved.",
+    OK: "Ready to submit: nothing pending and every policy check passes.",
+}
+RESULT = {"pass": "Pass", "fail": "Fails", "deviation": "Deviation – approval required", "pending": "Pending (data missing)",
+          "needs_judgement": "Needs officer / credit judgement"}
+# what each check's observed value is, and its unit (rs, pct, yrs, months, n, text)
+WHAT = {"DB-HL-003": ("Applicant type", "text"), "DB-HL-004": ("Age at maturity", "yrs"),
+        "DB-HL-005": ("Income", "rs"), "DB-HL-007": ("Credit score", "n"), "DB-HL-008": ("Loan amount", "rs"),
+        "DB-HL-009": ("LTV", "pct"), "DB-HL-010": ("Property cost counted", "rs"), "DB-HL-011": ("FOIR", "pct"),
+        "DB-HL-012": ("Tenure", "yrs"), "DB-HL-021": ("Residual life of the building", "yrs"),
+        "DB-HL-030": ("Deviations on the file", "n"), "DB-VL-002": ("Applicant type", "text"),
+        "DB-VL-003": ("Age at maturity", "yrs"), "DB-VL-004": ("Annual income", "rs"), "DB-VL-005": ("Credit score", "n"),
+        "DB-VL-006": ("Loan amount", "rs"), "DB-VL-007": ("Loan vs finance limit", "rs"), "DB-VL-008": ("FOIR", "pct"),
+        "DB-VL-009": ("Tenure", "months"), "DB-VL-020": ("Deviations on the file", "n")}
+ALLOWED = {"age_years": "up to {v} years beyond the maximum age", "foir_pp": "up to {v} percentage points above the cap",
+           "score_floor": "score down to {v}", "income_below_min_pct": "income up to {v}% below the minimum",
+           "amount_above_max_pct": "amount up to {v}% above the maximum", "tenure_years": "up to {v} years beyond the maximum tenure",
+           "residual_life_years": "up to {v} years short of the residual life needed",
+           "income_multiple_pct": "loan up to {v}% above the income multiple"}
+
+# observed must be AT LEAST the limit for these; for every other check it must be AT MOST the limit
+MINIMUM = {"DB-HL-005", "DB-HL-007", "DB-HL-021", "DB-VL-004", "DB-VL-005"}
+
+def _note(note: str, gov: str | None, allowed: dict) -> str:
+    """Engine notes carry param keys ('deviation allowed by DB-HL-030 (score_floor 680)'); officers get words."""
+    if "deviation allowed by" in note:
+        return re.sub(r"deviation allowed by (\S+) \((\w+) [^)]*\)", r"within the deviation \1 allows: see section 3", note)
+    def words(m):
+        k = m.group(1)
+        return f"({ALLOWED[k].format(v=allowed.get(k, m.group(2)))})" if k in ALLOWED else m.group(0)
+    note = re.sub(r"\((\w+) ([\d.]+)\)", words, note)
+    return re.sub(r"\b[a-z]+(?:_[a-z]+)+\b", lambda m: m.group(0).replace("_", " "), note)   # extended_warranty
+
+def _notice(n: str) -> str:
+    m = re.fullmatch(r"(\w+) policy v([\d.]+) is a draft", n)
+    if m:
+        return (f"Policy v{m.group(2)} is a draft: not yet approved by the bank. Results show what it would require; "
+                "confirm with credit before relying on them.")
+    return n
+
+def person(code: str | None) -> str | None:
+    """'regional_credit_head' -> 'Regional Credit Head' (params hold codes; officers read titles)."""
+    return None if code is None else " ".join(w.upper() if w in ("rcc", "cro", "ceo") else w.capitalize()
+                                              for w in code.split("_"))
+
+def rupees(x) -> str:
+    s = str(int(round(x)))
+    head, tail = s[:-3], s[-3:]
+    parts = []
+    while len(head) > 2:
+        parts.insert(0, head[-2:]); head = head[:-2]
+    return "Rs " + ",".join(([head] if head else []) + parts + [tail]) if len(s) > 3 else "Rs " + s
+
+def value(x, unit: str) -> str:
+    if x is None:
+        return "–"
+    if isinstance(x, dict):
+        return ", ".join(f"{k} {v}" for k, v in x.items())
+    if isinstance(x, (list, tuple)):
+        return ", ".join(str(v).replace("_", " ") for v in x)
+    if isinstance(x, str):
+        return x.replace("_", " ")
+    if unit == "rs":
+        return rupees(x)
+    if unit == "pct":
+        return f"{x:g}%"
+    if unit == "yrs":
+        return f"{x:g} years"
+    if unit == "months":
+        return f"{x:g} months"
+    return f"{x:g}"
+
+def date(d: str | None) -> str:
+    if not d:
+        return "–"
+    y, m, dd = d.split("-")
+    return f"{int(dd)} {('Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec')[int(m) - 1]} {y}"
+
+def rbi(ref: dict | None) -> tuple[str, str | None]:
+    """('RBI CF para 111', page url) or ('Demo Bank rule (no RBI paragraph)', None)."""
+    if not ref:
+        return "Bank rule only", None
+    d = ref.get("direction")
+    title, url = RBI.get(d, (d, None))
+    para = ref.get("para")
+    return f"{title}{', para ' + str(para) if para else ''}", url
+
+def view(r: dict, pol, answers=()) -> dict:
+    """Everything the officer reads, as plain data. pol = the Policy the report was checked against (titles, params)."""
+    gov = GOVERNANCE.get(r["product"])
+    allowed = (pol.params(gov).get("allowed") or {}) if pol and gov in pol.rules else {}
+    approver = person(r["approver"]) or (person(pol.params(gov).get("approver")) if pol and gov in pol.rules else None)
+    checks = []
+    for rid, c in r["checks"].items():
+        what, unit = WHAT.get(rid, (rid, "n"))
+        rb, rb_url = rbi(c["rbi_ref"])
+        unit_txt = ""
+        if rid == "DB-HL-005" and pol and c["limit"] is not None:  # which minimum was applied says the period
+            p5 = pol.params(rid)
+            if c["limit"] == (p5.get("salaried") or {}).get("min_net_monthly_income"):
+                unit_txt = " a month"
+            elif c["limit"] == (p5.get("self_employed") or {}).get("min_annual_income"):
+                unit_txt = " a year (ITR)"
+        lim = value(c["limit"], unit)
+        if c["limit"] is not None and not isinstance(c["limit"], (str, list, dict)):
+            lim = ("at least " if rid in MINIMUM else "at most ") + lim + unit_txt
+        checks.append({"rule_id": rid, "title": pol.rule(rid)["title"] if pol else rid, "what": what,
+                       "result": RESULT[c["status"]], "status": c["status"],
+                       "observed": value(c["observed"], unit) + (unit_txt if c["observed"] is not None else ""),
+                       "limit": lim, "note": _note(c["note"], gov, allowed), "version": c["policy_version"],
+                       "effective": date(c["effective_from"]), "rbi": rb, "rbi_url": rb_url,
+                       "rule_url": REPO_1A + c["link"].split("#")[0] if c["link"] else None})
+    devs = []
+    for rid in r["deviations"]:
+        c = r["checks"][rid]
+        what, unit = WHAT.get(rid, (rid, "n"))
+        k = c["dev_key"]
+        devs.append({"rule_id": rid, "title": pol.rule(rid)["title"] if pol else rid, "observed": value(c["observed"], unit),
+                     "limit": ("at least " if rid in MINIMUM else "at most ") + value(c["limit"], unit),
+                     "allowed": ALLOWED.get(k, k).format(v=allowed.get(k)) if k else "–", "approver": approver})
+    gov_c = r["checks"].get(gov)
+    return {
+        "file_id": r["file_id"], "product": PRODUCT[r["product"]], "as_on": date(r["as_on"]),
+        "policy": (f"Demo Bank {PRODUCT[r['product']].lower()} policy v{r['policy_version']}"
+                   f" ({pol.status}, in force from {date(pol.effective_from)})") if pol and r["policy_version"] else
+                  "no Demo Bank policy in force on this date",
+        "status": r["status"], "meaning": MEANING[r["status"]].format(approver=approver or "approver"),
+        "notices": [_notice(n) for n in r["notices"]],
+        "pending": [p for p in r["pending"] if p["stage"] == "pre_submission"],
+        "later": [p for p in r["pending"] if p["stage"] != "pre_submission"],
+        "checks": checks, "deviations": devs,
+        "too_many": (gov_c["status"] == "fail") if gov_c else False,
+        "max_dev": gov_c["limit"] if gov_c else None, "gov": gov,
+        "fixes": [{"rule_id": x["rule_id"], "text": x["text"], "rechecked": x["rechecked"]} for x in r["fixes"]],
+        "answers": list(answers),
+    }
+
+# ------------------------------------------------------------------ Markdown
+def _cell(s) -> str:
+    return str(s).replace("|", "\\|").replace("\n", " ")
+
+def to_markdown(v: dict) -> str:
+    L = [f"# Pre-submission check: {v['file_id']} · {v['product']}", "",
+         f"Checked as on **{v['as_on']}** against {v['policy']}.", "",
+         f"## Status: {v['status']}", "", v["meaning"], ""]
+    L += [f"> **Note:** {n}" for n in v["notices"]] + ([""] if v["notices"] else [])
+    L += ["## 1. Pending before submission", ""]
+    if v["pending"]:
+        L += ["| Item | Needed by |", "|---|---|"] + [f"| {_cell(p['label'])} | {p['rule_id'] or '–'} |" for p in v["pending"]]
+    else:
+        L.append("Nothing pending.")
+    if v["later"]:
+        L += ["", "Before disbursement (not a blocker now): " + "; ".join(f"{p['label']} ({p['rule_id']})" for p in v["later"])]
+    L += ["", "## 2. Policy checks", "",
+          "| Rule | Check | Result | On the file | Policy limit | Version · in force from | RBI |", "|---|---|---|---|---|---|---|"]
+    for c in v["checks"]:
+        rule = f"[{c['rule_id']}]({c['rule_url']})" if c["rule_url"] else c["rule_id"]
+        rb = f"[{_cell(c['rbi'])}]({c['rbi_url']})" if c["rbi_url"] else _cell(c["rbi"])
+        res = f"**{c['result']}**" if c["status"] != "pass" else c["result"]
+        note = f"<br>{_cell(c['note'])}" if c["note"] else ""
+        L.append(f"| {rule} | {_cell(c['title'])}{note} | {res} | {_cell(c['observed'])} | {_cell(c['limit'])} | "
+                 f"v{c['version']} · {c['effective']} | {rb} |")
+    L += ["", "## 3. Deviations: approval required", ""]
+    if v["deviations"]:
+        L += ["| Rule | Check | On the file | Policy limit | Deviation allowed | Approver |", "|---|---|---|---|---|---|"]
+        L += [f"| {d['rule_id']} | {_cell(d['title'])} | {d['observed']} | {d['limit']} | {d['allowed']} | {d['approver']} |"
+              for d in v["deviations"]]
+        if v["too_many"]:
+            L += ["", f"**{len(v['deviations'])} deviations; {v['gov']} allows at most {v['max_dev']} on one loan**, so the "
+                      "file cannot go as a deviation request as it is."]
+        L += ["", "The pre-check does not predict whether a deviation will be approved."]
+    else:
+        L.append("None.")
+    if v["fixes"]:
+        L += ["", "## 4. What would make it eligible (each change re-checked)", ""]
+        L += [f"- {x['rule_id']}: {x['text']} → re-checked: **{x['rechecked']}**" for x in v["fixes"]]
+    if v["answers"]:
+        L += ["", "## Answers given by the officer during this check", ""]
+        L += [f"- `{a['id']}` = {a['value']} (round {a['round']})" for a in v["answers"]]
+    L += ["", "---", "", "Demo Bank is a fictional bank and this file is synthetic. Limits come from the Demo Bank rule "
+                         "version in force on the date above, via bank-policy-qa `/v1/rules`. This is a pre-submission "
+                         "check, not a credit decision.", ""]
+    return "\n".join(L)
+
+# ------------------------------------------------------------------ HTML (static, no scripts, prints on A4)
+CSS = """
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d232b;max-width:1060px;margin:28px auto;padding:0 18px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 8px;border-bottom:1px solid #d9dee5;padding-bottom:4px}
+.sub{color:#56606c;margin:0 0 16px}.status{border-radius:8px;padding:12px 16px;margin:12px 0;border:1px solid}
+.status b{font-size:18px;display:block;margin-bottom:2px}
+.s-ok{background:#eaf6ee;border-color:#9fd0ae}.s-dev{background:#fff6e3;border-color:#ecc77a}
+.s-ne{background:#fdecec;border-color:#e6a3a3}.s-q{background:#eaf1fb;border-color:#9dbbe6}
+.note{background:#f4f5f7;border-left:4px solid #8a94a1;padding:6px 10px;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #d9dee5;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f4f6f9;font-weight:600}td.r-pass{color:#1e6b36}td.r-fail{color:#a01d1d;font-weight:600}
+td.r-deviation{color:#8a5a00;font-weight:600}td.r-pending,td.r-needs_judgement{color:#2a5aa0;font-weight:600}
+small{color:#56606c}td.nw,th.nw{white-space:nowrap}a{color:#1f5fbf}footer{margin-top:28px;color:#56606c;font-size:13px}
+@media print{body{margin:0;max-width:none}a{color:inherit}}
+"""
+CLS = {OK: "s-ok", DEV: "s-dev", NE: "s-ne", Q: "s-q"}
+
+def to_html(v: dict) -> str:
+    e = html.escape
+    def a(text, url):
+        return f'<a href="{e(url)}">{e(text)}</a>' if url else e(text)
+    H = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
+         '<meta name="viewport" content="width=device-width, initial-scale=1">',
+         f"<title>Pre-submission check {e(v['file_id'])}: {e(v['status'])}</title><style>{CSS}</style></head><body>",
+         f"<h1>Pre-submission check: {e(v['file_id'])} · {e(v['product'])}</h1>",
+         f"<p class=\"sub\">Checked as on <b>{e(v['as_on'])}</b> against {e(v['policy'])}.</p>",
+         f"<div class=\"status {CLS[v['status']]}\"><b>{e(v['status'])}</b>{e(v['meaning'])}</div>"]
+    H += [f'<div class="note"><b>Note:</b> {e(n)}</div>' for n in v["notices"]]
+    H.append("<h2>1. Pending before submission</h2>")
+    if v["pending"]:
+        H.append("<table><tr><th>Item</th><th>Needed by</th></tr>" +
+                 "".join(f"<tr><td>{e(p['label'])}</td><td>{e(p['rule_id'] or '–')}</td></tr>" for p in v["pending"]) +
+                 "</table>")
+    else:
+        H.append("<p>Nothing pending.</p>")
+    if v["later"]:
+        H.append("<p><small>Before disbursement (not a blocker now): " +
+                 "; ".join(f"{e(p['label'])} ({e(p['rule_id'])})" for p in v["later"]) + "</small></p>")
+    H.append("<h2>2. Policy checks</h2><table><tr><th>Rule</th><th>Check</th><th>Result</th><th>On the file</th>"
+             "<th>Policy limit</th><th>Version · in force from</th><th>RBI</th></tr>")
+    for c in v["checks"]:
+        note = f"<br><small>{e(c['note'])}</small>" if c["note"] else ""
+        H.append(f"<tr><td class=\"nw\">{a(c['rule_id'], c['rule_url'])}</td><td>{e(c['title'])}{note}</td>"
+                 f"<td class=\"r-{c['status']}\">{e(c['result'])}</td><td class=\"nw\">{e(c['observed'])}</td>"
+                 f"<td class=\"nw\">{e(c['limit'])}</td>"
+                 f"<td>v{e(c['version'])} · {e(c['effective'])}</td><td>{a(c['rbi'], c['rbi_url'])}</td></tr>")
+    H.append("</table><h2>3. Deviations: approval required</h2>")
+    if v["deviations"]:
+        H.append("<table><tr><th>Rule</th><th>Check</th><th>On the file</th><th>Policy limit</th>"
+                 "<th>Deviation allowed</th><th>Approver</th></tr>" +
+                 "".join(f"<tr><td class=\"nw\">{e(d['rule_id'])}</td><td>{e(d['title'])}</td><td class=\"nw\">{e(d['observed'])}</td>"
+                         f"<td class=\"nw\">{e(d['limit'])}</td><td>{e(d['allowed'])}</td><td>{e(d['approver'] or '–')}</td></tr>"
+                         for d in v["deviations"]) + "</table>")
+        if v["too_many"]:
+            H.append(f"<p><b>{len(v['deviations'])} deviations; {e(v['gov'])} allows at most {e(str(v['max_dev']))} on "
+                     "one loan</b>, so the file cannot go as a deviation request as it is.</p>")
+        H.append("<p><small>The pre-check does not predict whether a deviation will be approved.</small></p>")
+    else:
+        H.append("<p>None.</p>")
+    if v["fixes"]:
+        H.append("<h2>4. What would make it eligible (each change re-checked)</h2><ul>" +
+                 "".join(f"<li>{e(x['rule_id'])}: {e(x['text'])} → re-checked: <b>{e(x['rechecked'])}</b></li>"
+                         for x in v["fixes"]) + "</ul>")
+    if v["answers"]:
+        H.append("<h2>Answers given by the officer during this check</h2><ul>" +
+                 "".join(f"<li><code>{e(a_['id'])}</code> = {e(str(a_['value']))} (round {a_['round']})</li>"
+                         for a_ in v["answers"]) + "</ul>")
+    H.append("<footer>Demo Bank is a fictional bank and this file is synthetic. Limits come from the Demo Bank rule "
+             "version in force on the date above, via bank-policy-qa <code>/v1/rules</code>. This is a pre-submission "
+             "check, not a credit decision.</footer></body></html>")
+    return "\n".join(H) + "\n"

@@ -1,4 +1,5 @@
-# CI (Week 7 S4): offline tests on every push and pull request. No network inside tests (pytest-socket).
+# CI (Week 7 S4; Week 8 S4 adds the example reports check and the eval gate): offline, on every push and pull request.
+# No network inside tests (pytest-socket).
 name: CI
 
 on:
@@ -47,3 +48,11 @@ jobs:
 
       - name: Run offline tests
         run: .venv/bin/python -m pytest -q -rs --disable-socket --allow-unix-socket
+
+      - name: Example officer reports match their builder (ADR-004)
+        run: .venv/bin/python -m scripts.build_reports && git diff --exit-code docs/reports/
+
+      # Gate: 0 missed pending items, 0 wrongly passed files, every result cites its rule version. Metrics also go to
+      # the run's summary page.
+      - name: Eval on the golden files
+        run: .venv/bin/python -m eval.run_eval
