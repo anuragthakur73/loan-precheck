@@ -50,6 +50,35 @@ files' expected results were written by hand (ADR-001), so they can grade this e
 - Judgement checks (DB-HL-001 purpose wording, DB-HL-002 ineligible properties) are not run yet: Week 8–9 via
   `/v1/answer`. Car and home-loan composite / floor / second-house rules (DB-HL-032 … 034) not yet checked.
 - `LiveRules` is not exercised in CI (needs 1A running); the snapshot script's assert checks each version matches.
+  *Addressed in Week 8 S2, below.*
 - Age at maturity uses the primary applicant; DB-VL-003's "oldest earning co-applicant" basis is not applied yet.
 - The engine and the golden files have the same author (Claude); the banker set (Anurag, 10 files) is the
   independent test.
+
+## Week 8 S2 addendum (29 Nov 2026): live rules and the drift check
+Offline snapshots are only safe if they still equal what 1A serves. Two tools, both run on the PC with 1A up:
+1. **`python -m scripts.snapshot_rules --check`** writes nothing; compares every saved version with live
+   `/v1/health` + `/v1/rules` and exits 1 on any difference: a version added or gone; status or dates (approving a
+   draft counts: the "draft" notice must go); a rule added or removed; any field of any rule, reported at the exact
+   path (`params.foir_bands[1].max_foir 0.55 saved, 0.58 live`), `content_hash` (text) and `params` first. Exit 0
+   prints "no drift: 4 policy versions, 106 rules".
+2. **`python -m scripts.live_golden`** runs all golden files through the LangGraph workflow with `LiveRules` and
+   1A's real `/v1/mask`, compares each with its hand-written expected result AND with the offline report (must be
+   identical), plus one live masking check (F07 with a name and PAN in the notes). Also run by
+   `tests/test_live_rules.py` when `PRECHECK_API` is set (skipped in CI).
+3. `LiveRules` asks once per (product, date) per instance (a Not Eligible file's fix re-checks no longer call 1A
+   again) and refuses any `api` other than `v1`.
+
+Evidence (Claude's sandbox, 1A `bank-policy-qa` bd20854 run with its own lock file, 29 Nov): `--check` no drift;
+live golden 19/19, identical to offline, 3 GETs, 0.2 s; live masking replaced the name and PAN. Drift both ways:
+a snapshot param edited (DB-HL-007 min_score 705) -> `--check` exit 1 naming it; 1A's own policy file edited
+(DB-HL-011 FOIR band 55% -> 58%, 1A restarted) -> `--check` exit 1, and live golden 18/19: **F12 would have shown
+"Deviation Approval Required" instead of "Not Eligible"** - the failure the check exists to catch. Both restored ->
+no drift. Offline tests: 16 in `tests/test_live_rules.py` (each drift kind, exit codes, writes nothing, LiveRules =
+SnapshotRules, one call per product and date, v2 refused); planted faults (ignore params / ignore status and dates /
+no cache) -> 6 / 2 / 1 tests red.
+
+Limits: the check runs only when someone runs it - CI cannot start 1A. A policy change in 1A therefore needs the
+habit "refresh snapshots in the same sitting" (MY INFERENCE: a CI job in 1A that runs this check against 1B's
+committed snapshots would close the gap; not built). `content_hash` covers the text only, which is why every other
+field is compared too.

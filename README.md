@@ -6,8 +6,9 @@
 fail or need deviation approval, each with the bank rule, its version and the RBI clause behind it.**
 
 Status: Week 8 — the checks (Week 7, all 19 golden results pass offline) now run as a **LangGraph workflow**: a
-missing fact pauses the file and asks the officer, and a paused file resumes later from a SQLite checkpoint. Next this
-week: live rules from 1A, two judgement checks via `/v1/answer`, the officer report and an eval script; then LAP.
+missing fact pauses the file and asks the officer, and a paused file resumes later from a SQLite checkpoint. Live rules
+from 1A give the same 19/19, and a drift check fails if the saved rules differ from 1A. Next this week: the officer
+report and an eval script, two judgement checks via `/v1/answer`; then LAP.
 
 ## Why
 Three branch officers (28 Nov 2026) check documents against the checklist first; two of three check policy from
@@ -37,6 +38,7 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 | `precheck/onea.py` | Client for 1A `POST /v1/mask`; fails closed (1A down or 503 → nothing processed) |
 | `precheck/engine.py` | Code checks (DB-HL-003 … -021, DB-VL-002 … -009) reading only the params of the rules in force; deviations from DB-HL-030 / DB-VL-020; status; fixes that are re-checked before they are shown |
 | `precheck/rules.py`, `rules_snapshot/` | Rules by product and date from 1A's `GET /v1/rules` — saved responses (offline) or the live API |
+| `scripts/` | `snapshot_rules.py` saves the rules and, with `--check`, fails on any drift from live 1A; `live_golden.py` runs every golden file on live rules |
 | `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 |
 | `golden/` | 16 golden files, 19 expected results (F05, F11, F16 on two dates) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
 | `tests/` | Schema, completeness, golden-data, engine and workflow tests (offline, sockets blocked) |
@@ -55,6 +57,8 @@ python -m precheck --resume F07-1a2b3c4d --answer "applicants[0].credit_score=69
 python -m precheck golden/F12.json --engine        # the checks without the workflow (same report)
 python -m precheck golden/F11.json --as-on 2026-12-15
 python -m scripts.snapshot_rules                   # refresh rules_snapshot/ from bank-policy-qa (uvicorn app.api:app)
+python -m scripts.snapshot_rules --check           # drift check: saved snapshots == live 1A? exit 1 names each difference
+python -m scripts.live_golden                      # all golden files on LIVE rules + 1A masking; must match offline
 ```
 
 ## Example: F12 (three deviations)
