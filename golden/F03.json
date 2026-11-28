@@ -3,6 +3,8 @@
   "title": "LTV 87.5% on Rs 70 lakh against a cap of 80%",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
   "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
   "file": {
     "file_id": "F03",
     "product": "home_loan",
@@ -60,7 +62,8 @@
     "foir_pct": 50.5,
     "tenure_years": 20.0,
     "age_at_maturity": 55.0,
-    "ltv_pct": 87.5
+    "ltv_pct": 87.5,
+    "ltv_pct_lower_value": 87.5
   },
   "expected": [
     {

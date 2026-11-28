@@ -3,6 +3,8 @@
   "title": "HUF applicant: not eligible under v1.0 and v1.1",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
   "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
   "file": {
     "file_id": "F05",
     "product": "home_loan",
@@ -60,7 +62,8 @@
     "foir_pct": 41.4,
     "tenure_years": 20.0,
     "age_at_maturity": 55.0,
-    "ltv_pct": 66.67
+    "ltv_pct": 66.67,
+    "ltv_pct_lower_value": 66.67
   },
   "expected": [
     {

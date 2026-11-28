@@ -3,6 +3,8 @@
   "title": "Car: dealer invoice with TCS Rs 12,000 counted in the price used for 90%",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
   "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
   "file": {
     "file_id": "F14",
     "product": "vehicle_loan",

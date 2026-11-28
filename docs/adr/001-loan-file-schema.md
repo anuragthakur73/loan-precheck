@@ -27,7 +27,7 @@ the conditional ones only when they apply. 1A (`bank-policy-qa`) masks personal 
    lines stated, 0 if none (officers' note, DB-VL-007); LAP rental income only if counted.
 4. **Documents** from the policy text: home loan DB-HL-024, car DB-VL-017 (pre-sanction list), following the
    applicant type and purpose. LAP documents: Week 9.
-5. **Golden files** (`golden/F*.json`, 15 files, 17 expected results; F05 and F11 are checked on two dates). Each
+5. **Golden files** (`golden/F*.json`, 16 files, 19 expected results; F05, F11 and F16 are checked on two dates). Each
    holds the loan file, the computed numbers (EMI, LTV, FOIR, maturity age) and, per as-on date, the expected
    pending list, status of each check (pass / fail / deviation / pending), deviations, approver, overall status
    and fix. **Expected results are written by hand** in `golden/build.py` from the design table and the policy
@@ -38,6 +38,13 @@ the conditional ones only when they apply. 1A (`bank-policy-qa`) masks personal 
    (hard-coded in the test, independent of the params S5 reads through `/v1/rules`); the overall status follows
    the order of precedence. Three planted errors (a wrong check status, a deviation under v1.0, a wrong overall
    status) each failed the tests.
+7. **LTV value basis (Anurag, 28 Nov):** from home loan v1.1, LTV is on the lower of the property cost and the
+   valuer's market value (1A DB-HL-009 v1.1; v1.0 keeps cost). So a file without a valuation is "pending" on LTV,
+   not "pass" (F13), and F16 shows the same file passing under v1.0 and failing under v1.1.
+8. **Reviews** are recorded only in `golden/reviews.csv` (one row per file: reviewed_by, reviewed_on, comment);
+   the builder copies them into the JSON. Hand edits to the JSON fail the tests.
+9. **Self-employed ITR years (Anurag, 28 Nov):** Demo Bank keeps 2 years (DB-HL-005), although one officer's bank
+   asks for 3.
 
 ## Alternatives considered
 - Required fields as required in Pydantic: a file missing a credit score would be rejected, not reported as

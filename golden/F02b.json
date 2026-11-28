@@ -3,6 +3,8 @@
   "title": "One rupee over the band: Rs 30,00,001 moves to the 80% band",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
   "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
   "file": {
     "file_id": "F02b",
     "product": "home_loan",
@@ -60,7 +62,8 @@
     "foir_pct": 34.2,
     "tenure_years": 20.0,
     "age_at_maturity": 55.0,
-    "ltv_pct": 90.0
+    "ltv_pct": 90.0,
+    "ltv_pct_lower_value": 90.0
   },
   "expected": [
     {

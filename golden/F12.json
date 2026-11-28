@@ -3,6 +3,8 @@
   "title": "Three deviations (score, FOIR, tenure); at most two allowed",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
   "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
   "file": {
     "file_id": "F12",
     "product": "home_loan",
@@ -60,7 +62,8 @@
     "foir_pct": 57.1,
     "tenure_years": 31.0,
     "age_at_maturity": 61.0,
-    "ltv_pct": 75.0
+    "ltv_pct": 75.0,
+    "ltv_pct_lower_value": 75.0
   },
   "expected": [
     {

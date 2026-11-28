@@ -18,9 +18,15 @@ RUN_IDS = [f'{g["golden_id"]}@{r["as_on"]}' for g, r in RUNS]
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 
 def test_golden_set_is_complete_and_built_from_source():
-    assert len(FILES) == 15 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
+    assert len(FILES) == 16 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
                                                "F11", "F12", "F13", "F14"}            # the 14 in the Week 7 plan
     assert FILES == build(), "golden/*.json differ from golden/build.py: run python -m golden.build"
+
+def test_reviews_sheet_lists_every_golden_file():
+    import csv
+    with open(GOLD / "reviews.csv", encoding="utf-8-sig", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert [r["golden_id"] for r in rows] == list(build()) and rows[0].keys() >= {"reviewed_by", "reviewed_on", "comment"}
 
 @pytest.mark.parametrize("gid", sorted(FILES))
 def test_validates_and_pending_matches(gid):
@@ -41,6 +47,7 @@ def test_numbers_match_the_design_table():
     assert (n["F09"]["emi"], n["F09"]["age_at_maturity"]) == (16344, 65)
     assert (n["F11"]["emi"], n["F11"]["age_at_maturity"]) == (30544, 61)
     assert n["F12"]["foir_pct"] == 57.1
+    assert (n["F16"]["ltv_pct"], round(n["F16"]["ltv_pct_lower_value"], 1)) == (75.0, 85.7)   # cost vs valuer's value
     # F12's fix (30 years) leaves FOIR as a deviation, within +5 points of the 55% cap: two deviations remain
     f12 = FILES["F12"]["file"]
     foir30 = 100 * (emi(f12["loan"]["amount"], 8.5, 360) + f12["applicants"][0]["existing_emis"]) / 90000
@@ -67,7 +74,12 @@ def test_expected_checks_agree_with_policy_text(gid, run):
     g = FILES[gid]; f = g["file"]; n = g["numbers"]; a = f["applicants"][0]; loan = f["loan"]; c = run["checks"]
     v11 = run["policy_version"] == "1.1.0"
     if f["product"] == "home_loan":
-        assert c["DB-HL-009"] == ("pass" if n["ltv_pct"] <= hl_ltv_cap(loan["amount"]) + 1e-9 else "fail")
+        # DB-HL-009 text: v1.0 "property cost"; v1.1 "the lower of the property cost and the valuer's market value"
+        if v11 and n["ltv_pct_lower_value"] is None:
+            assert c["DB-HL-009"] == "pending"
+        else:
+            ltv = n["ltv_pct_lower_value"] if v11 else n["ltv_pct"]
+            assert c["DB-HL-009"] == ("pass" if ltv <= hl_ltv_cap(loan["amount"]) + 1e-9 else "fail")
         nmi = a.get("net_monthly_income") or a["annual_income_itr"] / 12
         assert c["DB-HL-011"] == numeric_status(n["foir_pct"], foir_cap(nmi, HL_FOIR), 5, True)
         limit = 65 if a["type"] == "salaried" and not a.get("pension_earning") else 70

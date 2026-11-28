@@ -32,7 +32,7 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 |---|---|
 | `precheck/schema.py` | Loan-file schema (Pydantic). **No identity fields**: a name, PAN, Aadhaar, address, phone or date of birth anywhere in a file is rejected |
 | `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 |
-| `golden/` | 15 golden files, 17 expected results (F05, F11 on two dates) — written by hand, see `golden/build.py` |
+| `golden/` | 16 golden files, 19 expected results (F05, F11, F16 on two dates) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
 | `tests/` | Schema, completeness and golden-data tests (offline) |
 | `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files |
 
@@ -61,3 +61,8 @@ python -m golden.build        # rewrite golden/*.json after changing golden/buil
 | F13 | Self-employed, valuation report missing | Query – Pending Documents |
 | F14 | Car: TCS counted in the price | Not Eligible; recompute without TCS |
 | F15 | Car, 96 months | Not Eligible; fix 84 months |
+| F16 | Valuer's value Rs 70 lakh below the Rs 80 lakh price | Eligible on 15 Dec 2026 (v1.0, LTV on cost); Not Eligible on 15 Jan 2027 (v1.1, lower value); fix Rs 56 lakh |
+
+**Reviewing a golden file:** open `golden/reviews.csv` (Excel is fine), fill `reviewed_by`, `reviewed_on`
+(YYYY-MM-DD) and an optional `comment` on its row, save as CSV, then run `python -m golden.build`. Do not edit
+`golden/F*.json` by hand: they are rebuilt from `golden/build.py`, and the tests fail if they differ.

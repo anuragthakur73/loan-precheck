@@ -63,7 +63,7 @@ def run(as_on, version, status, checks_over=None, pending=(), deviations=(), fix
             "deviations": list(deviations), "approver": RCH if deviations and status == DEV else None,
             "fix": [{"rule_id": r, "text": t} for r, t in fix]}
 
-# ---- the golden files: (id, title, base, changes, expected runs)
+# ---- the golden files: (id, title, base, changes, expected runs). Order = report order.
 G = [
     ("F01", "Home loan, salaried, everything in order", HL_BASE, {},
      [run("2027-01-15", "1.1.0", OK)]),
@@ -136,7 +136,8 @@ G = [
                       "credit_score": 745, "existing_emis": 15000, "card_outstanding": 0}],
       "documents": [d for d in HL_DOCS if d not in ("salary_slips_3m", "form16_or_itr_2y")]
                    + ["itr_2y", "financials_2y_ca", "business_proof"]},
-     [run("2027-01-15", "1.1.0", Q, pending=["property.market_value", "property.valuation_report"])]),
+     [run("2027-01-15", "1.1.0", Q, {"DB-HL-009": "pending"},       # v1.1: LTV needs the valuer's value
+          pending=["property.market_value", "property.valuation_report"])]),
     ("F14", "Car: dealer invoice with TCS Rs 12,000 counted in the price used for 90%", CAR_BASE,
      {"loan": {"amount": 1090800}, "vehicle": {"tcs": 12000}},
      [run("2027-01-15", "1.0.0", NE, {"DB-VL-007": "fail"}, product="vehicle_loan",
@@ -145,6 +146,12 @@ G = [
      {"loan": {"tenure_months": 96}},
      [run("2027-01-15", "1.0.0", NE, {"DB-VL-009": "fail"}, product="vehicle_loan",
           fix=[("DB-VL-009", "Tenure of 84 months or less (no tenure deviation for car loans)")])]),
+    ("F16", "Valuer's market value below the price: LTV on the lower value from v1.1 (decision 28 Nov)", HL_BASE,
+     {"property": {"market_value": 7000000}, "as_on": "2026-12-15"},
+     [run("2026-12-15", "1.0.0", OK),                                  # v1.0: LTV on cost, 75.0%
+      run("2027-01-15", "1.1.0", NE, {"DB-HL-009": "fail"},            # v1.1: 60 / 70 lakh = 85.7% > 80%
+          fix=[("DB-HL-009", "Reduce the loan to Rs 56,00,000 (80% of the valuer's Rs 70,00,000, lower than the "
+                             "cost; RBI CF 111; no deviation)")])]),
 ]
 
 def numbers(f: dict) -> dict:
@@ -156,7 +163,9 @@ def numbers(f: dict) -> dict:
            "tenure_years": round(loan["tenure_months"] / 12, 2),
            "age_at_maturity": round(a["age"] + loan["tenure_months"] / 12, 2) if a.get("age") is not None else None}
     if f["product"] == "home_loan":
-        out["ltv_pct"] = round(100 * loan["amount"] / f["property"]["cost"], 2)
+        out["ltv_pct"] = round(100 * loan["amount"] / f["property"]["cost"], 2)              # on cost (v1.0)
+        mv = f["property"].get("market_value")
+        out["ltv_pct_lower_value"] = round(100 * loan["amount"] / min(f["property"]["cost"], mv), 2) if mv else None
     else:
         v = f["vehicle"]
         on_road = v["ex_showroom"] + v["registration"] + v["road_tax"] + v["insurance_first_year"]
@@ -164,13 +173,21 @@ def numbers(f: dict) -> dict:
                    income_multiple=round(loan["amount"] / nmi, 1) if nmi else None)
     return out
 
+def reviews() -> dict[str, dict]:
+    """golden/reviews.csv - filled by the reviewer (Anurag); the only place a review is recorded."""
+    import csv
+    with open(HERE / "reviews.csv", encoding="utf-8-sig", newline="") as fh:
+        return {r["golden_id"]: r for r in csv.DictReader(fh) if r.get("golden_id")}
+
 def build() -> dict[str, dict]:
-    out = {}
+    out, rv = {}, reviews()
     for gid, title, base, change, runs in G:
         f = merge(base, change)
         f = {"file_id": gid, **f}
         out[gid] = {"golden_id": gid, "title": title, "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-                    "reviewed_by": None, "file": f, "numbers": numbers(f), "expected": runs}
+                    "reviewed_by": (rv.get(gid) or {}).get("reviewed_by") or None,
+                    "reviewed_on": (rv.get(gid) or {}).get("reviewed_on") or None,
+                    "review_comment": (rv.get(gid) or {}).get("comment") or None, "file": f, "numbers": numbers(f), "expected": runs}
     return out
 
 if __name__ == "__main__":

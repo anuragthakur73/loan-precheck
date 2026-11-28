@@ -3,6 +3,8 @@
   "title": "Tenure 31 years: not deviable under v1.0, deviable (up to 2 years) under v1.1",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
   "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
   "file": {
     "file_id": "F11",
     "product": "home_loan",
@@ -60,7 +62,8 @@
     "foir_pct": 30.4,
     "tenure_years": 31.0,
     "age_at_maturity": 61.0,
-    "ltv_pct": 66.67
+    "ltv_pct": 66.67,
+    "ltv_pct_lower_value": 66.67
   },
   "expected": [
     {
