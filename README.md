@@ -5,8 +5,9 @@
 **Before a branch officer submits a home-loan or car-loan file, list what is still pending and which policy checks
 fail or need deviation approval, each with the bank rule, its version and the RBI clause behind it.**
 
-Status: Week 7 — schema, completeness, **policy checks, deviations, status and re-checked fixes** for home loan and car;
-all 19 golden results pass offline. Next: LangGraph workflow and judgement checks (Week 8–9), then LAP.
+Status: Week 8 — the checks (Week 7, all 19 golden results pass offline) now run as a **LangGraph workflow**: a
+missing fact pauses the file and asks the officer, and a paused file resumes later from a SQLite checkpoint. Next this
+week: live rules from 1A, two judgement checks via `/v1/answer`, the officer report and an eval script; then LAP.
 
 ## Why
 Three branch officers (28 Nov 2026) check documents against the checklist first; two of three check policy from
@@ -32,12 +33,14 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 | Path | What |
 |---|---|
 | `precheck/schema.py` | Loan-file schema (Pydantic). **No identity fields**: a name, PAN, Aadhaar, address, phone or date of birth anywhere in a file is rejected |
+| `precheck/graph.py` | The workflow (LangGraph): validate → completeness → **pause and ask the officer** for a missing fact → re-validate and re-check from the start → rules in force → checks → report. Notes are masked by 1A **before** the graph, so raw text never reaches the checkpoint file |
+| `precheck/onea.py` | Client for 1A `POST /v1/mask`; fails closed (1A down or 503 → nothing processed) |
 | `precheck/engine.py` | Code checks (DB-HL-003 … -021, DB-VL-002 … -009) reading only the params of the rules in force; deviations from DB-HL-030 / DB-VL-020; status; fixes that are re-checked before they are shown |
 | `precheck/rules.py`, `rules_snapshot/` | Rules by product and date from 1A's `GET /v1/rules` — saved responses (offline) or the live API |
 | `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 |
 | `golden/` | 16 golden files, 19 expected results (F05, F11, F16 on two dates) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
-| `tests/` | Schema, completeness and golden-data tests (offline) |
-| `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status |
+| `tests/` | Schema, completeness, golden-data, engine and workflow tests (offline, sockets blocked) |
+| `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status · [003](docs/adr/003-langgraph-workflow.md) LangGraph workflow, pause and resume |
 
 ## Run (Windows, PowerShell)
 ```powershell
@@ -46,6 +49,10 @@ pip install -r requirements.txt
 python -m pytest -q
 python -m golden.build        # rewrite golden/*.json after changing golden/build.py
 python -m precheck golden/F12.json                 # the report an officer sees (pending, checks, deviations, fixes)
+python -m precheck golden/F07.json                 # no credit score: asks for it (blank = not yet), then reports
+$null | python -m precheck golden/F07.json     # not a terminal: prints the question and a resume command
+python -m precheck --resume F07-1a2b3c4d --answer "applicants[0].credit_score=690"
+python -m precheck golden/F12.json --engine        # the checks without the workflow (same report)
 python -m precheck golden/F11.json --as-on 2026-12-15
 python -m scripts.snapshot_rules                   # refresh rules_snapshot/ from bank-policy-qa (uvicorn app.api:app)
 ```
