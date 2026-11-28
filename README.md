@@ -5,7 +5,8 @@
 **Before a branch officer submits a home-loan or car-loan file, list what is still pending and which policy checks
 fail or need deviation approval, each with the bank rule, its version and the RBI clause behind it.**
 
-Status: Week 7 — schema, completeness step and golden files. Policy checks, deviations and status: next (S5).
+Status: Week 7 — schema, completeness, **policy checks, deviations, status and re-checked fixes** for home loan and car;
+all 19 golden results pass offline. Next: LangGraph workflow and judgement checks (Week 8–9), then LAP.
 
 ## Why
 Three branch officers (28 Nov 2026) check documents against the checklist first; two of three check policy from
@@ -31,10 +32,12 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 | Path | What |
 |---|---|
 | `precheck/schema.py` | Loan-file schema (Pydantic). **No identity fields**: a name, PAN, Aadhaar, address, phone or date of birth anywhere in a file is rejected |
+| `precheck/engine.py` | Code checks (DB-HL-003 … -021, DB-VL-002 … -009) reading only the params of the rules in force; deviations from DB-HL-030 / DB-VL-020; status; fixes that are re-checked before they are shown |
+| `precheck/rules.py`, `rules_snapshot/` | Rules by product and date from 1A's `GET /v1/rules` — saved responses (offline) or the live API |
 | `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 |
 | `golden/` | 16 golden files, 19 expected results (F05, F11, F16 on two dates) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
 | `tests/` | Schema, completeness and golden-data tests (offline) |
-| `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files |
+| `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status |
 
 ## Run (Windows, PowerShell)
 ```powershell
@@ -42,6 +45,21 @@ python -m venv .venv ; .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python -m pytest -q
 python -m golden.build        # rewrite golden/*.json after changing golden/build.py
+python -m precheck golden/F12.json                 # the report an officer sees (pending, checks, deviations, fixes)
+python -m precheck golden/F11.json --as-on 2026-12-15
+python -m scripts.snapshot_rules                   # refresh rules_snapshot/ from bank-policy-qa (uvicorn app.api:app)
+```
+
+## Example: F12 (three deviations)
+```
+  STATUS: Not Eligible
+2. Policy checks
+   DEV  DB-HL-007 v1.1.0 690 (limit 700)  deviation allowed by DB-HL-030 (score_floor 680)
+   DEV  DB-HL-011 v1.1.0 57.1 (limit 55.0)  deviation allowed by DB-HL-030 (foir_pp 5)
+   DEV  DB-HL-012 v1.1.0 31.0 (limit 30)  deviation allowed by DB-HL-030 (tenure_years 2)
+   FAIL DB-HL-030 v1.1.0 3 (limit 2)
+   fix DB-HL-030: 3 deviations; at most 2 allowed. A tenure of 30 years leaves 2 (DB-HL-007, DB-HL-011)
+       [re-checked: Eligible – Deviation Approval Required]
 ```
 
 ## Golden files

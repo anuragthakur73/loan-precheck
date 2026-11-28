@@ -1,0 +1,865 @@
+{
+ "source": "bank-policy-qa GET /v1/rules",
+ "api": "v1",
+ "contract": "v0.7",
+ "product": "home_loan",
+ "version": "1.0.0",
+ "status": "approved",
+ "effective_from": "2026-12-01",
+ "effective_to": "2026-12-31",
+ "rules": [
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-001@1.0.0",
+   "rule_id": "DB-HL-001",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "eligibility",
+   "title": "Eligible purposes",
+   "text": "A Demo Bank home loan may be used to purchase a new or resale house or flat, to construct a house on a plot the borrower owns, to purchase a plot together with construction (composite loan), to extend, repair or renovate an existing house, or to take over a home loan from another lender. For plot purchase, the borrower must give a declaration to complete construction within 3 years of first disbursement.",
+   "params": {
+    "purposes": [
+     "purchase_new",
+     "purchase_resale",
+     "construction",
+     "plot_plus_construction",
+     "extension",
+     "repair_renovation",
+     "takeover"
+    ],
+    "plot_construction_deadline_years": 3
+   },
+   "bank_discretion": false,
+   "vs_rbi": "stricter",
+   "rbi_ref": {
+    "direction": "CF",
+    "para": "90, 93, 95",
+    "note": "Plot finance needs declaration to build within bank-specified period; repairs and additions permitted"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-001",
+   "content_hash": "7918a2761a244930d87865912ffb763e8822493a8fbac697a4f03bfd3380af7e"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-002@1.0.0",
+   "rule_id": "DB-HL-002",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "eligibility",
+   "title": "Ineligible properties and uses",
+   "text": "Demo Bank does not finance property in unauthorised colonies, property without a sanctioned building plan, or a residential property the applicant intends to use for commercial purposes.",
+   "params": null,
+   "bank_discretion": false,
+   "vs_rbi": "stricter",
+   "rbi_ref": {
+    "direction": "CF",
+    "para": "92"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-002",
+   "content_hash": "fff1db36e441a8867dae074998c36b9de9cae1926cc42864a88e5ec704d17328"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-003@1.0.0",
+   "rule_id": "DB-HL-003",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "eligibility",
+   "title": "Eligible applicants",
+   "text": "Resident Indian individuals who are salaried, self-employed professionals or self-employed non-professionals may apply. NRI and PIO applicants are not covered by this policy version.",
+   "params": {
+    "applicant_types": [
+     "salaried",
+     "self_employed_professional",
+     "self_employed_non_professional"
+    ],
+    "nri_covered": false
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-003",
+   "content_hash": "58b47bb249f01d7c3b575da82676ea2c538b5a85d8fd2752dec767b47bae6783"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-004@1.0.0",
+   "rule_id": "DB-HL-004",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "eligibility",
+   "title": "Age at entry and at maturity",
+   "text": "The applicant must be at least 21 years old on the date of sanction. The loan must be fully repaid by age 65 for salaried applicants without pension and by age 70 for self-employed applicants and pension-earning salaried applicants. Co-applicants must be at least 18 years old.",
+   "params": {
+    "min_entry_age": 21,
+    "max_age_at_maturity": {
+     "salaried_non_pension": 65,
+     "salaried_pension": 70,
+     "self_employed": 70
+    },
+    "min_co_applicant_age": 18
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-004",
+   "content_hash": "0e7f5d5e5571c631576ee74fcba9ad178ab2ce5d3f2932f6f13d53a4195c766a"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-005@1.0.0",
+   "rule_id": "DB-HL-005",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "eligibility",
+   "title": "Minimum income and work history",
+   "text": "Salaried applicants need a net monthly income of at least Rs 25,000 and at least 2 years of total work experience, including 6 months with the current employer. Self-employed applicants need at least 3 years in the current business and income tax returns for the last 2 years showing an annual income of at least Rs 3,60,000.",
+   "params": {
+    "salaried": {
+     "min_net_monthly_income": 25000,
+     "min_total_experience_years": 2,
+     "min_current_employer_months": 6
+    },
+    "self_employed": {
+     "min_business_vintage_years": 3,
+     "itr_years": 2,
+     "min_annual_income": 360000
+    }
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-005",
+   "content_hash": "dd04c893484fa7452f4518df87141c7cad5b02170f28f6dc9c18d2fa6b84652c"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-006@1.0.0",
+   "rule_id": "DB-HL-006",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "eligibility",
+   "title": "Co-applicants and co-owners",
+   "text": "Every co-owner of the property must be a co-applicant. A spouse, parent, grandparent, son, daughter, grandchild or sibling may join as co-applicant. The income of any earning co-applicant may be added to the applicant's income for eligibility, whether or not the co-applicant is a co-owner. A guarantor's income is never added.",
+   "params": {
+    "allowed_relationships": [
+     "spouse",
+     "parent",
+     "grandparent",
+     "son",
+     "daughter",
+     "grandchild",
+     "sibling"
+    ],
+    "co_owner_must_be_co_applicant": true,
+    "income_clubbing": {
+     "co_applicant": true,
+     "requires_co_ownership": false,
+     "guarantor": false
+    }
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-006",
+   "content_hash": "66c3ac950214fcaf682124cf51c23282da33a129a5a37b1a365996afe3f9daf7"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-007@1.0.0",
+   "rule_id": "DB-HL-007",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "eligibility",
+   "title": "Credit score",
+   "text": "The minimum credit bureau score is 700. Applicants with no credit history (new to credit) are treated as meeting the 700 minimum and are priced at the 700-749 band. Scores from 680 to 699 need a deviation approval (DB-HL-030). Scores below 680 are declined.",
+   "params": {
+    "min_score": 700,
+    "ntc_band": "700-749",
+    "deviation_floor": 680
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-007",
+   "content_hash": "09356f00d7bcc7bb14e1daf5c72c36b7ae4a5b8f50a2d0b4e811b7921de058aa"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-008@1.0.0",
+   "rule_id": "DB-HL-008",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "amount_ltv",
+   "title": "Loan amount limits",
+   "text": "The minimum loan is Rs 5 lakh and the maximum is Rs 10 crore, subject to the LTV limit (DB-HL-009) and repayment capacity (DB-HL-011).",
+   "params": {
+    "min_amount": 500000,
+    "max_amount": 100000000
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-008",
+   "content_hash": "176b72a4365f22bf94fb1bc617360985087266b413cc2c67e38568d04a94bba8"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-009@1.0.0",
+   "rule_id": "DB-HL-009",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "amount_ltv",
+   "title": "Loan-to-value (LTV) limits",
+   "text": "The loan may not exceed 90% of the property cost for loans up to Rs 30 lakh, 80% for loans above Rs 30 lakh up to Rs 75 lakh, and 75% for loans above Rs 75 lakh.",
+   "params": {
+    "ltv_bands": [
+     {
+      "max_loan": 3000000,
+      "max_ltv": 0.9
+     },
+     {
+      "max_loan": 7500000,
+      "max_ltv": 0.8
+     },
+     {
+      "max_loan": null,
+      "max_ltv": 0.75
+     }
+    ]
+   },
+   "bank_discretion": false,
+   "vs_rbi": "equal",
+   "rbi_ref": {
+    "direction": "CF",
+    "para": "111"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-009",
+   "content_hash": "a66b168083818d70cb4d3b1752e1ffccb221c1424fde22b80e467f5e8747a783"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-010@1.0.0",
+   "rule_id": "DB-HL-010",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "amount_ltv",
+   "title": "Stamp duty and registration in property cost",
+   "text": "Stamp duty, registration and other documentation charges are not included in the property cost when calculating LTV, except where the house costs up to Rs 10 lakh.",
+   "params": {
+    "stamp_duty_inclusion_max_property_cost": 1000000
+   },
+   "bank_discretion": false,
+   "vs_rbi": "equal",
+   "rbi_ref": {
+    "direction": "CF",
+    "para": "113"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-010",
+   "content_hash": "f5fe26c1565888b7fce6d5287e5dcfb08920958e08eebaa8b1f5e74a65f3e845"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-011@1.0.0",
+   "rule_id": "DB-HL-011",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "amount_ltv",
+   "title": "Repayment capacity (FOIR)",
+   "text": "Total monthly obligations, meaning the proposed EMI plus all existing EMIs and 5% of credit card outstanding, may not exceed a share of net monthly income (NMI): 50% for NMI up to Rs 50,000, 55% for NMI above Rs 50,000 up to Rs 1,00,000, 60% for NMI above Rs 1,00,000 up to Rs 2,00,000, and 65% for NMI above Rs 2,00,000. NMI is take-home pay after tax, provident fund and other statutory deductions.",
+   "params": {
+    "foir_bands": [
+     {
+      "max_nmi": 50000,
+      "max_foir": 0.5
+     },
+     {
+      "max_nmi": 100000,
+      "max_foir": 0.55
+     },
+     {
+      "max_nmi": 200000,
+      "max_foir": 0.6
+     },
+     {
+      "max_nmi": null,
+      "max_foir": 0.65
+     }
+    ],
+    "card_outstanding_pct_as_emi": 0.05
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-011",
+   "content_hash": "b4a2cebb39ccfdf85c8fa5c6e34d55ffbcb0d06be413eb08f1bfa61ae0491368"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-012@1.0.0",
+   "rule_id": "DB-HL-012",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "amount_ltv",
+   "title": "Maximum tenure",
+   "text": "The maximum repayment period is 30 years, including any construction moratorium, and may not run beyond the maturity age in DB-HL-004.",
+   "params": {
+    "max_tenure_years": 30
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-012",
+   "content_hash": "7e004d821246d23b5e416266678f1c53ada264ca503faa3ef6e87fe2cedf801f"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-013@1.0.0",
+   "rule_id": "DB-HL-013",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "pricing",
+   "title": "Interest rate benchmark and spread",
+   "text": "All home loans are floating rate, linked to the RBI policy repo rate. The rate is the repo rate plus a spread fixed at sanction by credit score: 800 and above, 2.40%; 750-799, 2.60%; 700-749 and new to credit, 2.90%. Self-employed borrowers pay 0.10% more. A woman sole or joint owner gets 0.05% off. The spread is fixed at sanction for the life of the loan and is not reviewed afterwards; only the repo rate moves.",
+   "params": {
+    "benchmark": "rbi_repo_rate",
+    "spread_by_score": {
+     "800+": 2.4,
+     "750-799": 2.6,
+     "700-749": 2.9,
+     "ntc": 2.9
+    },
+    "self_employed_add": 0.1,
+    "woman_owner_discount": 0.05
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-013",
+   "content_hash": "20a751ea4208da1061951b53baef32398bd6bc50f3c277492e70b459c941c97e"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-014@1.0.0",
+   "rule_id": "DB-HL-014",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "pricing",
+   "title": "Interest reset and borrower options",
+   "text": "The rate resets on the first day of each calendar quarter, using the repo rate in force on the last day of the previous quarter. At sanction the borrower is told how a benchmark change can affect the EMI or tenure. At each upward reset the borrower may choose a higher EMI, a longer tenure (within DB-HL-012) or a combination. The borrower may also prepay in part or in full at any time during the loan, not only at a reset, with no charge (DB-HL-017). A tenure extension may not cause negative amortisation. Any increase in EMI or tenure is communicated to the borrower immediately by SMS and email. Every quarter the borrower receives a statement showing principal and interest recovered to date, the EMI, the number of EMIs left and the annualised rate (APR). Demo Bank does not offer a switch to a fixed rate. Choosing a higher EMI, a longer tenure or prepayment carries no charge; any service charge or administrative cost for exercising these options is disclosed in the sanction letter and again whenever it is revised, and is published on Demo Bank's website.",
+   "params": {
+    "reset_frequency": "quarterly",
+    "increase_notice": "immediate",
+    "statement_frequency": "quarterly",
+    "fixed_rate_switch": false
+   },
+   "bank_discretion": false,
+   "vs_rbi": "equal",
+   "rbi_ref": {
+    "direction": "RBC",
+    "para": "349"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-014",
+   "content_hash": "70fd7a47280b931279c6b003ae1554052fd8f09fd562d4f4e9d33690c81d7a6e"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-015@1.0.0",
+   "rule_id": "DB-HL-015",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "charges",
+   "title": "Processing fee",
+   "text": "The processing fee is 0.40% of the loan amount, at least Rs 3,000 and at most Rs 20,000, plus GST. It is charged only after sanction and is shown in the Key Facts Statement.",
+   "params": {
+    "pct": 0.004,
+    "min": 3000,
+    "max": 20000,
+    "gst_extra": true
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-015",
+   "content_hash": "a32d99bcd6aa0f657e2219d86f519b1ac04c3b2576770c66eec9de24a7240971"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-016@1.0.0",
+   "rule_id": "DB-HL-016",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "charges",
+   "title": "Legal, valuation and CERSAI charges",
+   "text": "Legal scrutiny and valuation are charged at actual cost, capped at Rs 7,500 in total, plus GST. CERSAI registration is Rs 50 for loans up to Rs 5 lakh and Rs 100 above, plus GST.",
+   "params": {
+    "legal_valuation_cap": 7500,
+    "cersai": {
+     "upto_5_lakh": 50,
+     "above_5_lakh": 100
+    }
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-016",
+   "content_hash": "6b14b33320cf34e5ce23a3198d971a8e822f356168281be86b15e9da1fda622a"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-017@1.0.0",
+   "rule_id": "DB-HL-017",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "charges",
+   "title": "Prepayment and foreclosure",
+   "text": "No prepayment or foreclosure charge applies to any floating-rate home loan to an individual, whatever the source of funds and with no lock-in period.",
+   "params": {
+    "prepayment_charge_floating": 0
+   },
+   "bank_discretion": false,
+   "vs_rbi": "equal",
+   "rbi_ref": {
+    "direction": "RBC",
+    "para": "352, 353"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-017",
+   "content_hash": "90991548d4cfcf79d3d7784975d99783e5b8ce15b4f530f291f8f7eabc1a7867"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-018@1.0.0",
+   "rule_id": "DB-HL-018",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "charges",
+   "title": "Penal charges for late payment",
+   "text": "If an EMI is not paid by its due date, a penal charge of 3% per annum is levied on the overdue EMI amount only, for the days it stays overdue. It is a charge, not an addition to the interest rate, and no interest is charged on it. The amount and reason are disclosed in the loan agreement and Key Facts Statement and stated in every reminder.",
+   "params": {
+    "penal_rate_pa_on_overdue": 0.03,
+    "capitalised": false
+   },
+   "bank_discretion": false,
+   "vs_rbi": "equal",
+   "rbi_ref": {
+    "direction": "RBC",
+    "para": "351"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-018",
+   "content_hash": "d05309de36cbcb06eaa1c1531a5ecd682ebf4a0ee1ec49ca44d055f18974194e"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-019@1.0.0",
+   "rule_id": "DB-HL-019",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "charges",
+   "title": "Dishonour and switch charges",
+   "text": "A dishonoured cheque, NACH or standing instruction costs Rs 500 plus GST per instance. At login the applicant pays, along with the processing fee, a refundable dishonour deposit of Rs 2,500. Each dishonour charge is deducted from this deposit and the borrower is told of every deduction. Once the deposit is used up, further dishonour charges are recovered from the borrower's repayment account. The unused balance is refunded at loan closure, together with the return of property documents (DB-HL-028). The deposit and its use are stated in the Key Facts Statement. Switching an existing loan to Demo Bank's current spread costs Rs 3,000 plus GST.",
+   "params": {
+    "dishonour": 500,
+    "dishonour_deposit": {
+     "amount": 2500,
+     "refundable": true,
+     "collected_at": "login",
+     "refund_at": "loan_closure"
+    },
+    "switch_fee": 3000
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": {
+    "direction": "RBC",
+    "para": "348(5)",
+    "note": "Deposit and deductions must be in the KFS"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-019",
+   "content_hash": "863ed0f08d549ad5cc26951065b69c9ca50b0b8e74e576d940d99a30b5b48613"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-020@1.0.0",
+   "rule_id": "DB-HL-020",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "property",
+   "title": "Property documents and approvals",
+   "text": "The property must have a clear, marketable title verified by the bank's advocate, a sanctioned building plan, and, for a completed property, an occupancy or completion certificate. For construction on the borrower's plot, the borrower gives an affidavit-cum-undertaking to build strictly as per the sanctioned plan and to obtain the completion certificate within 3 months of completion, failing which Demo Bank may recall the loan; an architect empanelled by Demo Bank certifies at each construction stage that work follows the sanctioned plan, and later that the completion certificate has been obtained. For a built-up house or flat, the borrower declares by affidavit-cum-undertaking that it was built as per the sanctioned plan and building bye-laws, and an empanelled architect certifies this before disbursement. Loans may be sanctioned before government approvals for the project are in place, but nothing is disbursed until the borrower has obtained them.",
+   "params": {
+    "affidavit_cum_undertaking": true,
+    "architect_certification": [
+     "construction_stages",
+     "before_disbursement_built_up"
+    ],
+    "cc_within_months": 3
+   },
+   "bank_discretion": false,
+   "vs_rbi": "stricter",
+   "rbi_ref": {
+    "direction": "CF",
+    "para": "92, 120"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-020",
+   "content_hash": "e059368b7d4d7889342e2d74443db3896b7f4ded05bf36f7b825ed46b7c2b93c"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-021@1.0.0",
+   "rule_id": "DB-HL-021",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "property",
+   "title": "Age and residual life of building",
+   "text": "For a resale property, the building's residual life, as assessed by the bank's valuer, must be at least the loan tenure plus 5 years. Buildings older than 25 years need a structural stability certificate from a licensed engineer. Buildings older than 70 years are not financed.",
+   "params": {
+    "min_residual_life_over_tenure_years": 5,
+    "structural_cert_above_age": 25,
+    "max_building_age": 70
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-021",
+   "content_hash": "71f9d46a9247fe7f8a16f9dda44a157d947b3f41fba22d7b5a00c1af1db8c65c"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-022@1.0.0",
+   "rule_id": "DB-HL-022",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "property",
+   "title": "Property insurance",
+   "text": "The financed property, excluding land, must be insured against fire, flood, earthquake and allied perils for at least its reconstruction cost, with Demo Bank as loss payee, from completion until loan closure. The borrower may choose any insurer. Life cover is optional and is never a condition of sanction.",
+   "params": {
+    "property_insurance_mandatory": true,
+    "life_cover_mandatory": false
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-022",
+   "content_hash": "68fae5b55c4685f0350dc31e704788dba9bb04648369e1d43507122efe52cfab"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-023@1.0.0",
+   "rule_id": "DB-HL-023",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "property",
+   "title": "Security",
+   "text": "The loan is secured by an equitable or registered mortgage of the financed property, created within 60 days of the sale deed or possession, whichever is earlier. If the mortgage is delayed for a valid reason, interim security may be taken, such as a third-party guarantee.",
+   "params": {
+    "mortgage_deadline_days": 60
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-023",
+   "content_hash": "834f513acc8f51546a3b9a86b4edfa930ed12383f92825b119ff3ce03ddef416"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-024@1.0.0",
+   "rule_id": "DB-HL-024",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "process",
+   "title": "Documents required",
+   "text": "All applicants: application with photograph, KYC (identity, address, date of birth, PAN), 6 months' bank statements of all accounts, and statements of existing loans. Salaried: last 3 months' salary slips and Form 16 or ITR for 2 years. Self-employed: ITR, balance sheet and profit and loss account for 2 years (CA-certified), business-existence proof, and professional qualification certificate where applicable. Property: sale agreement or allotment letter, title chain, sanctioned plan, occupancy certificate where applicable, latest encumbrance certificate, and payment receipts.",
+   "params": null,
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-024",
+   "content_hash": "a759162cf6e2eb9be3c1a8155d7ab9d2fee7250f3bae4ea171ac1fca6ff6992c"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-025@1.0.0",
+   "rule_id": "DB-HL-025",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "process",
+   "title": "Key Facts Statement",
+   "text": "Before sanction, every applicant receives a Key Facts Statement with a unique proposal number, the APR and the amortisation schedule, in a language they understand. Bank staff explain its contents to the borrower and obtain the borrower's acknowledgement that they have understood it. It is valid for at least 3 working days. The KFS includes an APR computation that covers all charges, and lists charges payable to Demo Bank separately from charges payable to third parties through the bank (such as insurance, legal, valuation or stamp duty); where a charge cannot be known before sanction, the KFS shows its upper limit. Third-party charges are recovered at actual cost, with receipts and supporting documents given to the borrower. No charge missing from the KFS may be levied without the borrower's explicit consent.",
+   "params": {
+    "kfs_validity_working_days": 3
+   },
+   "bank_discretion": false,
+   "vs_rbi": "equal",
+   "rbi_ref": {
+    "direction": "RBC",
+    "para": "348"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-025",
+   "content_hash": "ac866472c87f082f44f1d18f9f7c0f9f6768b339e31e5cd59333f7b25a22488a"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-026@1.0.0",
+   "rule_id": "DB-HL-026",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "process",
+   "title": "Disbursement for under-construction property",
+   "text": "For under-construction property, the loan is disbursed in stages linked to construction progress certified by the bank's valuer, paid directly to the builder or seller. No upfront disbursal is made for incomplete or under-construction projects. During construction the borrower pays interest only (pre-EMI) on the amount disbursed, for at most 36 months. Full EMIs start after possession or at 36 months, whichever is earlier.",
+   "params": {
+    "max_pre_emi_months": 36,
+    "upfront_disbursal_under_construction": false
+   },
+   "bank_discretion": false,
+   "vs_rbi": "equal",
+   "rbi_ref": {
+    "direction": "CF",
+    "para": "114-118"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-026",
+   "content_hash": "5aa8c0d5f1edafdeeba3ff02b7a6d244e9ca5870896b2309a151fac36ccc475f"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-027@1.0.0",
+   "rule_id": "DB-HL-027",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "process",
+   "title": "Turnaround time",
+   "text": "Demo Bank decides on sanction within 7 working days of receiving a complete application with all documents, and disburses within 3 working days of all disbursement conditions being met.",
+   "params": {
+    "sanction_tat_working_days": 7,
+    "disbursement_tat_working_days": 3
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-027",
+   "content_hash": "4e7bd05f3d94755e4f3b040579afdaabbd587d3215dcbc2b5946be827e9a705c"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-028@1.0.0",
+   "rule_id": "DB-HL-028",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "process",
+   "title": "Return of property documents after closure",
+   "text": "Original property documents are returned and all charges removed within 15 working days of full repayment, at the branch or another office of the borrower's choice. If the documents are not returned within 30 days, Demo Bank tells the borrower the reason for the delay, and if the delay is attributable to Demo Bank it pays the borrower Rs 5,000 for each day of delay. If documents are lost or damaged, Demo Bank helps the borrower obtain duplicate or certified copies at its own cost within a further 30 days, after which the daily compensation applies.",
+   "params": {
+    "demo_bank_target_working_days": 15,
+    "rbi_limit_days": 30,
+    "compensation_per_day": 5000,
+    "lost_documents_extra_days": 30
+   },
+   "bank_discretion": false,
+   "vs_rbi": "stricter",
+   "rbi_ref": {
+    "direction": "RBC",
+    "para": "354, 355, 358, 359"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-028",
+   "content_hash": "42e06d64635398263344d5efc464ecf2a3991133d82b8471062acb783ae16542"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-029@1.0.0",
+   "rule_id": "DB-HL-029",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "governance",
+   "title": "PMAY-U 2.0 interest subsidy",
+   "text": "Demo Bank lends under the PMAY-U 2.0 Interest Subsidy Scheme for eligible EWS, LIG and MIG families who do not own a pucca house. The subsidy applies only to loans up to Rs 25 lakh on houses worth up to Rs 35 lakh, sanctioned and disbursed on or after 1 September 2024. Applicants register on the PMAY-U 2.0 portal.",
+   "params": {
+    "max_loan": 2500000,
+    "max_house_value": 3500000,
+    "min_sanction_date": "2024-09-01"
+   },
+   "bank_discretion": false,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-029",
+   "content_hash": "cbccd22b599ca7d663962c5050152315250034e187626adc2e315c33c060c612"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-030@1.0.0",
+   "rule_id": "DB-HL-030",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "governance",
+   "title": "Deviations",
+   "text": "The Regional Credit Head may approve these deviations, recording the reason and the mitigating strength: maturity age up to 2 years beyond DB-HL-004; FOIR up to 5 percentage points above DB-HL-011; credit score from 680 to 699. No more than two deviations are allowed in one loan. No deviation is permitted on LTV (DB-HL-009, DB-HL-010), prepayment (DB-HL-017), penal charges (DB-HL-018), KFS (DB-HL-025) or any other rule that implements an RBI requirement.",
+   "params": {
+    "approver": "regional_credit_head",
+    "max_deviations_per_loan": 2,
+    "allowed": {
+     "age_years": 2,
+     "foir_pp": 5,
+     "score_floor": 680
+    },
+    "prohibited_rule_ids": [
+     "DB-HL-009",
+     "DB-HL-010",
+     "DB-HL-017",
+     "DB-HL-018",
+     "DB-HL-025"
+    ]
+   },
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-030",
+   "content_hash": "3d4b48002edd7645168a6f01d1ad1728322354dd1a8928e2c5be3680221073d1"
+  },
+  {
+   "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-031@1.0.0",
+   "rule_id": "DB-HL-031",
+   "product": "home_loan",
+   "policy_version": "1.0.0",
+   "policy_status": "approved",
+   "effective_from": "2026-12-01",
+   "effective_to": "2026-12-31",
+   "section": "governance",
+   "title": "Grievance redressal",
+   "text": "A complaint may be raised at the branch, through customer care or online. If it is not resolved, it is escalated to the Nodal Officer and then the Principal Nodal Officer; any dispute about a decision is heard at least one level above the officer who made it. If Demo Bank gives no reply within 30 days of receiving the complaint, or the customer is not satisfied with the reply, the customer may complain to the RBI Ombudsman under the Reserve Bank - Integrated Ombudsman Scheme, 2026, online at cms.rbi.org.in, within 90 days of the later of the end of those 30 days or Demo Bank's last reply. The scheme is free for the customer.",
+   "params": {
+    "bank_reply_days": 30,
+    "ombudsman_filing_window_days": 90,
+    "scheme": "RB-IOS 2026 (from 2026-07-01)"
+   },
+   "bank_discretion": false,
+   "vs_rbi": "equal",
+   "rbi_ref": {
+    "direction": "RBC",
+    "para": "346",
+    "note": "Ombudsman timelines from Reserve Bank - Integrated Ombudsman Scheme, 2026, FAQ Q17 (updated as on 2026-07-01); RB-IOS 2026 replaced RB-IOS 2021 from 1 July 2026; scheme not indexed"
+   },
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/home_loan_v1.yaml#DB-HL-031",
+   "content_hash": "861917b295df67cc8fc50d7e73d3196d6f58e44da8597ca972901ef01bd83be9"
+  }
+ ]
+}
