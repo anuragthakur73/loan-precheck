@@ -1,0 +1,109 @@
+# Week 7 S4: the golden files. Checks the DATA, not an engine (the engine is S5):
+#   1. every file validates; the committed JSON is exactly what golden/build.py writes (no hand drift);
+#   2. each expected pending list equals what completeness finds;
+#   3. the numbers match the figures in the design table (28 Nov);
+#   4. every expected numeric check status agrees with the caps written in the policy TEXT (hard-coded below from
+#      the rule wording, independent of the params S5 will read through /v1/rules) - catches a fact set up wrong;
+#   5. the overall status follows the design's order of precedence.
+import json, pathlib
+import pytest
+from golden.build import build, emi
+from precheck.schema import LoanFile
+from precheck.completeness import pending
+
+GOLD = pathlib.Path(__file__).parent.parent / "golden"
+FILES = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(GOLD.glob("F*.json"))}
+RUNS = [(g, r) for g in FILES.values() for r in g["expected"]]
+RUN_IDS = [f'{g["golden_id"]}@{r["as_on"]}' for g, r in RUNS]
+NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
+
+def test_golden_set_is_complete_and_built_from_source():
+    assert len(FILES) == 15 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
+                                               "F11", "F12", "F13", "F14"}            # the 14 in the Week 7 plan
+    assert FILES == build(), "golden/*.json differ from golden/build.py: run python -m golden.build"
+
+@pytest.mark.parametrize("gid", sorted(FILES))
+def test_validates_and_pending_matches(gid):
+    g = FILES[gid]
+    f = LoanFile.model_validate(g["file"])
+    assert g["file"]["as_on"] == g["expected"][0]["as_on"]
+    for r in g["expected"]:
+        assert [p.id for p in pending(f) if p.stage == "pre_submission"] == r["pending"]
+
+def test_numbers_match_the_design_table():
+    n = {k: g["numbers"] for k, g in FILES.items()}
+    assert (n["F01"]["emi"], n["F01"]["foir_pct"], n["F01"]["ltv_pct"]) == (52069, 55.9, 75.0)
+    assert n["F02"]["ltv_pct"] == 90.0 and FILES["F02"]["file"]["loan"]["amount"] == 3000000
+    assert FILES["F02b"]["file"]["loan"]["amount"] == 3000001
+    assert n["F03"]["ltv_pct"] == 87.5 and 0.8 * FILES["F03"]["file"]["property"]["cost"] == 6400000
+    assert n["F06"]["age_at_maturity"] == 70
+    assert round(n["F08"]["ltv_pct"], 1) == 95.8 and 0.9 * n["F08"]["on_road"] == 1080000
+    assert (n["F09"]["emi"], n["F09"]["age_at_maturity"]) == (16344, 65)
+    assert (n["F11"]["emi"], n["F11"]["age_at_maturity"]) == (30544, 61)
+    assert n["F12"]["foir_pct"] == 57.1
+    # F12's fix (30 years) leaves FOIR as a deviation, within +5 points of the 55% cap: two deviations remain
+    f12 = FILES["F12"]["file"]
+    foir30 = 100 * (emi(f12["loan"]["amount"], 8.5, 360) + f12["applicants"][0]["existing_emis"]) / 90000
+    assert 55 < foir30 <= 60
+    v = FILES["F14"]["file"]["vehicle"]
+    assert FILES["F14"]["file"]["loan"]["amount"] == round(0.9 * (n["F14"]["on_road"] + v["tcs"]))
+
+# ---- policy caps as written in the rule TEXT (home loan v1.0 / v1.1, car v1.0)
+def hl_ltv_cap(amount):                          # DB-HL-009
+    return 90 if amount <= 3000000 else 80 if amount <= 7500000 else 75
+def foir_cap(nmi, bands):                        # DB-HL-011 / DB-VL-008
+    return next(c for limit, c in bands if limit is None or nmi <= limit)
+HL_FOIR = [(50000, 50), (100000, 55), (200000, 60), (None, 65)]
+CAR_FOIR = [(50000, 50), (100000, 55), (None, 60)]
+
+def numeric_status(value, cap, dev_room, deviable, higher_is_worse=True):
+    over = value - cap if higher_is_worse else cap - value
+    if over <= 1e-9:
+        return "pass"
+    return "deviation" if deviable and over <= dev_room + 1e-9 else "fail"
+
+@pytest.mark.parametrize("gid,run", [(g["golden_id"], r) for g, r in RUNS], ids=RUN_IDS)
+def test_expected_checks_agree_with_policy_text(gid, run):
+    g = FILES[gid]; f = g["file"]; n = g["numbers"]; a = f["applicants"][0]; loan = f["loan"]; c = run["checks"]
+    v11 = run["policy_version"] == "1.1.0"
+    if f["product"] == "home_loan":
+        assert c["DB-HL-009"] == ("pass" if n["ltv_pct"] <= hl_ltv_cap(loan["amount"]) + 1e-9 else "fail")
+        nmi = a.get("net_monthly_income") or a["annual_income_itr"] / 12
+        assert c["DB-HL-011"] == numeric_status(n["foir_pct"], foir_cap(nmi, HL_FOIR), 5, True)
+        limit = 65 if a["type"] == "salaried" and not a.get("pension_earning") else 70
+        assert c["DB-HL-004"] == numeric_status(n["age_at_maturity"], limit, 2, True)
+        assert c["DB-HL-012"] == numeric_status(n["tenure_years"], 30, 2, v11)       # tenure deviable from v1.1 only
+        if a.get("credit_score") is None:
+            assert c["DB-HL-007"] == "pending"
+        else:
+            assert c["DB-HL-007"] == numeric_status(a["credit_score"], 700, 20, True, higher_is_worse=False)
+        assert c["DB-HL-008"] == ("pass" if 500000 <= loan["amount"] <= 100000000 else "fail")
+        assert c["DB-HL-003"] == ("pass" if a["constitution"] == "individual" else "fail")
+        if f["property"].get("residual_life_years") is not None:
+            assert c["DB-HL-021"] == ("pass" if f["property"]["residual_life_years"] >= n["tenure_years"] + 5 else "fail")
+    else:
+        assert c["DB-VL-007"] == ("pass" if loan["amount"] <= 0.9 * n["on_road"] else "fail")   # never deviable
+        assert c["DB-VL-008"] == numeric_status(n["foir_pct"], foir_cap(a["net_monthly_income"], CAR_FOIR), 5, True)
+        assert c["DB-VL-003"] == ("pass" if n["age_at_maturity"] <= (65 if a["type"] == "salaried" else 70) else "fail")
+        assert c["DB-VL-009"] == ("pass" if 12 <= loan["tenure_months"] <= 84 else "fail")
+        assert c["DB-VL-006"] == ("pass" if 100000 <= loan["amount"] <= 10000000 and n["income_multiple"] <= 48 else "fail")
+        assert c["DB-VL-005"] == numeric_status(a["credit_score"], 700, 20, True, higher_is_worse=False)
+
+@pytest.mark.parametrize("gid,run", [(g["golden_id"], r) for g, r in RUNS], ids=RUN_IDS)
+def test_status_follows_the_order_of_precedence(gid, run):
+    c = run["checks"]
+    devs = [k for k, s in c.items() if s == "deviation"]
+    assert sorted(devs) == sorted(run["deviations"])
+    gov = "DB-HL-030" if "DB-HL-030" in c else "DB-VL-020"
+    assert c[gov] == ("fail" if len(devs) > 2 else "pass")
+    if run["pending"]:
+        want = Q
+    elif any(s == "fail" for s in c.values()):
+        want = NE
+    elif devs:
+        want = DEV
+    else:
+        want = OK
+    assert run["status"] == want
+    assert (run["approver"] == "regional_credit_head") == (want == DEV)
+    assert bool(run["fix"]) == (want == NE)               # every Not Eligible says what change would fix it

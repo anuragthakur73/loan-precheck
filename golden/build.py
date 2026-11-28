@@ -1,0 +1,179 @@
+# run: python -m golden.build      Writes golden/F*.json (Week 7 S4). Design v0.3 section 7.
+# FACTS: one all-pass home-loan file and one all-pass car file; each golden file changes only what its case needs.
+# EXPECTED results are written BY HAND below from the design table and the policy TEXT - not computed by any check
+# code, so the S5 engine is graded against something it did not produce. NUMBERS (EMI, LTV, FOIR, maturity age) are
+# computed here as evidence a reviewer can check by hand; tests/test_golden.py re-checks them against the caps
+# written in the policy text and against the figures in the design table.
+import copy, json, pathlib
+
+HERE = pathlib.Path(__file__).parent
+RCH = "regional_credit_head"
+NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
+
+def emi(p, rate_pa, months):
+    r = rate_pa / 1200
+    return round(p * r * (1 + r) ** months / ((1 + r) ** months - 1))
+
+def merge(base, over):
+    out = copy.deepcopy(base)
+    for k, v in over.items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = merge(out[k], v)
+        else:
+            out[k] = v
+    return out
+
+HL_DOCS = ["application_photo", "kyc", "bank_statement_6m", "existing_loan_statements", "salary_slips_3m",
+           "form16_or_itr_2y", "title_chain", "sanctioned_plan", "encumbrance_certificate", "sale_agreement",
+           "payment_receipts", "occupancy_certificate"]
+HL_BASE = {   # F01: every check passes, nothing pending
+    "product": "home_loan", "as_on": "2027-01-15",
+    "loan": {"amount": 6000000, "tenure_months": 240, "rate_pa": 8.5, "purpose": "purchase_resale"},
+    "applicants": [{"role": "primary", "type": "salaried", "constitution": "individual", "age": 35,
+                    "pension_earning": False, "net_monthly_income": 120000, "total_experience_years": 8,
+                    "current_employer_months": 36, "credit_score": 760, "existing_emis": 15000,
+                    "card_outstanding": 0}],
+    "property": {"type": "residential_flat", "cost": 8000000, "stamp_duty_registration": 560000,
+                 "building_age_years": 8, "residual_life_years": 50, "market_value": 8200000,
+                 "valuation_report": True, "legal_report": True, "approved_plan_oc": True, "under_construction": False},
+    "documents": HL_DOCS}
+CAR_DOCS = ["application_photo", "kyc", "proforma_invoice", "bank_statement_6m", "income_proof"]
+CAR_BASE = {  # F09 (age 35 here; F09 itself uses 58): every check passes
+    "product": "vehicle_loan", "as_on": "2027-01-15",
+    "loan": {"amount": 1000000, "tenure_months": 84, "rate_pa": 9.5, "purpose": "new_car"},
+    "applicants": [{"role": "primary", "type": "salaried", "constitution": "individual", "age": 35,
+                    "net_monthly_income": 54000, "total_experience_years": 10, "current_employer_months": 48,
+                    "credit_score": 760, "existing_emis": 0, "card_outstanding": 0}],
+    "vehicle": {"ex_showroom": 1050000, "registration": 20000, "road_tax": 100000, "insurance_first_year": 30000,
+                "accessories": 0, "extended_warranty": 0, "tcs": 0, "fuel_type": "petrol"},
+    "documents": CAR_DOCS}
+
+HL_CHECKS = ["DB-HL-003", "DB-HL-004", "DB-HL-005", "DB-HL-007", "DB-HL-008", "DB-HL-009", "DB-HL-010",
+             "DB-HL-011", "DB-HL-012", "DB-HL-021", "DB-HL-030"]
+CAR_CHECKS = ["DB-VL-002", "DB-VL-003", "DB-VL-004", "DB-VL-005", "DB-VL-006", "DB-VL-007", "DB-VL-008",
+              "DB-VL-009", "DB-VL-020"]
+
+def run(as_on, version, status, checks_over=None, pending=(), deviations=(), fix=(), product="home_loan"):
+    """One expected result. Every check not named in checks_over is expected to PASS (written by hand: the facts were
+    set up so they pass; tests/test_golden.py re-checks the numeric ones against the policy text)."""
+    names = HL_CHECKS if product == "home_loan" else CAR_CHECKS
+    checks = {c: "pass" for c in names}
+    checks.update(checks_over or {})
+    return {"as_on": as_on, "policy_version": version, "status": status, "pending": list(pending), "checks": checks,
+            "deviations": list(deviations), "approver": RCH if deviations and status == DEV else None,
+            "fix": [{"rule_id": r, "text": t} for r, t in fix]}
+
+# ---- the golden files: (id, title, base, changes, expected runs)
+G = [
+    ("F01", "Home loan, salaried, everything in order", HL_BASE, {},
+     [run("2027-01-15", "1.1.0", OK)]),
+    ("F02", "LTV band edge: Rs 30,00,000 on Rs 33,33,334 is 90.0% (cap 90% up to Rs 30 lakh)", HL_BASE,
+     {"loan": {"amount": 3000000}, "property": {"cost": 3333334, "stamp_duty_registration": 233000,
+                                                "market_value": 3400000}},
+     [run("2027-01-15", "1.1.0", OK)]),
+    ("F02b", "One rupee over the band: Rs 30,00,001 moves to the 80% band", HL_BASE,
+     {"loan": {"amount": 3000001}, "property": {"cost": 3333334, "stamp_duty_registration": 233000,
+                                                "market_value": 3400000}},
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-009": "fail"},
+          fix=[("DB-HL-009", "Reduce the loan to Rs 30,00,000: the 90% band applies up to Rs 30 lakh "
+                             "(RBI CF 111; no deviation on LTV)")])]),
+    ("F03", "LTV 87.5% on Rs 70 lakh against a cap of 80%", HL_BASE,
+     {"loan": {"amount": 7000000}, "applicants": [merge(HL_BASE["applicants"][0], {"net_monthly_income": 150000})]},
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-009": "fail"},
+          fix=[("DB-HL-009", "Reduce the loan to Rs 64,00,000 (80% of Rs 80,00,000; RBI CF 111; no deviation)")])]),
+    ("F04", "Credit score 690: deviation within the floor of 680", HL_BASE,
+     {"loan": {"amount": 4000000}, "property": {"cost": 6000000, "stamp_duty_registration": 420000,
+                                                "market_value": 6100000},
+      "applicants": [merge(HL_BASE["applicants"][0], {"credit_score": 690})]},
+     [run("2027-01-15", "1.1.0", DEV, {"DB-HL-007": "deviation"}, deviations=["DB-HL-007"])]),
+    ("F05", "HUF applicant: not eligible under v1.0 and v1.1", HL_BASE,
+     {"loan": {"amount": 4000000}, "property": {"cost": 6000000, "stamp_duty_registration": 420000,
+                                                "market_value": 6100000},
+      "applicants": [merge(HL_BASE["applicants"][0], {"constitution": "huf"})], "as_on": "2026-12-15"},
+     [run(d, v, NE, {"DB-HL-003": "fail"},
+          fix=[("DB-HL-003", "Only individuals may apply; an HUF is not eligible. Apply in an individual's name.")])
+      for d, v in (("2026-12-15", "1.0.0"), ("2027-01-15", "1.1.0"))]),
+    ("F06", "Maturity age 70 for a salaried applicant without pension (limit 65; deviation up to 67)", HL_BASE,
+     {"loan": {"amount": 4000000}, "property": {"cost": 6000000, "stamp_duty_registration": 420000,
+                                                "market_value": 6100000},
+      "applicants": [merge(HL_BASE["applicants"][0], {"age": 50})]},
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-004": "fail"},
+          fix=[("DB-HL-004", "Tenure of 15 years or less: repaid by 65 (over by 5 years; a deviation allows 2)")])]),
+    ("F07", "Credit score not on the file", HL_BASE,
+     {"loan": {"amount": 4000000}, "property": {"cost": 6000000, "stamp_duty_registration": 420000,
+                                                "market_value": 6100000},
+      "applicants": [merge(HL_BASE["applicants"][0], {"credit_score": None})]},
+     [run("2027-01-15", "1.1.0", Q, {"DB-HL-007": "pending"}, pending=["applicants[0].credit_score"])]),
+    ("F08", "Car: loan 95.8% of on-road price (cap 90%)", CAR_BASE,
+     {"loan": {"amount": 1150000}},
+     [run("2027-01-15", "1.0.0", NE, {"DB-VL-007": "fail"}, product="vehicle_loan",
+          fix=[("DB-VL-007", "Reduce the loan to Rs 10,80,000 (90% of the on-road price Rs 12,00,000; no deviation)")])]),
+    ("F09", "Car: age 58 plus 7 years = 65, exactly the limit", CAR_BASE,
+     {"applicants": [merge(CAR_BASE["applicants"][0], {"age": 58})]},
+     [run("2027-01-15", "1.0.0", OK, product="vehicle_loan")]),
+    ("F11", "Tenure 31 years: not deviable under v1.0, deviable (up to 2 years) under v1.1", HL_BASE,
+     {"loan": {"amount": 4000000, "tenure_months": 372}, "as_on": "2026-12-15",
+      "property": {"cost": 6000000, "stamp_duty_registration": 420000, "market_value": 6100000},
+      "applicants": [merge(HL_BASE["applicants"][0], {"age": 30, "net_monthly_income": 150000})]},
+     [run("2026-12-15", "1.0.0", NE, {"DB-HL-012": "fail"},
+          fix=[("DB-HL-012", "Tenure of 30 years or less (no tenure deviation under v1.0)")]),
+      run("2027-01-15", "1.1.0", DEV, {"DB-HL-012": "deviation"}, deviations=["DB-HL-012"])]),
+    ("F12", "Three deviations (score, FOIR, tenure); at most two allowed", HL_BASE,
+     {"loan": {"amount": 4500000, "tenure_months": 372}, "property": {"cost": 6000000, "stamp_duty_registration": 420000,
+                                                                       "market_value": 6100000},
+      "applicants": [merge(HL_BASE["applicants"][0], {"age": 30, "net_monthly_income": 90000, "existing_emis": 17000,
+                                                      "credit_score": 690})]},
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-007": "deviation", "DB-HL-011": "deviation", "DB-HL-012": "deviation",
+                                      "DB-HL-030": "fail"},
+          deviations=["DB-HL-007", "DB-HL-011", "DB-HL-012"],
+          fix=[("DB-HL-030", "Three deviations; at most two are allowed. A tenure of 30 years leaves two "
+                             "(score, FOIR) for the Regional Credit Head")])]),
+    ("F13", "Self-employed, ITR for 2 years (passes DB-HL-005); valuation report missing", HL_BASE,
+     {"loan": {"amount": 4000000},
+      "property": {"cost": 6000000, "stamp_duty_registration": 420000, "market_value": None, "valuation_report": False},
+      "applicants": [{"role": "primary", "type": "self_employed_non_professional", "constitution": "individual",
+                      "age": 40, "annual_income_itr": 1800000, "business_vintage_years": 5, "itr_years": 2,
+                      "credit_score": 745, "existing_emis": 15000, "card_outstanding": 0}],
+      "documents": [d for d in HL_DOCS if d not in ("salary_slips_3m", "form16_or_itr_2y")]
+                   + ["itr_2y", "financials_2y_ca", "business_proof"]},
+     [run("2027-01-15", "1.1.0", Q, pending=["property.market_value", "property.valuation_report"])]),
+    ("F14", "Car: dealer invoice with TCS Rs 12,000 counted in the price used for 90%", CAR_BASE,
+     {"loan": {"amount": 1090800}, "vehicle": {"tcs": 12000}},
+     [run("2027-01-15", "1.0.0", NE, {"DB-VL-007": "fail"}, product="vehicle_loan",
+          fix=[("DB-VL-007", "TCS is not financed: 90% of the on-road price without TCS is Rs 10,80,000")])]),
+    ("F15", "Car: 96 months requested (maximum 84, not deviable)", CAR_BASE,
+     {"loan": {"tenure_months": 96}},
+     [run("2027-01-15", "1.0.0", NE, {"DB-VL-009": "fail"}, product="vehicle_loan",
+          fix=[("DB-VL-009", "Tenure of 84 months or less (no tenure deviation for car loans)")])]),
+]
+
+def numbers(f: dict) -> dict:
+    a, loan = f["applicants"][0], f["loan"]
+    e = emi(loan["amount"], loan["rate_pa"], loan["tenure_months"])
+    nmi = a.get("net_monthly_income") or (a.get("annual_income_itr") or 0) / 12
+    obligations = e + (a.get("existing_emis") or 0) + 0.05 * (a.get("card_outstanding") or 0)
+    out = {"emi": e, "foir_pct": round(100 * obligations / nmi, 1) if nmi else None,
+           "tenure_years": round(loan["tenure_months"] / 12, 2),
+           "age_at_maturity": round(a["age"] + loan["tenure_months"] / 12, 2) if a.get("age") is not None else None}
+    if f["product"] == "home_loan":
+        out["ltv_pct"] = round(100 * loan["amount"] / f["property"]["cost"], 2)
+    else:
+        v = f["vehicle"]
+        on_road = v["ex_showroom"] + v["registration"] + v["road_tax"] + v["insurance_first_year"]
+        out.update(on_road=on_road, ltv_pct=round(100 * loan["amount"] / on_road, 2),
+                   income_multiple=round(loan["amount"] / nmi, 1) if nmi else None)
+    return out
+
+def build() -> dict[str, dict]:
+    out = {}
+    for gid, title, base, change, runs in G:
+        f = merge(base, change)
+        f = {"file_id": gid, **f}
+        out[gid] = {"golden_id": gid, "title": title, "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+                    "reviewed_by": None, "file": f, "numbers": numbers(f), "expected": runs}
+    return out
+
+if __name__ == "__main__":
+    for gid, g in build().items():
+        (HERE / f"{gid}.json").write_text(json.dumps(g, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {len(G)} golden files to {HERE}")

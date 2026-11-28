@@ -1,0 +1,92 @@
+{
+  "golden_id": "F13",
+  "title": "Self-employed, ITR for 2 years (passes DB-HL-005); valuation report missing",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": null,
+  "file": {
+    "file_id": "F13",
+    "product": "home_loan",
+    "as_on": "2027-01-15",
+    "loan": {
+      "amount": 4000000,
+      "tenure_months": 240,
+      "rate_pa": 8.5,
+      "purpose": "purchase_resale"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "self_employed_non_professional",
+        "constitution": "individual",
+        "age": 40,
+        "annual_income_itr": 1800000,
+        "business_vintage_years": 5,
+        "itr_years": 2,
+        "credit_score": 745,
+        "existing_emis": 15000,
+        "card_outstanding": 0
+      }
+    ],
+    "property": {
+      "type": "residential_flat",
+      "cost": 6000000,
+      "stamp_duty_registration": 420000,
+      "building_age_years": 8,
+      "residual_life_years": 50,
+      "market_value": null,
+      "valuation_report": false,
+      "legal_report": true,
+      "approved_plan_oc": true,
+      "under_construction": false
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "bank_statement_6m",
+      "existing_loan_statements",
+      "title_chain",
+      "sanctioned_plan",
+      "encumbrance_certificate",
+      "sale_agreement",
+      "payment_receipts",
+      "occupancy_certificate",
+      "itr_2y",
+      "financials_2y_ca",
+      "business_proof"
+    ]
+  },
+  "numbers": {
+    "emi": 34713,
+    "foir_pct": 33.1,
+    "tenure_years": 20.0,
+    "age_at_maturity": 60.0,
+    "ltv_pct": 66.67
+  },
+  "expected": [
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.1.0",
+      "status": "Query – Pending Documents",
+      "pending": [
+        "property.market_value",
+        "property.valuation_report"
+      ],
+      "checks": {
+        "DB-HL-003": "pass",
+        "DB-HL-004": "pass",
+        "DB-HL-005": "pass",
+        "DB-HL-007": "pass",
+        "DB-HL-008": "pass",
+        "DB-HL-009": "pass",
+        "DB-HL-010": "pass",
+        "DB-HL-011": "pass",
+        "DB-HL-012": "pass",
+        "DB-HL-021": "pass",
+        "DB-HL-030": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": []
+    }
+  ]
+}

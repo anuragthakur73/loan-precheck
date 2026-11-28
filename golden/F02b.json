@@ -1,0 +1,94 @@
+{
+  "golden_id": "F02b",
+  "title": "One rupee over the band: Rs 30,00,001 moves to the 80% band",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": null,
+  "file": {
+    "file_id": "F02b",
+    "product": "home_loan",
+    "as_on": "2027-01-15",
+    "loan": {
+      "amount": 3000001,
+      "tenure_months": 240,
+      "rate_pa": 8.5,
+      "purpose": "purchase_resale"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 35,
+        "pension_earning": false,
+        "net_monthly_income": 120000,
+        "total_experience_years": 8,
+        "current_employer_months": 36,
+        "credit_score": 760,
+        "existing_emis": 15000,
+        "card_outstanding": 0
+      }
+    ],
+    "property": {
+      "type": "residential_flat",
+      "cost": 3333334,
+      "stamp_duty_registration": 233000,
+      "building_age_years": 8,
+      "residual_life_years": 50,
+      "market_value": 3400000,
+      "valuation_report": true,
+      "legal_report": true,
+      "approved_plan_oc": true,
+      "under_construction": false
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "bank_statement_6m",
+      "existing_loan_statements",
+      "salary_slips_3m",
+      "form16_or_itr_2y",
+      "title_chain",
+      "sanctioned_plan",
+      "encumbrance_certificate",
+      "sale_agreement",
+      "payment_receipts",
+      "occupancy_certificate"
+    ]
+  },
+  "numbers": {
+    "emi": 26035,
+    "foir_pct": 34.2,
+    "tenure_years": 20.0,
+    "age_at_maturity": 55.0,
+    "ltv_pct": 90.0
+  },
+  "expected": [
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.1.0",
+      "status": "Not Eligible",
+      "pending": [],
+      "checks": {
+        "DB-HL-003": "pass",
+        "DB-HL-004": "pass",
+        "DB-HL-005": "pass",
+        "DB-HL-007": "pass",
+        "DB-HL-008": "pass",
+        "DB-HL-009": "fail",
+        "DB-HL-010": "pass",
+        "DB-HL-011": "pass",
+        "DB-HL-012": "pass",
+        "DB-HL-021": "pass",
+        "DB-HL-030": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": [
+        {
+          "rule_id": "DB-HL-009",
+          "text": "Reduce the loan to Rs 30,00,000: the 90% band applies up to Rs 30 lakh (RBI CF 111; no deviation on LTV)"
+        }
+      ]
+    }
+  ]
+}

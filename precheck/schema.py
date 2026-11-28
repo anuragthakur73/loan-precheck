@@ -1,0 +1,141 @@
+# Loan-file schema for the pre-submission check (Week 7 S4, ADR-001; design v0.3 section 3).
+# Two kinds of problem, handled differently:
+#   - A file that is malformed or carries a customer identifier is REJECTED (pydantic ValidationError).
+#   - A file with a required fact or document missing is ACCEPTED; completeness.pending() lists what is missing,
+#     and the file's status becomes "Query - Pending Documents". Officers fill files in stages, so missing is normal.
+# No identity fields: no name, PAN, Aadhaar, address, phone, email, date of birth or account number (DPDP Act 2023:
+# a policy check needs none of them). Age is used instead of date of birth. Free text (notes) is masked by 1A's
+# /v1/mask before any model call.
+import datetime
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+Product = Literal["home_loan", "vehicle_loan", "lap"]
+ApplicantType = Literal["salaried", "self_employed_professional", "self_employed_non_professional"]
+Constitution = Literal["individual", "huf", "partnership_firm", "llp", "company", "trust", "society"]
+Relationship = Literal["spouse", "parent", "grandparent", "son", "daughter", "grandchild", "sibling", "other"]
+HLPurpose = Literal["purchase_new", "purchase_resale", "construction", "plot_plus_construction", "extension",
+                    "repair_renovation", "takeover"]
+CarPurpose = Literal["new_car"]
+LAPPurpose = Literal["business", "personal", "education", "medical", "debt_consolidation", "other"]
+PropertyType = Literal["residential_flat", "independent_house", "row_house", "plot", "commercial"]
+Fuel = Literal["petrol", "diesel", "cng", "electric", "hybrid"]
+
+# Document codes. Home loan: DB-HL-024. Car: DB-VL-017 (pre-sanction list). LAP: catalogue in Week 9.
+Doc = Literal[
+    "application_photo", "kyc", "bank_statement_6m", "existing_loan_statements",          # all applicants
+    "salary_slips_3m", "form16_or_itr_2y",                                                # salaried
+    "itr_2y", "financials_2y_ca", "business_proof", "qualification_certificate",          # self-employed
+    "pension_proof",                                                                      # pension-earning (DB-HL-004)
+    "sale_agreement", "title_chain", "sanctioned_plan", "occupancy_certificate",          # property
+    "encumbrance_certificate", "payment_receipts",
+    "proforma_invoice", "income_proof",                                                   # car (DB-VL-017)
+]
+
+IDENTITY_KEYS = {
+    "name", "first_name", "last_name", "full_name", "applicant_name", "customer_name", "father_name",
+    "pan", "pan_no", "pan_number", "aadhaar", "aadhar", "aadhaar_no", "uid", "passport", "passport_no", "voter_id",
+    "address", "street", "locality", "pin", "pincode", "pin_code", "mobile", "phone", "email",
+    "dob", "date_of_birth", "account_no", "account_number", "ckyc", "ckyc_no", "gstin", "driving_licence"}
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")           # any field not defined here is rejected
+
+def _identity_keys(x, path=""):
+    if isinstance(x, dict):
+        for k, v in x.items():
+            p = f"{path}.{k}" if path else str(k)
+            if str(k).lower() in IDENTITY_KEYS:
+                yield p
+            yield from _identity_keys(v, p)
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            yield from _identity_keys(v, f"{path}[{i}]")
+
+class Loan(_Strict):
+    amount: int | None = Field(None, gt=0, description="Rupees")
+    tenure_months: int | None = Field(None, gt=0, le=600)
+    rate_pa: float | None = Field(None, gt=0, lt=30, description="Interest rate offered, % per year")
+    purpose: HLPurpose | CarPurpose | LAPPurpose | None = None
+
+class Applicant(_Strict):
+    role: Literal["primary", "co_applicant"]
+    relationship: Relationship | None = Field(None, description="Co-applicants: relationship to the primary")
+    co_owner: bool | None = Field(None, description="Co-applicants: co-owner of the property")
+    income_counted: bool = Field(True, description="Co-applicants: is this income used for eligibility")
+    type: ApplicantType | None = None
+    constitution: Constitution | None = None
+    age: int | None = Field(None, ge=0, le=100, description="Completed years on the file's as_on date")
+    pension_earning: bool | None = Field(None, description="Salaried: will receive a pension (DB-HL-004)")
+    net_monthly_income: int | None = Field(None, ge=0, description="Salaried: take-home per month, rupees")
+    annual_income_itr: int | None = Field(None, ge=0, description="Self-employed: annual income in the latest ITR")
+    total_experience_years: float | None = Field(None, ge=0)
+    current_employer_months: int | None = Field(None, ge=0)
+    business_vintage_years: float | None = Field(None, ge=0)
+    itr_years: int | None = Field(None, ge=0, le=10, description="Self-employed: years of ITR on file")
+    credit_score: int | None = Field(None, ge=-1, le=900, description="Bureau score; -1 = no credit history (NTC)")
+    existing_emis: int | None = Field(None, ge=0, description="Rupees per month, all existing loans")
+    card_outstanding: int | None = Field(None, ge=0, description="Total credit-card outstanding, rupees")
+
+class Property(_Strict):                                # home loan and LAP
+    type: PropertyType | None = None
+    cost: int | None = Field(None, gt=0, description="Agreement value / cost, without stamp duty and registration")
+    stamp_duty_registration: int | None = Field(None, ge=0, description="Stamp duty + registration, rupees")
+    building_age_years: int | None = Field(None, ge=0, le=200)
+    residual_life_years: int | None = Field(None, ge=0, description="Valuer's estimate (resale, DB-HL-021)")
+    market_value: int | None = Field(None, gt=0, description="From the valuation report")
+    valuation_report: bool | None = None
+    legal_report: bool | None = None
+    approved_plan_oc: bool | None = Field(None, description="Approved plan and occupancy / completion certificate")
+    under_construction: bool | None = None
+    construction_stage: str | None = Field(None, max_length=100)
+    builder_demand_letter: bool | None = None
+    use: Literal["residential", "commercial"] | None = Field(None, description="LAP")
+    rental_income_counted: bool | None = Field(None, description="LAP")
+    rental_income_monthly: int | None = Field(None, ge=0, description="LAP, when counted")
+
+class Vehicle(_Strict):                                 # car loan; on-road price break-up from the proforma invoice
+    ex_showroom: int | None = Field(None, gt=0)
+    registration: int | None = Field(None, ge=0)
+    road_tax: int | None = Field(None, ge=0)
+    insurance_first_year: int | None = Field(None, ge=0)
+    accessories: int | None = Field(None, ge=0, description="Not financed (DB-VL-007)")
+    extended_warranty: int | None = Field(None, ge=0, description="Not financed (DB-VL-007)")
+    tcs: int | None = Field(None, ge=0, description="Tax collected at source on the invoice; not financed. 0 if none")
+    fuel_type: Fuel | None = None
+
+class LoanFile(_Strict):
+    file_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,20}$")
+    product: Product
+    as_on: datetime.date = Field(description="Date the file is checked on: picks the policy version in force")
+    loan: Loan
+    applicants: list[Applicant] = Field(min_length=1, max_length=4)
+    property: Property | None = None
+    vehicle: Vehicle | None = None
+    documents: list[Doc] = []
+    notes: str | None = Field(None, max_length=2000, description="Officer's free text; masked by 1A before a model")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_identity(cls, data):
+        found = list(_identity_keys(data))
+        if found:
+            raise ValueError(f"identity fields are not allowed in a loan file: {', '.join(found)}. "
+                             "The pre-check needs no customer identifiers (DPDP Act 2023).")
+        return data
+
+    @model_validator(mode="after")
+    def _shape(self):
+        if sum(a.role == "primary" for a in self.applicants) != 1:
+            raise ValueError("exactly one applicant must have role 'primary'")
+        if self.product == "vehicle_loan" and self.property is not None:
+            raise ValueError("a car-loan file has 'vehicle', not 'property'")
+        if self.product in ("home_loan", "lap") and self.vehicle is not None:
+            raise ValueError(f"a {self.product} file has 'property', not 'vehicle'")
+        allowed = {"home_loan": HLPurpose, "vehicle_loan": CarPurpose, "lap": LAPPurpose}[self.product]
+        if self.loan.purpose is not None and self.loan.purpose not in allowed.__args__:
+            raise ValueError(f"purpose {self.loan.purpose!r} is not a {self.product} purpose")
+        return self
+
+    def primary(self) -> Applicant:                     # a method: the field named 'property' hides the builtin
+        return next(a for a in self.applicants if a.role == "primary")

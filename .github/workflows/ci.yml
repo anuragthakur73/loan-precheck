@@ -1,0 +1,49 @@
+# CI (Week 7 S4): offline tests on every push and pull request. No network inside tests (pytest-socket).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        id: py
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Virtualenv cached, keyed on exact Python version + lock file.
+      # Cache hit: no download. Any change to requirements.txt rebuilds it.
+      - name: Restore virtualenv
+        id: venv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Install dependencies (cache miss only)
+        if: steps.venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Golden files match their builder
+        run: .venv/bin/python -m golden.build && git diff --exit-code golden/
+
+      - name: Run offline tests
+        run: .venv/bin/python -m pytest -q -rs --disable-socket --allow-unix-socket

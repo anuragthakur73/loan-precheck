@@ -1,0 +1,79 @@
+{
+  "golden_id": "F09",
+  "title": "Car: age 58 plus 7 years = 65, exactly the limit",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": null,
+  "file": {
+    "file_id": "F09",
+    "product": "vehicle_loan",
+    "as_on": "2027-01-15",
+    "loan": {
+      "amount": 1000000,
+      "tenure_months": 84,
+      "rate_pa": 9.5,
+      "purpose": "new_car"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 58,
+        "net_monthly_income": 54000,
+        "total_experience_years": 10,
+        "current_employer_months": 48,
+        "credit_score": 760,
+        "existing_emis": 0,
+        "card_outstanding": 0
+      }
+    ],
+    "vehicle": {
+      "ex_showroom": 1050000,
+      "registration": 20000,
+      "road_tax": 100000,
+      "insurance_first_year": 30000,
+      "accessories": 0,
+      "extended_warranty": 0,
+      "tcs": 0,
+      "fuel_type": "petrol"
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "proforma_invoice",
+      "bank_statement_6m",
+      "income_proof"
+    ]
+  },
+  "numbers": {
+    "emi": 16344,
+    "foir_pct": 30.3,
+    "tenure_years": 7.0,
+    "age_at_maturity": 65.0,
+    "on_road": 1200000,
+    "ltv_pct": 83.33,
+    "income_multiple": 18.5
+  },
+  "expected": [
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.0.0",
+      "status": "Eligible",
+      "pending": [],
+      "checks": {
+        "DB-VL-002": "pass",
+        "DB-VL-003": "pass",
+        "DB-VL-004": "pass",
+        "DB-VL-005": "pass",
+        "DB-VL-006": "pass",
+        "DB-VL-007": "pass",
+        "DB-VL-008": "pass",
+        "DB-VL-009": "pass",
+        "DB-VL-020": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": []
+    }
+  ]
+}

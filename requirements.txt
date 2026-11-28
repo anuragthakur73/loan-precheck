@@ -1,0 +1,12 @@
+# Lock file, Python 3.12 (same pins as bank-policy-qa where shared). Week 7 S4.
+annotated-types==0.8.0
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+pydantic==2.14.3
+pydantic_core==2.50.4
+Pygments==2.21.0
+pytest-socket==0.8.1
+pytest==9.2.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
