@@ -192,5 +192,6 @@ def build() -> dict[str, dict]:
 
 if __name__ == "__main__":
     for gid, g in build().items():
-        (HERE / f"{gid}.json").write_text(json.dumps(g, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        with open(HERE / f"{gid}.json", "w", encoding="utf-8", newline="\n") as fh:   # LF on Windows too
+            fh.write(json.dumps(g, indent=2, ensure_ascii=False) + "\n")
     print(f"wrote {len(G)} golden files to {HERE}")
