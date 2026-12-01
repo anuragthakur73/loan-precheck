@@ -21,7 +21,7 @@ be wrong, and in Week 7 its labels drifted between runs. A check that passes a f
    1A masks every question again), asks the rule's yes/no question and says "Start your answer with Yes, No or
    Unclear. Answer Unclear if the notes do not say enough to decide." Notes are cut to fit 1A's 1,000-character limit
    and the cut is recorded.
-3. **The verdict, asymmetric on purpose:**
+3. **The verdict, asymmetric on purpose** *(S3b, below, flipped the question: Yes now = the notes show an exclusion = fail; No = nothing shown = pass; the same rules apply to the passing answer)*:
    - **fail** — the answer starts "No" and cites the rule at the version in force (a "No" stops the file: safe side);
    - **pass** — starts "Yes", cites the rule at the version in force, and nowhere in the answer states a condition
      (if, unless, provided, subject to, depends, assuming, as long as) or doubt (unclear, not enough, does not say),

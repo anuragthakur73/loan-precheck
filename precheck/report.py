@@ -224,8 +224,9 @@ def to_markdown(v: dict) -> str:
               "| Rule | Result | Model's answer (start) | Cited | Cost (USD) |", "|---|---|---|---|---|"]
         L += [f"| {j['rule_id']} | {j['verdict']} | {_cell(j['answer'])} | {_cell(j['cited'])} | {j['cost']:.4f} |"
               for j in v["judgements"]]
-        L += ["", f"Model cost for this file: USD {v['model_cost']:.4f}. A Yes counts only with the rule cited at the "
-                  "version in force and no condition; anything unclear goes back to the officer."]
+        L += ["", f"Model cost for this file: USD {v['model_cost']:.4f}. The model is asked whether the notes show "
+                  "something the rule excludes; a pass needs the rule cited at the version in force and no condition; "
+                  "anything unclear goes back to the officer."]
     if v["answers"]:
         L += ["", "## Answers given by the officer during this check", ""]
         L += [f"- `{a['id']}` = {a['value']} (round {a['round']})" for a in v["answers"]]
@@ -307,7 +308,7 @@ def to_html(v: dict) -> str:
                  "<th>Model's answer (start)</th><th>Cited</th><th>Cost (USD)</th></tr>" +
                  "".join(f"<tr><td class=\"nw\">{e(j['rule_id'])}</td><td>{e(j['verdict'])}</td><td>{e(j['answer'])}</td>"
                          f"<td>{e(j['cited'])}</td><td>{j['cost']:.4f}</td></tr>" for j in v["judgements"]) +
-                 f"</table><p><small>Model cost for this file: USD {v['model_cost']:.4f}. A Yes counts only with the rule "
+                 f"</table><p><small>Model cost for this file: USD {v['model_cost']:.4f}. A pass counts only with the rule "
                  "cited at the version in force and no condition; anything unclear goes back to the officer.</small></p>")
     if v["answers"]:
         H.append("<h2>Answers given by the officer during this check</h2><ul>" +

@@ -10,7 +10,7 @@ missing fact pauses the file and asks the officer, and a paused file resumes lat
 from 1A give the same 19/19, and a drift check fails if the saved rules differ from 1A. Each check writes an **officer
 report** (Markdown + HTML: [example](docs/reports/F12.md)), and an eval scores every golden file in CI. Officer's notes
 are read against the two text-only rules (DB-HL-001 purpose, DB-HL-002 excluded property or use) by 1A's `/v1/answer`:
-a clean, cited Yes or No decides; anything else goes back to the officer ("officer to confirm"). Next: car golden
+a clean, cited answer decides; anything else goes back to the officer ("officer to confirm"). Next: car golden
 files, then LAP.
 
 ## Why
@@ -41,7 +41,7 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 | `precheck/onea.py` | Client for 1A `POST /v1/mask`; fails closed (1A down or 503 → nothing processed) |
 | `precheck/engine.py` | Code checks (DB-HL-003 … -021, DB-VL-002 … -009) reading only the params of the rules in force; deviations from DB-HL-030 / DB-VL-020; status; fixes that are re-checked before they are shown |
 | `precheck/rules.py`, `rules_snapshot/` | Rules by product and date from 1A's `GET /v1/rules` — saved responses (offline) or the live API |
-| `precheck/judge.py` | Judgement checks: one `/v1/answer` call per rule, only when the notes need reading; never a guess (a Yes needs the rule cited at the version in force and no condition) |
+| `precheck/judge.py` | Judgement checks: one `/v1/answer` call per rule, only when the notes need reading; never a guess (the model is asked whether the notes show something the rule excludes; a pass needs the rule cited at the version in force and no condition) |
 | `precheck/report.py`, `docs/reports/` | The officer's report, Markdown and a static HTML page from one view: 1. pending, 2. every check with rule, version, date in force and RBI paragraph, 3. deviations (approver, limit, no prediction), 4. re-checked fix. Examples, one per status: [F01](docs/reports/F01.md) · [F04](docs/reports/F04.md) · [F12](docs/reports/F12.md) · [F13](docs/reports/F13.md) · [F08 car](docs/reports/F08.md) · [F17 notes: commercial use](docs/reports/F17.md) · [F19 officer to confirm](docs/reports/F19.md) |
 | `eval/run_eval.py`, `eval/recorded_answers.json` | Scores every golden run (judgement checks: recorded 1A answers offline, live with `--api`, `--record`, `--repeat 3`): **missed pending items** and **wrongly passed files** (target 0, a CI gate), check and status accuracy, citation coverage; says how many golden files a banker has reviewed |
 | `scripts/` | `snapshot_rules.py` saves the rules and, with `--check`, fails on any drift from live 1A; `live_golden.py` runs every golden file on live rules; `build_reports.py` rewrites `docs/reports/` |
