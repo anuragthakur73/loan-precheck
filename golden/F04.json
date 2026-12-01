@@ -2,9 +2,9 @@
   "golden_id": "F04",
   "title": "Credit score 690: deviation within the floor of 680",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-02",
+  "review_comment": "Agree",
   "file": {
     "file_id": "F04",
     "product": "home_loan",
@@ -40,7 +40,8 @@
       "valuation_report": true,
       "legal_report": true,
       "approved_plan_oc": true,
-      "under_construction": false
+      "under_construction": false,
+      "colony_authorised": true
     },
     "documents": [
       "application_photo",

@@ -2,9 +2,9 @@
   "golden_id": "F22",
   "title": "Car: spouse's income counted (applicant alone Rs 2.64 lakh a year, below Rs 3 lakh; together Rs 4.8 lakh)",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-02",
+  "review_comment": "Agree",
   "file": {
     "file_id": "F22",
     "product": "vehicle_loan",

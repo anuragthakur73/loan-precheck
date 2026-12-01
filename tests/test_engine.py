@@ -28,7 +28,9 @@ def test_golden(g, e):
     r = run(LoanFile.model_validate(g["file"]), RULES, as_on=D(e["as_on"]))
     if g["file"].get("notes"):                     # the engine cannot read notes: judgement checks wait for 1A (S3)
         judged = ("DB-HL-001", "DB-HL-002")
-        assert all(r.checks[k]["status"] == "needs_judgement" for k in judged) and r.status in (Q, NE)
+        for k in judged:                           # read from the notes later, or settled by code (colony: 2 Dec)
+            assert r.checks[k]["status"] == "needs_judgement" or r.checks[k]["status"] == e["checks"][k], k
+        assert r.status in (Q, NE)
         assert {k: r.checks[k]["status"] for k in e["checks"] if k not in judged} == \
             {k: v for k, v in e["checks"].items() if k not in judged}
         return
@@ -41,7 +43,8 @@ def test_golden(g, e):
 # fix values, written by hand from the golden files' fix text
 FIX = {("F02b", "2027-01-15"): ("DB-HL-009", 3000000), ("F03", "2027-01-15"): ("DB-HL-009", 6400000),
        ("F06", "2027-01-15"): ("DB-HL-004", 180), ("F08", "2027-01-15"): ("DB-VL-007", 1080000),
-       ("F11", "2026-12-15"): ("DB-HL-012", 360), ("F12", "2027-01-15"): ("DB-HL-030", 360),
+       ("F11", "2026-12-15"): ("DB-HL-012", 360), ("F12", "2027-01-15"): ("DB-HL-012", 360),
+       ("F11", "2027-01-15"): ("DB-HL-012", 360),
        ("F14", "2027-01-15"): ("DB-VL-007", 1080000), ("F15", "2027-01-15"): ("DB-VL-009", 84),
        ("F16", "2027-01-15"): ("DB-HL-009", 5600000)}
 
@@ -53,9 +56,15 @@ def test_fix_values_and_recheck(key):
     assert fx["to"] == FIX[key][1]
     assert fx["rechecked"] in (OK, DEV)                  # applying the fix leaves no Not Eligible
 
-def test_f12_fix_leaves_two_deviations():
+def test_f12_tenure_fix_leaves_two_deviations_for_approval():
+    """2 Dec: tenure is no longer deviable, so F12's 31 years is a fail; the fix (30 years) leaves score and FOIR."""
     r = run(LoanFile.model_validate(GOLD["F12"]["file"]), RULES)
-    assert "leaves 2 (DB-HL-007, DB-HL-011)" in r.fixes[0]["text"] and r.fixes[0]["rechecked"] == DEV
+    assert r.checks["DB-HL-012"]["status"] == "fail" and sorted(r.deviations) == ["DB-HL-007", "DB-HL-011"]
+    assert [(x["rule_id"], x["to"], x["rechecked"]) for x in r.fixes] == [("DB-HL-012", 360, DEV)]
+
+def test_f28_three_deviations_no_fix_to_offer():
+    r = run(LoanFile.model_validate(GOLD["F28"]["file"]), RULES)
+    assert (r.status, r.checks["DB-HL-030"]["status"], r.fixes) == (NE, "fail", [])
 
 def test_every_result_cites_the_version_in_force():
     for g, e in RUNS:
@@ -76,10 +85,12 @@ class Mutated:
         return self.base.in_force(product, as_on)
 
 @pytest.mark.parametrize("gid,day,mutation,before,after", [
-    ("F11", "2027-01-15", ("home_loan", "1.1.0", "DB-HL-030", lambda p: p["allowed"].pop("tenure_years")), DEV, NE),
+    ("F11", "2027-01-15", ("home_loan", "1.1.0", "DB-HL-030",
+                           lambda p: (p["allowed"].update(tenure_years=2), p["prohibited_rule_ids"].remove("DB-HL-012"))),
+     NE, DEV),                                           # 2 Dec: the tenure deviation put back -> F11 Deviation again
     ("F04", "2027-01-15", ("home_loan", "1.1.0", "DB-HL-030", lambda p: p["allowed"].update(score_floor=695)), DEV, NE),
     ("F04", "2027-01-15", ("home_loan", "1.1.0", "DB-HL-030", lambda p: p["prohibited_rule_ids"].append("DB-HL-007")), DEV, NE),
-    ("F12", "2027-01-15", ("home_loan", "1.1.0", "DB-HL-030", lambda p: p.update(max_deviations_per_loan=3)), NE, DEV),
+    ("F28", "2027-01-15", ("home_loan", "1.1.0", "DB-HL-030", lambda p: p.update(max_deviations_per_loan=3)), NE, DEV),
     ("F03", "2027-01-15", ("home_loan", "1.1.0", "DB-HL-009", lambda p: p["ltv_bands"][1].update(max_ltv=0.9)), NE, OK),
     ("F16", "2027-01-15", ("home_loan", "1.1.0", "DB-HL-009", lambda p: p.pop("value_basis")), NE, OK),
     ("F06", "2027-01-15", ("home_loan", "1.1.0", "DB-HL-004", lambda p: p["max_age_at_maturity"].update(salaried_non_pension=70)), NE, OK),

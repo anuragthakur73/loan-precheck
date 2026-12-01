@@ -1,10 +1,10 @@
 {
   "golden_id": "F11",
-  "title": "Tenure 31 years: not deviable under v1.0, deviable (up to 2 years) under v1.1",
+  "title": "Tenure 31 years: not deviable under v1.0, nor under v1.1 (Anurag, 2 Dec 2026: tenure is not deviable)",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-02",
+  "review_comment": "Agree Not Eligible on 15.1.2027: tenure is not deviable (Anurag says per RBI). Policy v1.1 changed accordingly on 2 Dec (DB-HL-030: no tenure deviation); expected result now Not Eligible on both dates.",
   "file": {
     "file_id": "F11",
     "product": "home_loan",
@@ -40,7 +40,8 @@
       "valuation_report": true,
       "legal_report": true,
       "approved_plan_oc": true,
-      "under_construction": false
+      "under_construction": false,
+      "colony_authorised": true
     },
     "documents": [
       "application_photo",
@@ -102,7 +103,7 @@
     {
       "as_on": "2027-01-15",
       "policy_version": "1.1.0",
-      "status": "Eligible – Deviation Approval Required",
+      "status": "Not Eligible",
       "pending": [],
       "checks": {
         "DB-HL-001": "pass",
@@ -115,15 +116,18 @@
         "DB-HL-009": "pass",
         "DB-HL-010": "pass",
         "DB-HL-011": "pass",
-        "DB-HL-012": "deviation",
+        "DB-HL-012": "fail",
         "DB-HL-021": "pass",
         "DB-HL-030": "pass"
       },
-      "deviations": [
-        "DB-HL-012"
+      "deviations": [],
+      "approver": null,
+      "fix": [
+        {
+          "rule_id": "DB-HL-012",
+          "text": "Tenure of 30 years or less (no tenure deviation under v1.1 either, from 2 Dec)"
+        }
       ],
-      "approver": "regional_credit_head",
-      "fix": [],
       "confirm": []
     }
   ]

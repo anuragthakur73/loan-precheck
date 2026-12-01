@@ -115,7 +115,14 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
             out["DB-HL-001"] = Check("DB-HL-001", "pass", observed=L.purpose)
 
     if "DB-HL-002" in pol.rules:                             # ineligible property / use: text-only rule
-        if "sanctioned_plan" not in f.documents:
+        colony = pr.colony_authorised if pr is not None else None
+        if colony is False:                                  # the officer's own answer: decided by code, no model
+            out["DB-HL-002"] = Check("DB-HL-002", "fail", observed="colony not authorised or not regularised",
+                                     note="officer confirms the colony is not authorised, or not regularised with "
+                                          "charges paid")
+        elif colony is None:
+            out["DB-HL-002"] = Check("DB-HL-002", "pending", note="colony not yet confirmed by the officer")
+        elif "sanctioned_plan" not in f.documents:
             out["DB-HL-002"] = Check("DB-HL-002", "pending", note="sanctioned building plan not on file")
         elif notes:
             out["DB-HL-002"] = Check("DB-HL-002", "needs_judgement",

@@ -2,9 +2,9 @@
   "golden_id": "F17",
   "title": "Notes: the buyer will run a clinic from the residential flat (commercial use)",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-02",
+  "review_comment": "DB-HL-001 pass: buying a residential property is satisfied (the commercial use is DB-HL-002's).",
   "file": {
     "file_id": "F17",
     "product": "home_loan",
@@ -40,7 +40,8 @@
       "valuation_report": true,
       "legal_report": true,
       "approved_plan_oc": true,
-      "under_construction": false
+      "under_construction": false,
+      "colony_authorised": true
     },
     "documents": [
       "application_photo",

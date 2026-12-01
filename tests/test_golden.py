@@ -18,7 +18,7 @@ RUN_IDS = [f'{g["golden_id"]}@{r["as_on"]}' for g, r in RUNS]
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 
 def test_golden_set_is_complete_and_built_from_source():
-    assert len(FILES) == 27 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
+    assert len(FILES) == 28 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
                                                "F11", "F12", "F13", "F14"}            # the 14 in the Week 7 plan
     assert FILES == build(), "golden/*.json differ from golden/build.py: run python -m golden.build"
 
@@ -84,7 +84,7 @@ def test_expected_checks_agree_with_policy_text(gid, run):
         assert c["DB-HL-011"] == numeric_status(n["foir_pct"], foir_cap(nmi, HL_FOIR), 5, True)
         limit = 65 if a["type"] == "salaried" and not a.get("pension_earning") else 70
         assert c["DB-HL-004"] == numeric_status(n["age_at_maturity"], limit, 2, True)
-        assert c["DB-HL-012"] == numeric_status(n["tenure_years"], 30, 2, v11)       # tenure deviable from v1.1 only
+        assert c["DB-HL-012"] == numeric_status(n["tenure_years"], 30, 2, False)     # never deviable (2 Dec, v1.1 too)
         if a.get("credit_score") is None:
             assert c["DB-HL-007"] == "pending"
         else:
@@ -125,7 +125,9 @@ def test_status_follows_the_order_of_precedence(gid, run):
     judged = {"DB-HL-001", "DB-HL-002"}                   # excluded property / use: no change of figures fixes it
     # no re-checked fix offered (yet) for: experience / vintage (time, not figures); FOIR or income multiple far over
     # (a smaller loan may help: loan-reduction fix is a Week 9 candidate). S5: F21, F24.
-    no_fix = judged | {"DB-VL-004", "DB-VL-006", "DB-VL-008"}
+    # too many deviations: the only re-checked fix trims a TENURE deviation, which no policy version allows any more
+    # (home loan, car, LAP: 2 Dec) - F28
+    no_fix = judged | {"DB-VL-004", "DB-VL-006", "DB-VL-008", "DB-HL-030", "DB-VL-020"}
     if want == NE and not any(s == "fail" and k not in no_fix for k, s in c.items()):
         assert not run["fix"]
     else:

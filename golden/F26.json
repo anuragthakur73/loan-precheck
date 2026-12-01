@@ -2,9 +2,9 @@
   "golden_id": "F26",
   "title": "Car: electric car over 84 months (the maximum for every fuel type)",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-02",
+  "review_comment": "Agree",
   "file": {
     "file_id": "F26",
     "product": "vehicle_loan",

@@ -2,9 +2,9 @@
   "golden_id": "F09",
   "title": "Car: age 58 plus 7 years = 65, exactly the limit",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-02",
+  "review_comment": "Agree",
   "file": {
     "file_id": "F09",
     "product": "vehicle_loan",

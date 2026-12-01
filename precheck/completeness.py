@@ -25,7 +25,7 @@ RULE = {
          "type": "DB-HL-003", "constitution": "DB-HL-003", "age": "DB-HL-004", "pension_earning": "DB-HL-004",
          "income": "DB-HL-005", "experience": "DB-HL-005", "credit_score": "DB-HL-007", "obligations": "DB-HL-011",
          "co": "DB-HL-006", "property": "DB-HL-009", "stamp": "DB-HL-010", "building": "DB-HL-021",
-         "reports": "DB-HL-020", "construction": "DB-HL-026", "docs": "DB-HL-024"},
+         "reports": "DB-HL-020", "construction": "DB-HL-026", "docs": "DB-HL-024", "colony": "DB-HL-002"},
     CAR: {"amount": "DB-VL-006", "tenure_months": "DB-VL-009", "rate_pa": "DB-VL-008", "purpose": "DB-VL-001",
           "type": "DB-VL-002", "constitution": "DB-VL-002", "age": "DB-VL-003", "income": "DB-VL-004",
           "experience": "DB-VL-004", "credit_score": "DB-VL-005", "obligations": "DB-VL-008", "co": "DB-VL-002",
@@ -95,7 +95,10 @@ def pending(f: LoanFile) -> list[Pending]:
             if f.product == HL:
                 items += [("stamp_duty_registration", "Stamp duty and registration amount", "stamp"),
                           ("building_age_years", "Building age", "building"),
-                          ("under_construction", "Ready or under construction", "construction")]
+                          ("under_construction", "Ready or under construction", "construction"),
+                          # Anurag, 2 Dec 2026: the officer always confirms the colony (asked if missing)
+                          ("colony_authorised", "Colony authorised or regularised, charges paid (officer to confirm)",
+                           "colony")]
             else:
                 items += [("use", "Residential or commercial", "use"),
                           ("rental_income_counted", "Rental income counted or not", "rent")]

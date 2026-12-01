@@ -2,9 +2,9 @@
   "golden_id": "F20",
   "title": "Notes with nothing excluded: buyer will live in the flat (control)",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-02",
+  "review_comment": "DB-HL-002 pass on the notes; the officer should always confirm the colony -> new required field colony_authorised (2 Dec).",
   "file": {
     "file_id": "F20",
     "product": "home_loan",
@@ -40,7 +40,8 @@
       "valuation_report": true,
       "legal_report": true,
       "approved_plan_oc": true,
-      "under_construction": false
+      "under_construction": false,
+      "colony_authorised": true
     },
     "documents": [
       "application_photo",

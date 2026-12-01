@@ -88,6 +88,8 @@ class Property(_Strict):                                # home loan and LAP
     legal_report: bool | None = None
     approved_plan_oc: bool | None = Field(None, description="Approved plan and occupancy / completion certificate")
     under_construction: bool | None = None
+    colony_authorised: bool | None = Field(None, description="Home loan: officer confirms the colony is authorised, or "
+                                           "regularised with charges paid (DB-HL-002; Anurag, 2 Dec 2026)")
     construction_stage: str | None = Field(None, max_length=100)
     builder_demand_letter: bool | None = None
     use: Literal["residential", "commercial"] | None = Field(None, description="LAP")

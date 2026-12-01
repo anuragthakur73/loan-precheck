@@ -1,28 +1,29 @@
 golden_id,title,reviewed_by,reviewed_on,comment
-F01,"Home loan, salaried, everything in order",,,
-F02,"LTV band edge: Rs 30,00,000 on Rs 33,33,334 is 90.0% (cap 90% up to Rs 30 lakh)",,,
-F02b,"One rupee over the band: Rs 30,00,001 moves to the 80% band",,,
-F03,LTV 87.5% on Rs 70 lakh against a cap of 80%,,,
-F04,Credit score 690: deviation within the floor of 680,,,
-F05,HUF applicant: not eligible under v1.0 and v1.1,,,
-F06,Maturity age 70 for a salaried applicant without pension (limit 65; deviation up to 67),,,
-F07,Credit score not on the file,,,
-F08,Car: loan 95.8% of on-road price (cap 90%),,,
-F09,"Car: age 58 plus 7 years = 65, exactly the limit",,,
-F11,"Tenure 31 years: not deviable under v1.0, deviable (up to 2 years) under v1.1",,,
-F12,"Three deviations (score, FOIR, tenure); at most two allowed",,,
-F13,"Self-employed, ITR for 2 years (passes DB-HL-005); valuation report missing",,,
-F14,"Car: dealer invoice with TCS Rs 12,000 counted in the price used for 90%",,,
-F15,"Car: 96 months requested (maximum 84, not deviable)",,,
-F16,Valuer's market value below the price: LTV on the lower value from v1.1 (decision 28 Nov),,,
-F17,"Notes: the buyer will run a clinic from the residential flat (commercial use)",,,
-F18,"Notes: house in an unauthorised colony, regularisation applied for, charges not paid",,,
-F19,"Notes: use not decided (part of the ground floor may be let to a shop): officer to confirm",,,
-F20,"Notes with nothing excluded: buyer will live in the flat (control)",,,
-F21,"Car: self-employed, 1.5 years in business (minimum 2, not deviable)",,,
-F22,"Car: spouse's income counted (applicant alone Rs 2.64 lakh a year, below Rs 3 lakh; together Rs 4.8 lakh)",,,
-F23,"Car: credit score 685 (680-699 needs a deviation)",,,
-F24,"Car: loan 12% above 48 x income (deviation allows 10%); FOIR 87.9% fails first",,,
-F25,"Car: accessories, extended warranty, maintenance package and TCS on the invoice; loan exactly 90% of on-road",,,
-F26,"Car: electric car over 84 months (the maximum for every fuel type)",,,
-F27,"Car: spouse co-applicant aged 61 whose income is counted: 61 + 5 = 66, over 65",,,
+F01,"Home loan, salaried, everything in order",Anurag,2026-12-02,Agree
+F02,"LTV band edge: Rs 30,00,000 on Rs 33,33,334 is 90.0% (cap 90% up to Rs 30 lakh)",Anurag,2026-12-02,Agree
+F02b,"One rupee over the band: Rs 30,00,001 moves to the 80% band",Anurag,2026-12-02,Agree
+F03,LTV 87.5% on Rs 70 lakh against a cap of 80%,Anurag,2026-12-02,Agree
+F04,Credit score 690: deviation within the floor of 680,Anurag,2026-12-02,Agree
+F05,HUF applicant: not eligible under v1.0 and v1.1,Anurag,2026-12-02,Agree
+F06,Maturity age 70 for a salaried applicant without pension (limit 65; deviation up to 67),Anurag,2026-12-02,Agree
+F07,Credit score not on the file,Anurag,2026-12-02,Agree
+F08,Car: loan 95.8% of on-road price (cap 90%),Anurag,2026-12-02,Agree
+F09,"Car: age 58 plus 7 years = 65, exactly the limit",Anurag,2026-12-02,Agree
+F11,"Tenure 31 years: not deviable under v1.0, nor under v1.1 (Anurag, 2 Dec 2026: tenure is not deviable)",Anurag,2026-12-02,Agree Not Eligible on 15.1.2027: tenure is not deviable (Anurag says per RBI). Policy v1.1 changed accordingly on 2 Dec (DB-HL-030: no tenure deviation); expected result now Not Eligible on both dates.
+F12,"Tenure 31 years (not deviable) plus two deviations (score 690, FOIR 57.1%)",,,"Agreed 2 Dec under the old policy; expected result changed the same day by the tenure decision (tenure now a fail, 2 deviations) - re-review"
+F13,"Self-employed, ITR for 2 years (passes DB-HL-005); valuation report missing",Anurag,2026-12-02,Agree
+F14,"Car: dealer invoice with TCS Rs 12,000 counted in the price used for 90%",Anurag,2026-12-02,Agree
+F15,"Car: 96 months requested (maximum 84, not deviable)",Anurag,2026-12-02,Agree
+F16,Valuer's market value below the price: LTV on the lower value from v1.1 (decision 28 Nov),Anurag,2026-12-02,Agree
+F17,Notes: the buyer will run a clinic from the residential flat (commercial use),Anurag,2026-12-02,DB-HL-001 pass: buying a residential property is satisfied (the commercial use is DB-HL-002's).
+F18,"Notes: house in an unauthorised colony, regularisation applied for, charges not paid",Anurag,2026-12-02,"Agree. From 2 Dec the officer confirms the colony (field colony_authorised = no), so DB-HL-002 fails by code."
+F19,Notes: use not decided (part of the ground floor may be let to a shop): officer to confirm,Anurag,2026-12-02,Agree
+F20,Notes with nothing excluded: buyer will live in the flat (control),Anurag,2026-12-02,DB-HL-002 pass on the notes; the officer should always confirm the colony -> new required field colony_authorised (2 Dec).
+F21,"Car: self-employed, 1.5 years in business (minimum 2, not deviable)",Anurag,2026-12-02,Agree
+F22,"Car: spouse's income counted (applicant alone Rs 2.64 lakh a year, below Rs 3 lakh; together Rs 4.8 lakh)",Anurag,2026-12-02,Agree
+F23,Car: credit score 685 (680-699 needs a deviation),Anurag,2026-12-02,Agree
+F24,Car: loan 12% above 48 x income (deviation allows 10%); FOIR 87.9% fails first (finding: the multiple cannot bind on its own),Anurag,2026-12-02,Agree
+F25,"Car: accessories, extended warranty, maintenance package and TCS on the invoice; loan exactly 90% of the on-road price without them",Anurag,2026-12-02,Agree
+F26,Car: electric car over 84 months (the maximum for every fuel type),Anurag,2026-12-02,Agree
+F27,"Car: spouse co-applicant aged 61 whose income is counted: 61 + 5 years = 66, over 65 (applicant alone: 50)",Anurag,2026-12-02,"Agree. DB-VL-003: the oldest earning co-applicant's age, with that person's own limit (65 salaried / 70 self-employed)."
+F28,"Three deviations (score 690, FOIR 61.7%, age 66 at maturity); at most two allowed",,,New 2 Dec: keeps 'at most two deviations' covered now that F12 has two - review

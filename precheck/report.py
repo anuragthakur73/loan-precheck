@@ -115,6 +115,12 @@ CONFIRM = {"DB-HL-001": "What the loan will pay for",
            "DB-HL-002": "How the property will be used (any part for business or a shop?) and that it is not in an "
                         "unauthorised colony"}
 
+def _deviable(pol, gov, rid, dev_key) -> bool:
+    if pol is None or gov not in pol.rules:
+        return True
+    g = pol.params(gov)
+    return dev_key in (g.get("allowed") or {}) and rid not in (g.get("prohibited_rule_ids") or [])
+
 def _judged(r: dict) -> dict:
     return {j["rule_id"]: j for j in r.get("judgements", [])}
 
@@ -129,9 +135,9 @@ def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict]) -> tuple[li
         if rid in js:                                   # a judgement check that the notes failed
             reasons.append(f"{v['title']} ({rid}): the officer's notes show something Demo Bank does not finance. "
                            f"{js[rid].get('why') or ''}".strip())
-        elif c["dev_key"]:
+        elif c["dev_key"] and _deviable(pol, gov, rid, c["dev_key"]):     # 2 Dec: ask the rule in force, not the
             reasons.append(f"{v['title']} ({rid}): {v['observed']} on the file against {v['limit']}, beyond the "
-                           f"deviation {gov} allows.")
+                           f"deviation {gov} allows.")                   # check's type (tenure: not deviable now)
         else:
             reasons.append(f"{v['title']} ({rid}): {v['observed']} on the file against {v['limit']}; no deviation "
                            "is allowed on this rule.")
@@ -152,7 +158,7 @@ def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict]) -> tuple[li
         return f"{t.rstrip('.')}; re-checked, this gives {x['rechecked']} (section 4)."
     if r["fixes"]:
         nxt = "Next step: " + " Or: ".join(act(x) for x in r["fixes"])
-    elif all(k in js for k, c in r["checks"].items() if c["status"] == "fail" and k != gov):
+    elif (bad := [k for k, c in r["checks"].items() if c["status"] == "fail" and k != gov]) and all(k in js for k in bad):
         nxt = "Next step: do not submit. No change to the loan figures makes this file eligible."
     else:                                               # e.g. FOIR far over: a smaller loan may help, but 1B has no
         nxt = ("Next step: do not submit as it is. The pre-check has no re-checked change to suggest for this file; "

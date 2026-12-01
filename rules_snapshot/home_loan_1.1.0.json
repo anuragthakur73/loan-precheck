@@ -910,7 +910,7 @@
    "effective_to": null,
    "section": "governance",
    "title": "Deviations",
-   "text": "The Regional Credit Head may approve these deviations, recording the reason and the mitigating strength: maturity age up to 2 years beyond DB-HL-004; FOIR up to 5 percentage points above DB-HL-011; credit score from 680 to 699; income up to 10% below the minimum in DB-HL-005; loan amount up to 10% above the maximum in DB-HL-008; tenure up to 2 years beyond the maximum in DB-HL-012; residual life of the building up to 2 years short of DB-HL-021. No more than two deviations are allowed in one loan. No deviation is permitted on LTV (DB-HL-009, DB-HL-010), prepayment (DB-HL-017), penal charges (DB-HL-018), KFS (DB-HL-025) or any other rule that implements an RBI requirement.",
+   "text": "The Regional Credit Head may approve these deviations, recording the reason and the mitigating strength: maturity age up to 2 years beyond DB-HL-004; FOIR up to 5 percentage points above DB-HL-011; credit score from 680 to 699; income up to 10% below the minimum in DB-HL-005; loan amount up to 10% above the maximum in DB-HL-008; residual life of the building up to 2 years short of DB-HL-021. No more than two deviations are allowed in one loan. No deviation is permitted on LTV (DB-HL-009, DB-HL-010), the maximum tenure (DB-HL-012), prepayment (DB-HL-017), penal charges (DB-HL-018), KFS (DB-HL-025) or any other rule that implements an RBI requirement.",
    "params": {
     "approver": "regional_credit_head",
     "max_deviations_per_loan": 2,
@@ -920,12 +920,12 @@
      "score_floor": 680,
      "income_below_min_pct": 10,
      "amount_above_max_pct": 10,
-     "tenure_years": 2,
      "residual_life_years": 2
     },
     "prohibited_rule_ids": [
      "DB-HL-009",
      "DB-HL-010",
+     "DB-HL-012",
      "DB-HL-017",
      "DB-HL-018",
      "DB-HL-025"
@@ -937,7 +937,7 @@
    "review": "ok",
    "synthetic": true,
    "link": "policy/demo_bank/home_loan_v1_1.yaml#DB-HL-030",
-   "content_hash": "4468a4d887d8acef1060a26e119b1b71f760a90cd7164308a6886c2c4a3a1495"
+   "content_hash": "c92196c9d5afa81c0beee09837103105ebe2b274d5fb8b6fa46ea8f8ccfd4ae7"
   },
   {
    "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-031@1.1.0",

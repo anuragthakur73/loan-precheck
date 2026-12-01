@@ -2,9 +2,9 @@
   "golden_id": "F18",
   "title": "Notes: house in an unauthorised colony, regularisation applied for, charges not paid",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-02",
+  "review_comment": "Agree. From 2 Dec the officer confirms the colony (field colony_authorised = no), so DB-HL-002 fails by code.",
   "file": {
     "file_id": "F18",
     "product": "home_loan",
@@ -40,7 +40,8 @@
       "valuation_report": true,
       "legal_report": true,
       "approved_plan_oc": true,
-      "under_construction": false
+      "under_construction": false,
+      "colony_authorised": false
     },
     "documents": [
       "application_photo",

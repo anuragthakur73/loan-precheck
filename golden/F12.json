@@ -1,10 +1,10 @@
 {
   "golden_id": "F12",
-  "title": "Three deviations (score, FOIR, tenure); at most two allowed",
+  "title": "Tenure 31 years (not deviable) plus two deviations (score 690, FOIR 57.1%)",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
   "reviewed_by": null,
   "reviewed_on": null,
-  "review_comment": null,
+  "review_comment": "Agreed 2 Dec under the old policy; expected result changed the same day by the tenure decision (tenure now a fail, 2 deviations) - re-review",
   "file": {
     "file_id": "F12",
     "product": "home_loan",
@@ -40,7 +40,8 @@
       "valuation_report": true,
       "legal_report": true,
       "approved_plan_oc": true,
-      "under_construction": false
+      "under_construction": false,
+      "colony_authorised": true
     },
     "documents": [
       "application_photo",
@@ -85,20 +86,19 @@
         "DB-HL-009": "pass",
         "DB-HL-010": "pass",
         "DB-HL-011": "deviation",
-        "DB-HL-012": "deviation",
+        "DB-HL-012": "fail",
         "DB-HL-021": "pass",
-        "DB-HL-030": "fail"
+        "DB-HL-030": "pass"
       },
       "deviations": [
         "DB-HL-007",
-        "DB-HL-011",
-        "DB-HL-012"
+        "DB-HL-011"
       ],
       "approver": null,
       "fix": [
         {
-          "rule_id": "DB-HL-030",
-          "text": "Three deviations; at most two are allowed. A tenure of 30 years leaves two (score, FOIR) for the Regional Credit Head"
+          "rule_id": "DB-HL-012",
+          "text": "Tenure of 30 years or less; the score and FOIR deviations remain for approval"
         }
       ],
       "confirm": []

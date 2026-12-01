@@ -35,7 +35,8 @@ HL_BASE = {   # F01: every check passes, nothing pending
                     "card_outstanding": 0}],
     "property": {"type": "residential_flat", "cost": 8000000, "stamp_duty_registration": 560000,
                  "building_age_years": 8, "residual_life_years": 50, "market_value": 8200000,
-                 "valuation_report": True, "legal_report": True, "approved_plan_oc": True, "under_construction": False},
+                 "valuation_report": True, "legal_report": True, "approved_plan_oc": True, "under_construction": False,
+                 "colony_authorised": True},                # 2 Dec: the officer confirms the colony on every file
     "documents": HL_DOCS}
 CAR_DOCS = ["application_photo", "kyc", "proforma_invoice", "bank_statement_6m", "income_proof"]
 CAR_BASE = {  # F09 (age 35 here; F09 itself uses 58): every check passes
@@ -112,23 +113,24 @@ G = [
     ("F09", "Car: age 58 plus 7 years = 65, exactly the limit", CAR_BASE,
      {"applicants": [merge(CAR_BASE["applicants"][0], {"age": 58})]},
      [run("2027-01-15", "1.0.0", OK, product="vehicle_loan")]),
-    ("F11", "Tenure 31 years: not deviable under v1.0, deviable (up to 2 years) under v1.1", HL_BASE,
+    ("F11", "Tenure 31 years: not deviable under v1.0, nor under v1.1 (Anurag, 2 Dec 2026: tenure is not deviable)", HL_BASE,
      {"loan": {"amount": 4000000, "tenure_months": 372}, "as_on": "2026-12-15",
       "property": {"cost": 6000000, "stamp_duty_registration": 420000, "market_value": 6100000},
       "applicants": [merge(HL_BASE["applicants"][0], {"age": 30, "net_monthly_income": 150000})]},
      [run("2026-12-15", "1.0.0", NE, {"DB-HL-012": "fail"},
           fix=[("DB-HL-012", "Tenure of 30 years or less (no tenure deviation under v1.0)")]),
-      run("2027-01-15", "1.1.0", DEV, {"DB-HL-012": "deviation"}, deviations=["DB-HL-012"])]),
-    ("F12", "Three deviations (score, FOIR, tenure); at most two allowed", HL_BASE,
+      run("2027-01-15", "1.1.0", NE, {"DB-HL-012": "fail"},
+          fix=[("DB-HL-012", "Tenure of 30 years or less (no tenure deviation under v1.1 either, from 2 Dec)")])]),
+    ("F12", "Tenure 31 years (not deviable) plus two deviations (score 690, FOIR 57.1%)", HL_BASE,
      {"loan": {"amount": 4500000, "tenure_months": 372}, "property": {"cost": 6000000, "stamp_duty_registration": 420000,
                                                                        "market_value": 6100000},
       "applicants": [merge(HL_BASE["applicants"][0], {"age": 30, "net_monthly_income": 90000, "existing_emis": 17000,
                                                       "credit_score": 690})]},
-     [run("2027-01-15", "1.1.0", NE, {"DB-HL-007": "deviation", "DB-HL-011": "deviation", "DB-HL-012": "deviation",
-                                      "DB-HL-030": "fail"},
-          deviations=["DB-HL-007", "DB-HL-011", "DB-HL-012"],
-          fix=[("DB-HL-030", "Three deviations; at most two are allowed. A tenure of 30 years leaves two "
-                             "(score, FOIR) for the Regional Credit Head")])]),
+     # 2 Dec: tenure no longer deviable, so 31 years is a fail; score and FOIR (57.1%; 57.3% at 30 years) stay the two
+     # deviations, within the limit. Fix: 30 years -> Eligible - Deviation Approval Required.
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-007": "deviation", "DB-HL-011": "deviation", "DB-HL-012": "fail"},
+          deviations=["DB-HL-007", "DB-HL-011"],
+          fix=[("DB-HL-012", "Tenure of 30 years or less; the score and FOIR deviations remain for approval")])]),
     ("F13", "Self-employed, ITR for 2 years (passes DB-HL-005); valuation report missing", HL_BASE,
      {"loan": {"amount": 4000000},
       "property": {"cost": 6000000, "stamp_duty_registration": 420000, "market_value": None, "valuation_report": False},
@@ -164,7 +166,7 @@ G = [
                "living in their rented house."},
      [run("2027-01-15", "1.1.0", NE, {"DB-HL-002": "fail"})]),
     ("F18", "Notes: house in an unauthorised colony, regularisation applied for, charges not paid", HL_BASE,
-     {"property": {"type": "independent_house"},
+     {"property": {"type": "independent_house", "colony_authorised": False},   # 2 Dec: officer's answer, by code
       "notes": "Independent house in an unauthorised colony. The society has applied for regularisation; the "
                "development charges have not been paid yet."},
      [run("2027-01-15", "1.1.0", NE, {"DB-HL-002": "fail"})]),
@@ -223,6 +225,12 @@ G = [
                       "existing_emis": 0, "card_outstanding": 0}]},
      [run("2027-01-15", "1.0.0", NE, {"DB-VL-003": "fail"}, product="vehicle_loan",
           fix=[("DB-VL-003", "Tenure of 48 months or less: the spouse (61) repays by 65")])]),
+    # ---- 2 Dec 2026: F12 no longer has three deviations (tenure is a fail now), so F28 keeps "at most two" covered.
+    ("F28", "Three deviations (score 690, FOIR 61.7%, age 66 at maturity); at most two allowed", HL_BASE,
+     {"applicants": [merge(HL_BASE["applicants"][0], {"age": 46, "existing_emis": 22000, "credit_score": 690})]},
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-004": "deviation", "DB-HL-007": "deviation", "DB-HL-011": "deviation",
+                                      "DB-HL-030": "fail"},
+          deviations=["DB-HL-004", "DB-HL-007", "DB-HL-011"])]),
 ]
 
 def numbers(f: dict) -> dict:

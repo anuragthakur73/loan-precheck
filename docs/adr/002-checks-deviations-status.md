@@ -112,3 +112,29 @@ field is compared too.
 Evidence: 408 tests (13 in `tests/test_car_s5.py`); eval 30 runs: 0 missed, 0 wrongly passed, 346/346, 30/30.
 Planted faults: applicant's age only (the old behaviour) → 14 red; limit by the applicant's type → 1; fix below the
 minimum tenure → 1; co-applicants whose income is not used counted → 1.
+
+## 2 Dec 2026: Anurag's golden-file review (26 of 28 agreed) and what it changed
+Recorded in `golden/reviews.csv`. Three judgement calls: F17 DB-HL-001 **pass** (buying a residential property
+satisfies the purpose; the clinic is DB-HL-002's); DB-VL-003 for a co-applicant of another type: **that person's own
+limit** (as built in S5); F20: DB-HL-002 **pass** on the notes, **but the officer should always confirm the colony**.
+Two changes followed:
+1. **No tenure deviation in home-loan v1.1** (F11). Anurag: tenure "is not deviable as per RBI". Claude found no RBI
+   rule capping home-loan tenure for commercial banks (RBI's 20-year limit in the Master Circular on Housing Finance is
+   for urban co-operative banks), so the change is recorded as **the bank's choice**, not as an RBI rule. In 1A,
+   DB-HL-030 v1.1 loses `tenure_years` and lists DB-HL-012 as not deviable (circular and ADR-022 amended by hand);
+   `rules_snapshot/home_loan_1.1.0.json` refreshed from the changed API (`--check` named the three differences first).
+   Effects: F11 on 15 Jan 2027 Not Eligible (fix 30 years → Eligible); F12 Not Eligible with tenure as a fail and two
+   deviations (fix 30 years → Deviation Approval Required). F12 no longer has three deviations, so **F28** (score 690,
+   FOIR 61.7%, age 66: three deviations, none of them tenure) keeps "at most two" covered. The deviation-count fix
+   only ever trimmed a tenure deviation, so no file gets one now. **LAP follows the same decision** (Anurag, 2 Dec):
+   DB-LAP-019 loses `tenure_years`, DB-LAP-009 joins its no-deviation list; `lap_1.0.0.json` refreshed (1B has no LAP
+   checks yet - Week 9). F12 needs re-review; F28 needs review.
+2. **The colony is a required fact** (`property.colony_authorised`: authorised, or regularised with charges paid).
+   Missing → listed as pending (rule DB-HL-002) and **asked by the workflow**, like the credit score; "no" → DB-HL-002
+   fails **by code** with no model call (F18 now); "yes" → the check goes on (sanctioned plan, then the notes). Every
+   home-loan golden file states it. The judgement question is unchanged, so the live recording still matches.
+Report fixes found on the way: a non-deviable failure (tenure under v1.1) said "beyond the deviation DB-HL-030 allows" —
+the report now asks the rule in force whether the check is deviable; F28 (only the deviation count fails) would have
+said "No change to the loan figures makes this file eligible" — that sentence now needs a judgement failure.
+Evidence: 426 tests; eval 31 runs: 0 missed, 0 wrongly passed, 359/359, 31/31; planted faults (officer's "no"
+ignored / missing colony passes / colony not asked / "beyond the deviation" wording / F28 claim) → 4 / 1 / 2 / 3 / 1 red.

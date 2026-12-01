@@ -175,7 +175,8 @@ def test_notes_golden_files_with_known_answers(gid):
     one = RecordedOneA(FIXTURE)
     g = GOLD[gid]
     out = check(g["file"], one)
-    assert compare(out["report"], g["expected"][0]) == [] and len(one.asked) == 2
+    by_code = 1 if g["file"]["property"].get("colony_authorised") is False else 0     # F18: the officer said no
+    assert compare(out["report"], g["expected"][0]) == [] and len(one.asked) == 2 - by_code
 
 def test_synthetic_fixture_matches_its_builder():
     from scripts.synthetic_answers import build

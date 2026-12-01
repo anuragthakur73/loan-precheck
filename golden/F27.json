@@ -2,9 +2,9 @@
   "golden_id": "F27",
   "title": "Car: spouse co-applicant aged 61 whose income is counted: 61 + 5 years = 66, over 65 (applicant alone: 50)",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-02",
+  "review_comment": "Agree. DB-VL-003: the oldest earning co-applicant's age, with that person's own limit (65 salaried / 70 self-employed).",
   "file": {
     "file_id": "F27",
     "product": "vehicle_loan",
