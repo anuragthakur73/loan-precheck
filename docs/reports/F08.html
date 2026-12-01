@@ -5,7 +5,8 @@
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d232b;max-width:1060px;margin:28px auto;padding:0 18px}
 h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 8px;border-bottom:1px solid #d9dee5;padding-bottom:4px}
 .sub{color:#56606c;margin:0 0 16px}.status{border-radius:8px;padding:12px 16px;margin:12px 0;border:1px solid}
-.status b{font-size:18px;display:block;margin-bottom:2px}
+.status b{font-size:18px;display:block;margin-bottom:2px}.status ul{margin:6px 0 6px 18px;padding:0}
+.status b.next{font-size:15px;margin-top:4px}
 .s-ok{background:#eaf6ee;border-color:#9fd0ae}.s-dev{background:#fff6e3;border-color:#ecc77a}
 .s-ne{background:#fdecec;border-color:#e6a3a3}.s-q{background:#eaf1fb;border-color:#9dbbe6}
 .note{background:#f4f5f7;border-left:4px solid #8a94a1;padding:6px 10px;margin:6px 0}
@@ -17,7 +18,7 @@ small{color:#56606c}td.nw,th.nw{white-space:nowrap}a{color:#1f5fbf}footer{margin
 </style></head><body>
 <h1>Pre-submission check: F08 · Car loan</h1>
 <p class="sub">Checked as on <b>15 Jan 2027</b> against Demo Bank car loan policy v1.0.0 (draft, in force from 1 Jan 2027).</p>
-<div class="status s-ne"><b>Not Eligible</b>Do not submit as it is. A check fails that cannot be deviated, or there are more deviations than allowed. Section 4 shows a change that would fix it, re-checked.</div>
+<div class="status s-ne"><b>Not Eligible</b>Do not submit as it is, because:<ul><li>Finance limit and margin money (DB-VL-007): Rs 11,50,000 on the file against at most Rs 10,80,000; no deviation is allowed on this rule.</li></ul><b class="next">Next step: Reduce the loan to Rs 10,80,000 (90% of the on-road price Rs 12,00,000, without TCS and other items not financed); re-checked, this gives Eligible (section 4).</b></div>
 <div class="note"><b>Note:</b> Policy v1.0.0 is a draft: not yet approved by the bank. Results show what it would require; confirm with credit before relying on them.</div>
 <h2>1. Pending before submission</h2>
 <p>Nothing pending.</p>

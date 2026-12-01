@@ -61,6 +61,15 @@ def sentences(text: str) -> list[str]:
 def clean(text: str) -> str:
     return " ".join(re.sub(r"[*_#>`]", "", text or "").split())
 
+def reasoning(text: str, n: int = 320) -> str:
+    """The model's reasoning about the NOTES, for the officer: sentences that mention the notes or the officer, not the
+    restatement of the rule that answers usually open with (1 Dec, Anurag's read of F19: the reason was cut off)."""
+    out = []
+    for x in sentences(clean(text))[1:]:                  # [0] is "Yes." / "No." / "Unclear." or the verdict sentence
+        if re.search(r"\b(notes?|officer)\b", x, re.I) and len(" ".join(out + [x])) <= n:
+            out.append(x)
+    return " ".join(out) or excerpt(text, n)
+
 def excerpt(text: str, n: int = 240) -> str:
     """The start of the answer for the report: whole sentences up to about n characters."""
     t = clean(text)
@@ -103,7 +112,7 @@ def judge(rule_id: str, f, pol, onea) -> tuple[str, str, dict]:
     """Ask 1A once; (status, note for the report, record for the audit trail and the cost line)."""
     title = pol.rule(rule_id)["title"]
     q, cut = question(rule_id, title, f)
-    rec = {"rule_id": rule_id, "question": q, "notes_cut": cut, "request_id": None, "answer": None, "cited": [],
+    rec = {"rule_id": rule_id, "question": q, "notes_cut": cut, "request_id": None, "answer": None, "why": None, "cited": [],
            "cost_usd": 0.0, "verdict": "needs_judgement", "reason": ""}
     if onea is None:
         rec["reason"] = "no 1A client to read the notes"
@@ -115,11 +124,12 @@ def judge(rule_id: str, f, pol, onea) -> tuple[str, str, dict]:
         return "needs_judgement", "notes not read (1A unavailable): officer to confirm", rec
     st, why = verdict(resp, rule_id, pol.version, cut)
     rec.update(request_id=resp.get("request_id"), answer=excerpt(resp.get("answer") or ""),
+               why=reasoning(resp.get("answer") or ""),
                cited=[f"{c.get('rule_id') or c.get('clause_no')}@{c.get('policy_version') or ''}".rstrip("@")
                       for c in resp.get("citations") or []],
                cost_usd=float(resp.get("cost_usd") or 0.0), verdict=st, reason=why)
     note = {"pass": "notes read by the model via 1A: nothing excluded",
             "fail": "notes read by the model via 1A: excluded"}.get(st, f"officer to confirm: {why}")
-    if rec["answer"]:
-        note += f' ("{rec["answer"]}")'
+    if rec["why"] or rec["answer"]:
+        note += f' ("{rec["why"] or rec["answer"]}")'
     return st, note, rec

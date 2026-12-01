@@ -192,3 +192,27 @@ def test_eval_cli_and_json_on_the_committed_recording(tmp_path, capsys):
     assert "answers: recorded (" in out
     j = json.loads((tmp_path / "e.json").read_text(encoding="utf-8"))
     assert j["wrongly_passed"] == 0 and j["missed_pending"] == 0 and j["reviewed"] == [0, 20]
+
+# ---------------------------------------------------------------- 1 Dec: Anurag's 10-minute read ("next step unclear")
+def test_f12_box_names_the_reason_and_the_next_step():
+    r, pol = report("F12")
+    v = view(r, pol)
+    assert v["meaning"] == "Do not submit as it is, because:"
+    assert v["reasons"] == ["3 deviations on the file; DB-HL-030 allows at most 2 on one loan."]
+    assert v["next"].startswith("Next step: Bring the deviations down to 2: a tenure of 30 years leaves 2 (credit "
+                                "score and FOIR)") and \
+        v["next"].endswith("re-checked, this gives Eligible – Deviation Approval Required (section 4).")
+    page = text_of(to_html(v))
+    assert "3 deviations on the file" in page and "Bring the deviations down to 2" in page
+
+@pytest.mark.parametrize("g,e", RUNS, ids=IDS)
+def test_every_not_eligible_says_why_and_what_next(g, e):
+    r, pol = report(g["golden_id"], e["as_on"])
+    v = view(r, pol)
+    if r["status"] != NE:
+        assert v["reasons"] == [] and v["next"] == ""
+        return
+    fails = [k for k, c in r["checks"].items() if c["status"] == "fail"]
+    assert v["reasons"] and len(v["reasons"]) == len(fails)                   # one reason per failing check
+    assert all(k in " ".join(v["reasons"]) for k in fails)
+    assert v["next"].startswith("Next step: ") and (("section 4" in v["next"]) == bool(r["fixes"]))

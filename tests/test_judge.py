@@ -241,7 +241,35 @@ def test_report_shows_confirm_and_the_model_record():
     out = check(GOLD["F19"]["file"], RecordedOneA(FIXTURE))
     r = out["report"]
     md = to_markdown(view(r, RULES.in_force("home_loan", __import__("datetime").date(2027, 1, 15))))
-    assert "**Officer to confirm before submission**" in md and "| DB-HL-002 | Ineligible properties and uses |" in md
+    assert "**Officer to confirm before submission**" in md
+    assert "| DB-HL-002 | How the property will be used (any part for business or a shop?)" in md
+    assert "Next step: confirm with the applicant, add the answer to the notes, and run the check again." in md
     assert "Settle the items marked" in md and "No documents or facts missing." in md
     assert "## Notes read by the model" in md and "Model cost for this file: USD 0.0022" in md
     assert "[synthetic example, not model output]" in md
+
+# ---------------------------------------------------------------- 1 Dec: Anurag's 10-minute read (F12, F17, F19)
+def test_reasoning_skips_the_rule_restatement():
+    t = ("Unclear. Under DB-HL-002, Demo Bank excludes three kinds of property or use: an unregularised colony, a "
+         "property without a plan, and commercial use. The rule implements RBI para 92. The notes raise the "
+         "commercial-use exclusion but do not settle it. The buyer has not decided, so the officer should confirm "
+         "the intended use.")
+    assert J.reasoning(t) == ("The notes raise the commercial-use exclusion but do not settle it. The buyer has not "
+                              "decided, so the officer should confirm the intended use.")
+    assert J.reasoning("Yes. Excluded under DB-HL-002.").startswith("Yes.")             # nothing about notes: excerpt
+
+def test_f19_confirm_row_shows_what_to_confirm_and_the_models_reason():
+    out = check(GOLD["F19"]["file"], RecordedOneA(FIXTURE))
+    v = view(out["report"], RULES.in_force("home_loan", __import__("datetime").date(2027, 1, 15)))
+    c = v["confirm"][0]
+    assert c["what"].startswith("How the property will be used") and "buyer has not decided" in c["why"]
+
+def test_f17_not_eligible_says_why_and_that_no_change_fixes_it():
+    out = check(GOLD["F17"]["file"], RecordedOneA(FIXTURE))
+    v = view(out["report"], RULES.in_force("home_loan", __import__("datetime").date(2027, 1, 15)))
+    assert v["reasons"] == ["Ineligible properties and uses (DB-HL-002): the officer's notes show something Demo Bank "
+                            "does not finance. The notes say the residential flat will be used as a dental clinic, a "
+                            "commercial use that DB-HL-002 excludes."]
+    assert v["next"] == "Next step: do not submit. No change to the loan figures makes this file eligible."
+    md = to_markdown(v)
+    assert "Section 4" not in md and "## 4." not in md                         # the old box pointed to a missing section

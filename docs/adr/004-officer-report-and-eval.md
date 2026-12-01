@@ -59,3 +59,22 @@ Exit 1 if 1 or 2 is above 0 or 5 is below 100%: a CI step, with the table on the
 - Rule links open the policy YAML on GitHub `main`, not the exact rule or version.
 - Approver titles are made from codes (`regional_credit_head`); a code naming an unusual role would need a mapping.
 - Not yet read by an officer: Anurag's 10-minute test of the F12 and F13 reports is the S4 done-when.
+
+## 1 Dec 2026: Anurag's 10-minute read (F12, F13, F17, F19)
+All four statuses right; words, limits, deviations and fixes fine; nothing to cut. Three findings, fixed:
+1. **Not Eligible did not say why or what next (F12, F17).** The box gave one generic sentence ("a check fails … or there
+   are more deviations than allowed. Section 4 shows a change …"), and F17 has **no section 4** (no change of figures
+   fixes an excluded use). The box now lists each reason in words (one per failing check, with the value and limit, or
+   the model's reading of the notes for a judgement check, or "3 deviations; DB-HL-030 allows at most 2") and a bold
+   **Next step**: the re-checked fix ("Bring the deviations down to 2: a tenure of 30 years leaves 2 … re-checked, this
+   gives Eligible – Deviation Approval Required"), or "do not submit; no change to the loan figures makes this file
+   eligible".
+2. **The model's reason was cut off (F19).** The excerpt showed the start of the answer, which restates the rule; the
+   reason came later. Reports now show the model's reasoning about the notes (sentences that mention the notes or the
+   officer), in the check note, the "Notes read by the model" table and the confirm row.
+3. **"Officer to confirm" did not say what to confirm.** The row showed the rule's title under "Question"; it now says
+   what to confirm ("How the property will be used (any part for business or a shop?) and that it is not in an
+   unauthorised colony"), why it is open, and the next step (confirm with the applicant, add it to the notes, run again).
+Tests: one reason per failing check on every Not Eligible golden run; "section 4" named only when a fix exists.
+Anurag re-read the three rebuilt reports: next step clear in all three; rule codes in the next step replaced by names
+("leaves 2 (credit score and FOIR)"), his choice.
