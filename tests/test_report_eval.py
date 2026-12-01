@@ -144,9 +144,12 @@ def test_cli_report_lists_the_officers_answers(tmp_path, monkeypatch):
     assert "`applicants[0].credit_score` = 690 (round 1)" in md and "Regional Credit Head" in md
 
 # ---------------------------------------------------------------- the eval
+FIXTURE = ROOT / "tests" / "fixtures" / "judge_answers_synthetic.json"
+
 @pytest.fixture(scope="module")
 def results():
-    return E.run_all(RULES)
+    from eval.recorded import RecordedOneA
+    return E.run_all(RULES, RecordedOneA(FIXTURE))              # known answers: exact numbers
 
 def test_eval_on_the_golden_set(results):
     m = E.score(results)
@@ -181,10 +184,11 @@ def test_eval_citation_coverage(results):
     m = _doctor(results, "F12", uncite)
     assert m["results_cited"] == m["results"] - 1 and not E.gate(m)
 
-def test_eval_cli_and_json(tmp_path, capsys):
+def test_eval_cli_and_json_on_the_committed_recording(tmp_path, capsys):
+    """Whatever the recording holds (synthetic or live), the CI gate holds: 0 missed, 0 wrongly passed, all cited."""
     assert E.main(["--json", str(tmp_path / "e.json")]) == 0
     out = capsys.readouterr().out
     assert "1. missed pending items   0 of 4" in out and "golden files reviewed by a banker: 0 of 20" in out
-    assert "answers: recorded (SYNTHETIC)" in out
+    assert "answers: recorded (" in out
     j = json.loads((tmp_path / "e.json").read_text(encoding="utf-8"))
-    assert j["wrongly_passed"] == 0 and j["reviewed"] == [0, 20]
+    assert j["wrongly_passed"] == 0 and j["missed_pending"] == 0 and j["reviewed"] == [0, 20]

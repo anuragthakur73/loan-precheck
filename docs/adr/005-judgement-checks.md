@@ -75,3 +75,32 @@ be wrong, and in Week 7 its labels drifted between runs. A check that passes a f
   should return 503 with a reason, as `/v1/mask` does (1A follow-up).
 - DB-HL-034 (second house / existing charge), DB-HL-032 and DB-HL-033 are still not checked; car and LAP judgement
   rules not yet.
+
+## S3b (1 Dec 2026): after the first live run
+The first live run (`--record --repeat 3`, 29 Nov, before 1A's masking fix b947f80) gave: missed 0 of 4, wrongly passed
+0 of 23, checks 279/283, status 22/23, verdicts the same in 6 of 8 checks across 3 runs (F17 varied), USD 0.030 for 24
+calls. Committing that recording would have turned CI red (15 tests). Three causes, three changes:
+
+1. **Masking was not part of the recording.** 1A masked "Buyer" as a person (fixed in 1A b947f80), so the recorded
+   questions held "<PERSON> says …" while the offline replay (identity mask) built "Buyer says …". The recording now
+   stores 1A's masking too, keyed by a SHA-256 of the notes (the file never holds raw notes), and the replay masks the
+   way 1A did. A test fails if any recorded question no longer matches what the code builds.
+2. **The question asked the model to vouch for facts the notes never mention.** "Can Demo Bank finance this property
+   and this use?" made a careful model answer "Unclear" for F20's plain note (nothing about the colony). It now asks
+   what the **notes show**: "Do the officer's notes show a property or a use that rule DB-HL-002 excludes?" — Yes =
+   fail, No = pass, Unclear = officer to confirm — the same standard the code applies to a file without notes. The
+   question states what the code already decided ("The sanctioned building plan is on file"), says what each rule
+   covers ("DB-HL-001 is about what the loan pays for; how the property will be used is covered by another rule"),
+   and asks for an answer about that rule only. A condition or doubt in a sentence that names only **another** rule
+   no longer counts against this one (F18: DB-HL-001's answer quoted DB-HL-002's "unless regularised").
+3. **Tests demanded that the model agree with the golden files.** A cautious "officer to confirm" is the model's
+   call, not a bug. Exact expectations now use `tests/fixtures/judge_answers_synthetic.json` (Claude's answers, built
+   by `scripts/synthetic_answers.py`, checked against its builder); the committed recording is held to **safety**
+   only: never more favourable than expected, never dropping an expected "officer to confirm", deterministic replay,
+   plus the eval gate (0 missed, 0 wrongly passed, all cited).
+
+Evidence (Claude's sandbox): 312 tests. A simulated recording as cautious as the live run (F17 DB-HL-001 Yes,
+DB-HL-002 Unclear; F18 DB-HL-001 Unclear; F20 DB-HL-002 Unclear; "Buyer" masked) → all green, eval exit 0, showing
+279/283 and 22/23 as information. A dangerous one (F17 DB-HL-002 "No" → Eligible) → 2 tests red, eval exit 1.
+Planted faults: other-rule conditions counted → 4 red; masks keyed by raw notes → 1; replay ignoring masks → 1.
+**Not yet seen: the model's answers to the new question** — the next live run (1A at b947f80, restarted) is the test.

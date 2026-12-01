@@ -9,9 +9,10 @@ from precheck.onea import AnswerUnavailable
 from precheck.report import view, to_markdown
 from precheck.rules import SnapshotRules, Policy
 from precheck.schema import LoanFile
-from eval.recorded import RecordedOneA, load
+from eval.recorded import RecordedOneA, load, key, PATH as RECORDING
 
 ROOT = pathlib.Path(__file__).parent.parent
+FIXTURE = ROOT / "tests" / "fixtures" / "judge_answers_synthetic.json"     # Claude's answers: exact expectations
 RULES = SnapshotRules()
 GOLD = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "golden").glob("F*.json"))}
 NOTES = [gid for gid, g in GOLD.items() if g["file"].get("notes")]
@@ -22,33 +23,46 @@ def resp(answer, citations=CITE, mode="answer", refused=False, cost=0.001):
             "request_id": "t"}
 
 # ---------------------------------------------------------------- verdict: never a guess
+# the question: "do the officer's notes show ... that rule DB-HL-002 excludes?"  Yes = excluded, No = nothing shown
 @pytest.mark.parametrize("answer,want", [
-    ("Yes. Nothing in the notes shows an excluded colony or use.", "pass"),
-    ("**Yes** - DB-HL-002 excludes none of this.", "pass"),
-    ("No. DB-HL-002 excludes a residential property used for commercial purposes.", "fail"),
-    ("No - not in an unauthorised colony unless regularised and charges paid; they are not paid.", "fail"),
+    ("No. Nothing in the notes shows an excluded colony or use.", "pass"),
+    ("**No** - the notes show nothing DB-HL-002 excludes.", "pass"),
+    ("Yes. The notes say the flat will be a clinic, a commercial use DB-HL-002 excludes.", "fail"),
+    ("Yes - an unauthorised colony, not regularised, charges unpaid.", "fail"),
     ("Unclear. The notes do not say whether the shop will be let.", "needs_judgement"),
-    ("Yes. However, if part of the house is let to a shop, DB-HL-002 excludes it.", "needs_judgement"),
-    ("Yes, provided the colony has been regularised.", "needs_judgement"),
-    ("Yes, as long as the buyer lives there.", "needs_judgement"),
-    ("Yes, but the notes do not say whether the charges were paid.", "needs_judgement"),
+    ("No. However, if part of the house is let to a shop, DB-HL-002 excludes it.", "needs_judgement"),
+    ("No, provided the colony has been regularised.", "needs_judgement"),
+    ("No, as long as the buyer lives there.", "needs_judgement"),
+    ("No, but the notes do not say whether the charges were paid.", "needs_judgement"),
+    ("Yes, although the notes do not say enough to be sure.", "needs_judgement"),     # doubt is never a decision
     ("DB-HL-002 lists three exclusions: ...", "needs_judgement"),            # no Yes / No / Unclear first
     ("", "needs_judgement"),
 ])
 def test_verdict(answer, want):
     assert J.verdict(resp(answer), "DB-HL-002", "1.1.0")[0] == want
 
+def test_a_condition_about_another_rule_is_not_a_condition_on_this_one():
+    """F18, first live run: DB-HL-001's answer carried DB-HL-002's 'unless regularised' and went to the officer."""
+    c1 = [{"rule_id": "DB-HL-001", "policy_version": "1.1.0"}]
+    r = resp("No. Purchase of a house is a purpose DB-HL-001 allows; whether the colony qualifies is for DB-HL-002, "
+             "which excludes an unauthorised colony unless it has been regularised.", c1)
+    assert J.verdict(r, "DB-HL-001", "1.1.0")[0] == "pass"
+    r = resp("No. Purchase of a house is allowed under DB-HL-001 unless the colony is unauthorised.", c1)
+    assert J.verdict(r, "DB-HL-001", "1.1.0")[0] == "needs_judgement"        # same sentence names this rule: counts
+    r = resp("No. Purchase of a house is allowed. It is excluded unless regularised.", c1)
+    assert J.verdict(r, "DB-HL-001", "1.1.0")[0] == "needs_judgement"        # names no rule: counts as this one
+
 def test_rules_may_does_not_count_as_a_condition():
     """'a home loan may be used to ...' is the rule's own wording, not a hedge."""
-    r = resp("Yes. Under DB-HL-001 a home loan may be used to purchase a resale flat.",
+    r = resp("No. Under DB-HL-001 a home loan may be used to purchase a resale flat.",
              [{"rule_id": "DB-HL-001", "policy_version": "1.1.0"}])
     assert J.verdict(r, "DB-HL-001", "1.1.0")[0] == "pass"
 
 @pytest.mark.parametrize("r,why", [
-    (resp("Yes.", citations=[]), "did not cite DB-HL-002"),
-    (resp("Yes.", citations=[{"rule_id": "DB-HL-001", "policy_version": "1.1.0"}]), "did not cite DB-HL-002"),
-    (resp("Yes.", citations=[{"rule_id": "DB-HL-002", "policy_version": "1.0.0"}]), "not v1.1.0 in force"),
+    (resp("No.", citations=[]), "did not cite DB-HL-002"),
+    (resp("No.", citations=[{"rule_id": "DB-HL-001", "policy_version": "1.1.0"}]), "did not cite DB-HL-002"),
     (resp("No.", citations=[{"rule_id": "DB-HL-002", "policy_version": "1.0.0"}]), "not v1.1.0 in force"),
+    (resp("Yes.", citations=[{"rule_id": "DB-HL-002", "policy_version": "1.0.0"}]), "not v1.1.0 in force"),
     (resp("Not covered by the documents.", refused=True), "found nothing"),
     (resp(None, mode="search_only"), "search_only mode"),
     (resp("Which product?", mode="clarify"), "clarify mode"),
@@ -57,16 +71,18 @@ def test_no_cited_rule_at_the_version_in_force_means_officer_decides(r, why):
     st, reason = J.verdict(r, "DB-HL-002", "1.1.0")
     assert st == "needs_judgement" and why in reason
 
-def test_cut_notes_never_pass_but_a_no_still_fails():
-    assert J.verdict(resp("Yes."), "DB-HL-002", "1.1.0", notes_cut=True)[0] == "needs_judgement"
-    assert J.verdict(resp("No."), "DB-HL-002", "1.1.0", notes_cut=True)[0] == "fail"
+def test_cut_notes_never_pass_but_an_exclusion_still_fails():
+    assert J.verdict(resp("No."), "DB-HL-002", "1.1.0", notes_cut=True)[0] == "needs_judgement"
+    assert J.verdict(resp("Yes."), "DB-HL-002", "1.1.0", notes_cut=True)[0] == "fail"
 
 def test_question_fits_1a_and_reports_a_cut():
     f = LoanFile.model_validate({**GOLD["F17"]["file"], "notes": "word " * 390})        # 1950 characters
     q, cut = J.question("DB-HL-002", "Ineligible properties and uses", f)
-    assert cut and len(q) <= 1000 and q.endswith("Answer Unclear if the notes do not say enough to decide.")
+    assert cut and len(q) <= 1000 and q.endswith("but do not say enough to decide.")
     q, cut = J.question("DB-HL-002", "Ineligible properties and uses", LoanFile.model_validate(GOLD["F17"]["file"]))
-    assert not cut and "Start your answer with Yes, No or Unclear" in q and "purpose: purchase resale" in q
+    assert not cut and "Start your answer with Yes, No or Unclear and answer only about rule DB-HL-002" in q
+    assert "purpose: purchase resale" in q and "do the officer's notes show a property or a use" in q
+    assert "The sanctioned building plan is on file." in q                    # decided by code; not the model's to doubt
 
 # ---------------------------------------------------------------- in the workflow
 class Fake1A:
@@ -80,7 +96,7 @@ class Fake1A:
         if self.down:
             raise AnswerUnavailable("1A /v1/answer failed (URLError)")
         rid = re.search(r"rule (DB-HL-\d{3})", q).group(1)
-        text = self.answers.get(rid, "Yes. Nothing excluded.")
+        text = self.answers.get(rid, "No. The notes show nothing the rule excludes.")
         return resp(text, [{"rule_id": rid, "policy_version": "1.1.0"}])
 
 def check(data, one):
@@ -98,7 +114,7 @@ def test_no_notes_no_model_call():
     assert out["report"]["checks"]["DB-HL-002"]["status"] == "pass"
 
 def test_one_call_per_rule_when_notes_need_reading():
-    one = Fake1A({"DB-HL-002": "No. A residential flat for commercial use is excluded."})
+    one = Fake1A({"DB-HL-002": "Yes. A residential flat for commercial use is excluded."})
     out = check(GOLD["F17"]["file"], one)
     assert len(one.asked) == 2 and [j["rule_id"] for j in out["judgements"]] == ["DB-HL-001", "DB-HL-002"]
     r = out["report"]
@@ -151,36 +167,81 @@ def test_code_decides_when_it_can_no_model_call():
     assert out["report"]["checks"]["DB-HL-001"]["status"] == "fail" and \
         not [q for q in one2.asked if "rule DB-HL-001" in q]
 
-# ---------------------------------------------------------------- golden files, recording, report
+# ---------------------------------------------------------------- golden files, recordings, report
 @pytest.mark.parametrize("gid", NOTES)
-def test_notes_golden_files_with_the_recording(gid):
+def test_notes_golden_files_with_known_answers(gid):
+    """The plumbing, exactly: with Claude's synthetic answers each notes file gets its hand-written result."""
     from scripts.live_golden import compare
-    one = RecordedOneA()
+    one = RecordedOneA(FIXTURE)
     g = GOLD[gid]
     out = check(g["file"], one)
     assert compare(out["report"], g["expected"][0]) == [] and len(one.asked) == 2
 
-def test_recording_matches_the_current_questions():
-    """A changed question template would silently miss the recording (-> officer to confirm): fail loudly instead."""
-    rec = load()["answers"]
+def test_synthetic_fixture_matches_its_builder():
+    from scripts.synthetic_answers import build
+    assert json.loads(FIXTURE.read_text(encoding="utf-8")) == build(), "run python -m scripts.synthetic_answers"
+
+RANK = {Q: 0, NE: 0, DEV: 1, OK: 2}
+
+@pytest.mark.parametrize("gid", NOTES)
+def test_the_recording_is_safe(gid):
+    """The live recording (eval/recorded_answers.json) is the MODEL's: it may be more cautious than the golden file
+    expects (an "officer to confirm"), and that is not a failure. It must never pass a file more favourably than
+    expected, never drop an expected "officer to confirm", and replay the same way every time."""
+    g = GOLD[gid]
+    e = g["expected"][0]
+    a, b = check(g["file"], RecordedOneA())["report"], check(g["file"], RecordedOneA())["report"]
+    assert a == b                                                              # deterministic replay
+    assert RANK[a["status"]] <= RANK[e["status"]], (gid, a["status"], e["status"])
+    assert set(e.get("confirm", [])) <= {c["id"] for c in a["confirm"]} | \
+        {f'confirm:{k}' for k, c in a["checks"].items() if c["status"] == "fail"}     # settled as a fail is stricter
+    for rid in ("DB-HL-001", "DB-HL-002"):
+        if e["checks"][rid] == "fail":
+            assert a["checks"][rid]["status"] in ("fail", "needs_judgement"), (gid, rid)
+
+@pytest.mark.parametrize("path", [FIXTURE, RECORDING], ids=["fixture", "recording"])
+def test_recordings_match_the_current_questions(path):
+    """A changed question (or 1A masking differently from the recording) would silently miss the recording and send
+    every notes file to the officer: fail loudly instead. Masking is replayed as 1A did it when recorded."""
+    one = RecordedOneA(path)
     for gid in NOTES:
         f = LoanFile.model_validate(GOLD[gid]["file"])
+        masked, _ = one.mask(f.notes)
+        f = f.model_copy(update={"notes": masked})
         pol = RULES.in_force(f.product, f.as_on)
         for rid in ("DB-HL-001", "DB-HL-002"):
-            assert J.question(rid, pol.rule(rid)["title"], f)[0] in rec, (gid, rid)
+            assert J.question(rid, pol.rule(rid)["title"], f)[0] in one.answers, \
+                (gid, rid, "re-record: python -m eval.run_eval --api ... --record --repeat 3")
+
+def test_masks_are_recorded_by_hash_and_replayed(tmp_path):
+    from eval.recorded import Recorder
+    class Live:
+        def mask(self, t):
+            return t.replace("Buyer", "<PERSON>"), ["PERSON"]
+        def answer(self, q, p, d):
+            return resp("No. Nothing excluded.")
+    rec = Recorder(Live())
+    notes = "Buyer will live there."
+    assert rec.mask(notes) == ("<PERSON> will live there.", ["PERSON"])
+    rec.answer("q?", "home_loan", "2027-01-15")
+    rec.save("test", tmp_path / "r.json")
+    raw = (tmp_path / "r.json").read_text(encoding="utf-8")
+    assert "Buyer" not in raw and key(notes) in raw                            # the raw notes never stored
+    assert RecordedOneA(tmp_path / "r.json").mask(notes) == ("<PERSON> will live there.", ["PERSON"])
+    assert RecordedOneA(tmp_path / "r.json").mask("other text") == ("other text", [])
 
 def test_golden_notes_hold_no_personal_data():
-    """RecordedOneA's mask is identity: safe only because golden notes carry no names, IDs, phones or emails."""
+    """RecordedOneA's mask falls back to identity: safe only because golden notes carry no names, IDs, phones or emails."""
     for gid in NOTES:
         n = GOLD[gid]["file"]["notes"]
         assert not re.search(r"[A-Z]{5}\d{4}[A-Z]|\d{10}|\d{4} ?\d{4} ?\d{4}|@|\b(Mr|Mrs|Ms|Shri|Smt)\b", n), gid
         assert not re.search(r"\b[A-Z][a-z]+ [A-Z][a-z]+\b", n.replace("Buyer ", "").replace("Housing society", "")), gid
 
 def test_report_shows_confirm_and_the_model_record():
-    out = check(GOLD["F19"]["file"], RecordedOneA())
+    out = check(GOLD["F19"]["file"], RecordedOneA(FIXTURE))
     r = out["report"]
     md = to_markdown(view(r, RULES.in_force("home_loan", __import__("datetime").date(2027, 1, 15))))
     assert "**Officer to confirm before submission**" in md and "| DB-HL-002 | Ineligible properties and uses |" in md
     assert "Settle the items marked" in md and "No documents or facts missing." in md
     assert "## Notes read by the model" in md and "Model cost for this file: USD 0.0022" in md
-    assert "[synthetic example, not model output]" in md                     # until a live recording replaces it
+    assert "[synthetic example, not model output]" in md

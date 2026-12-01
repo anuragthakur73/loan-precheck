@@ -152,7 +152,7 @@ def test_compare_finds_no_difference_on_the_snapshot_rules():
     from langgraph.checkpoint.memory import InMemorySaver
     from precheck import graph as G
     from eval.recorded import RecordedOneA
-    one = RecordedOneA()
+    one = RecordedOneA(ROOT / "tests" / "fixtures" / "judge_answers_synthetic.json")
     app = G.build(SnapshotRules(), InMemorySaver(), one)
     n = 0
     for g, e in L.golden_runs():

@@ -1,21 +1,30 @@
 # Judgement checks through 1A's /v1/answer (Week 8 S3, ADR-005): DB-HL-001 (purpose) and DB-HL-002 (ineligible
 # property or use), when the officer's notes have to be read.
 #
+# The question asks what the NOTES SHOW (S3b, 1 Dec, after the first live run): "Do the officer's notes show a use
+# that rule DB-HL-002 excludes?" - the same standard the code applies to a file without notes (nothing on the file
+# shows an exclusion -> pass). The first version asked "can Demo Bank finance this property?", which asks the model to
+# vouch for facts the notes never mention; a careful model answered "Unclear" for a plain note (F20).
 # The rule: NEVER A GUESS. The model's answer becomes
-#   fail             - it starts "No" and cites the rule, at the version in force (a "No" blocks the file: the safe side)
-#   pass             - it starts "Yes", cites the rule at the version in force, and nowhere states a condition or doubt
-#   needs_judgement  - anything else: "Unclear", a condition ("if", "unless", "provided"), a refusal, no citation or
-#                      the wrong version, 1A switched off / down / asking to clarify, or notes cut to fit the question.
+#   fail             - it starts "Yes" (the notes show an exclusion) and cites the rule at the version in force
+#   pass             - it starts "No", cites the rule at the version in force, and states no condition or doubt in any
+#                      sentence about this rule (a sentence that names only ANOTHER rule is not about this one)
+#   needs_judgement  - anything else: "Unclear", a condition ("if", "unless", "provided"), doubt, a refusal, no
+#                      citation or the wrong version, 1A switched off / down / asking to clarify, or notes cut to fit.
 # needs_judgement makes the file "Query" with an "officer to confirm" item (engine.confirm_of): an undecided check is
 # put back to the officer, never passed.
 # Only MASKED notes reach here (graph.intake masks before the graph), and 1A masks every question again (ADR-015).
 import re
 from precheck.onea import AnswerUnavailable
 
+# (question, what the rule covers - so a model answering about one rule does not judge the other's ground)
 QUESTION = {
-    "DB-HL-001": "is this an eligible purpose for a Demo Bank home loan",
-    "DB-HL-002": "can Demo Bank finance this property and this use",
+    "DB-HL-001": ("do the officer's notes show that the loan would pay for something that rule DB-HL-001 does not allow",
+                  "DB-HL-001 is about what the loan pays for; how the property will be used is covered by another rule."),
+    "DB-HL-002": ("do the officer's notes show a property or a use that rule DB-HL-002 excludes",
+                  "The sanctioned building plan is on file."),
 }
+RULE_ID = re.compile(r"\bDB-[A-Z]{2}-\d{3}\b")
 MAX_Q = 1000                                   # 1A /v1/answer limit on the question
 # conditions only; "may" is left out on purpose: the rules themselves say "a home loan may be used to ..."
 HEDGE = re.compile(r"\b(if|unless|provided|subject to|depends|depending|assuming|as long as)\b", re.I)
@@ -33,15 +42,21 @@ def facts(f) -> str:
 
 def question(rule_id: str, title: str, f) -> tuple[str, bool]:
     """(question for /v1/answer, notes_cut). Notes are cut to fit 1A's 1000-character limit; a cut is reported."""
-    head = f"Home loan pre-submission check against Demo Bank rule {rule_id} ({title}). Facts from the loan file: {facts(f)}. "
-    tail = (f" Question: under rule {rule_id}, {QUESTION[rule_id]}? Start your answer with Yes, No or Unclear. "
-            "Answer Unclear if the notes do not say enough to decide.")
+    q, scope = QUESTION[rule_id]
+    head = (f"Home loan pre-submission check against Demo Bank rule {rule_id} ({title}). Facts from the loan file: "
+            f"{facts(f)}. {scope} ")
+    tail = (f" Question: {q}? Start your answer with Yes, No or Unclear and answer only about rule {rule_id}. Answer No if "
+            "the notes show nothing that the rule excludes; answer Unclear only if the notes mention something the rule "
+            "might exclude but do not say enough to decide.")
     room = MAX_Q - len(head) - len(tail) - len("Branch officer's notes: \"\".")
     notes = " ".join((f.notes or "").split())
     cut = len(notes) > room
     if cut:
         notes = notes[:max(room - 3, 0)].rsplit(" ", 1)[0] + "..."
     return f"{head}Branch officer's notes: \"{notes}\".{tail}", cut
+
+def sentences(text: str) -> list[str]:
+    return [x for x in re.split(r"(?<=[.!?;])\s+", text) if x]
 
 def clean(text: str) -> str:
     return " ".join(re.sub(r"[*_#>`]", "", text or "").split())
@@ -68,17 +83,20 @@ def verdict(resp: dict, rule_id: str, version: str, notes_cut: bool = False) -> 
                                    f"not v{version} in force")
     whole = clean(resp.get("answer") or "")
     word = (re.match(r"\W*(\w+)", whole) or [None, ""])[1].lower()
-    # the WHOLE answer is scanned: 1A often writes "Yes." as its own sentence and the condition in the next one
-    if word == "unclear" or UNSURE.search(whole):
+    # every sentence about THIS rule is scanned, not only the first: 1A often writes "No." as its own sentence and the
+    # condition in the next one. A sentence naming only other rules ("the colony is DB-HL-002's question, which
+    # excludes it unless regularised") is about them, not this one.
+    about = " ".join(x for x in sentences(whole) if rule_id in x or not RULE_ID.search(x))
+    if word == "unclear" or UNSURE.search(about):
         return "needs_judgement", "the notes do not say enough (model: unclear)"
-    if word == "no":
-        return "fail", "model, citing the rule: No"
     if word == "yes":
-        if HEDGE.search(whole):
-            return "needs_judgement", "model said yes, with a condition"
+        return "fail", "model, citing the rule: the notes show an exclusion"
+    if word == "no":
+        if HEDGE.search(about):
+            return "needs_judgement", "model said nothing is excluded, with a condition"
         if notes_cut:
-            return "needs_judgement", "notes were cut to fit the question; a yes on part of the notes is not enough"
-        return "pass", "model, citing the rule: Yes"
+            return "needs_judgement", "notes were cut to fit the question; nothing shown in part of the notes is not enough"
+        return "pass", "model, citing the rule: the notes show nothing excluded"
     return "needs_judgement", "the answer did not start with Yes, No or Unclear"
 
 def judge(rule_id: str, f, pol, onea) -> tuple[str, str, dict]:
