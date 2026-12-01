@@ -152,8 +152,11 @@ def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict]) -> tuple[li
         return f"{t.rstrip('.')}; re-checked, this gives {x['rechecked']} (section 4)."
     if r["fixes"]:
         nxt = "Next step: " + " Or: ".join(act(x) for x in r["fixes"])
-    else:
+    elif all(k in js for k, c in r["checks"].items() if c["status"] == "fail" and k != gov):
         nxt = "Next step: do not submit. No change to the loan figures makes this file eligible."
+    else:                                               # e.g. FOIR far over: a smaller loan may help, but 1B has no
+        nxt = ("Next step: do not submit as it is. The pre-check has no re-checked change to suggest for this file; "
+               "see the reasons above.")                # re-checked fix to offer (S5: do not overclaim)
     return reasons, nxt
 
 def view(r: dict, pol, answers=()) -> dict:

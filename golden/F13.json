@@ -59,9 +59,12 @@
   },
   "numbers": {
     "emi": 34713,
+    "nmi": 150000.0,
     "foir_pct": 33.1,
     "tenure_years": 20.0,
     "age_at_maturity": 60.0,
+    "oldest_earner_age_at_maturity": 60.0,
+    "oldest_earner_type": "self_employed_non_professional",
     "ltv_pct": 66.67,
     "ltv_pct_lower_value": null
   },

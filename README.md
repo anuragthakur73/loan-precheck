@@ -46,7 +46,7 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 | `eval/run_eval.py`, `eval/recorded_answers.json` | Scores every golden run (judgement checks: recorded 1A answers offline, live with `--api`, `--record`, `--repeat 3`): **missed pending items** and **wrongly passed files** (target 0, a CI gate), check and status accuracy, citation coverage; says how many golden files a banker has reviewed |
 | `scripts/` | `snapshot_rules.py` saves the rules and, with `--check`, fails on any drift from live 1A; `live_golden.py` runs every golden file on live rules; `build_reports.py` rewrites `docs/reports/` |
 | `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 |
-| `golden/` | 20 golden files, 23 expected results (F05, F11, F16 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
+| `golden/` | 27 golden files (11 car), 30 expected results (F05, F11, F16 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
 | `tests/` | Schema, completeness, golden-data, engine, workflow, live-rules, report and eval tests (offline, sockets blocked) |
 | `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status · [003](docs/adr/003-langgraph-workflow.md) LangGraph workflow, pause and resume · [004](docs/adr/004-officer-report-and-eval.md) officer report and eval · [005](docs/adr/005-judgement-checks.md) judgement checks |
 
@@ -84,19 +84,21 @@ do next, then:
 **3 deviations; DB-HL-030 allows at most 2 on one loan.** What would make it eligible (re-checked): a tenure of 30
 years leaves 2 deviations → Eligible – Deviation Approval Required.
 
-## Eval (offline, 23 golden runs)
+## Eval (offline, 30 golden runs)
 | Metric | Result | Target |
 |---|---|---|
 | Missed pending items (incl. "officer to confirm") | 0 of 4 | 0 |
-| Wrongly passed files | 0 of 23 | 0 |
-| Check accuracy | 283/283 | – |
-| Status accuracy | 23/23 | – |
-| Results citing rule version | 283/283 | 100% |
+| Wrongly passed files | 0 of 30 | 0 |
+| Check accuracy | 346/346 | – |
+| Status accuracy | 30/30 | – |
+| Results citing rule version | 346/346 | 100% |
 
-The expected results were written by Claude from the policy text and have **not yet been reviewed by a banker (0 of
-20)**; the set has only 4 pending items to miss; and the 8 judgement answers used offline are **synthetic** until a
-live recording replaces them. Read these as "the code does what its author expected", not as accuracy on real files.
-The banker set (10 files written independently) is the real test.
+Read these as "the code does what its author expected", not as accuracy on real files: the expected results were
+written by Claude from the policy text and have **not yet been reviewed by a banker (0 of 27)**, and the set has only 4
+pending items to miss. The 8 judgement answers used offline were **recorded live** (1 Dec 2026, 1A at b947f80) but are
+the last of three runs: across the three, the live eval scored checks 281/283 and status 22/23 (two verdicts went to
+"officer to confirm" in one run each), never wrongly passing a file. The banker set (10 files written independently)
+is the real test.
 
 ## Golden files
 | File | Case | Expected |
@@ -120,6 +122,13 @@ The banker set (10 files written independently) is the real test.
 | F18 | Notes: unauthorised colony, charges not paid | Not Eligible (DB-HL-002, judgement) |
 | F19 | Notes: part of the ground floor may be let to a shop, not decided | Query – officer to confirm DB-HL-002 |
 | F20 | Notes: buyer will live in the flat (control) | Eligible |
+| F21 | Car: self-employed, 1.5 years in business (minimum 2) | Not Eligible (DB-VL-004; no re-checked fix) |
+| F22 | Car: spouse's income counted (applicant alone below Rs 3 lakh a year) | Eligible |
+| F23 | Car: credit score 685 | Eligible – Deviation Approval Required (Regional Credit Head) |
+| F24 | Car: loan 12% above 48 x income; FOIR 87.9% | Not Eligible (DB-VL-006 and DB-VL-008) — the multiple cannot fail alone |
+| F25 | Car: accessories, warranty, maintenance and TCS on the invoice; loan exactly 90% | Eligible |
+| F26 | Car: electric, 84 months | Eligible |
+| F27 | Car: spouse co-applicant 61, income counted: 66 at maturity | Not Eligible (DB-VL-003); fix 48 months → Eligible |
 
 **Reviewing a golden file:** open `golden/reviews.csv` (Excel is fine), fill `reviewed_by`, `reviewed_on`
 (YYYY-MM-DD) and an optional `comment` on its row, save as CSV, then run `python -m golden.build`. Do not edit

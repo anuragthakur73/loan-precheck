@@ -18,7 +18,7 @@ RUN_IDS = [f'{g["golden_id"]}@{r["as_on"]}' for g, r in RUNS]
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 
 def test_golden_set_is_complete_and_built_from_source():
-    assert len(FILES) == 20 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
+    assert len(FILES) == 27 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
                                                "F11", "F12", "F13", "F14"}            # the 14 in the Week 7 plan
     assert FILES == build(), "golden/*.json differ from golden/build.py: run python -m golden.build"
 
@@ -95,8 +95,10 @@ def test_expected_checks_agree_with_policy_text(gid, run):
             assert c["DB-HL-021"] == ("pass" if f["property"]["residual_life_years"] >= n["tenure_years"] + 5 else "fail")
     else:
         assert c["DB-VL-007"] == ("pass" if loan["amount"] <= 0.9 * n["on_road"] else "fail")   # never deviable
-        assert c["DB-VL-008"] == numeric_status(n["foir_pct"], foir_cap(a["net_monthly_income"], CAR_FOIR), 5, True)
-        assert c["DB-VL-003"] == ("pass" if n["age_at_maturity"] <= (65 if a["type"] == "salaried" else 70) else "fail")
+        # DB-VL-004/008: income of everyone whose income is used; DB-VL-003: "the oldest earning co-applicant" (S5)
+        assert c["DB-VL-008"] == numeric_status(n["foir_pct"], foir_cap(n["nmi"], CAR_FOIR), 5, True)
+        limit = 65 if n["oldest_earner_type"] == "salaried" else 70
+        assert c["DB-VL-003"] == ("pass" if n["oldest_earner_age_at_maturity"] <= limit else "fail")
         assert c["DB-VL-009"] == ("pass" if 12 <= loan["tenure_months"] <= 84 else "fail")
         assert c["DB-VL-006"] == ("pass" if 100000 <= loan["amount"] <= 10000000 and n["income_multiple"] <= 48 else "fail")
         assert c["DB-VL-005"] == numeric_status(a["credit_score"], 700, 20, True, higher_is_worse=False)
@@ -121,7 +123,10 @@ def test_status_follows_the_order_of_precedence(gid, run):
     assert run["status"] == want
     assert (run["approver"] == "regional_credit_head") == (want == DEV)
     judged = {"DB-HL-001", "DB-HL-002"}                   # excluded property / use: no change of figures fixes it
-    if want == NE and not any(s == "fail" and k not in judged for k, s in c.items()):
+    # no re-checked fix offered (yet) for: experience / vintage (time, not figures); FOIR or income multiple far over
+    # (a smaller loan may help: loan-reduction fix is a Week 9 candidate). S5: F21, F24.
+    no_fix = judged | {"DB-VL-004", "DB-VL-006", "DB-VL-008"}
+    if want == NE and not any(s == "fail" and k not in no_fix for k, s in c.items()):
         assert not run["fix"]
     else:
         assert bool(run["fix"]) == (want == NE)           # every other Not Eligible says what change would fix it

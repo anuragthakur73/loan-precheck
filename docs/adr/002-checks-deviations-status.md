@@ -82,3 +82,33 @@ Limits: the check runs only when someone runs it - CI cannot start 1A. A policy 
 habit "refresh snapshots in the same sitting" (MY INFERENCE: a CI job in 1A that runs this check against 1B's
 committed snapshots would close the gap; not built). `content_hash` covers the text only, which is why every other
 field is compared too.
+
+## Week 8 S5 addendum (1 Dec 2026): car age basis, car golden files to 11, a policy finding
+1. **DB-VL-003 counts the oldest earning applicant.** The rule text: "fully repaid by age 65 for salaried applicants
+   and by age 70 for self-employed applicants, counting the age of the oldest earning co-applicant whose income is
+   used". The check read only the applicant's age. It now reads `params.age_basis` (`oldest_earning_co_applicant`):
+   the oldest of the applicant and every co-applicant whose income is counted, with the limit for **that person's**
+   type (MY INFERENCE where the text is silent: a self-employed co-applicant gets 70); the entry age (21) stays the
+   applicant's. A missing age of an earning co-applicant → pending. The tenure fix is offered only if it leaves at
+   least the 12-month minimum (DB-VL-009). Without `age_basis` in the rule, the applicant alone counts (tested).
+2. **Seven car golden files (F21–F27), 11 in all**, by hand from the DB-VL text, numbers computed outside the engine:
+   self-employed vintage 1.5 years (NE, no fix); spouse's income lifts the applicant over Rs 3 lakh (Eligible); score
+   685 (deviation, Regional Credit Head); loan 12% over 48 x income (NE); accessories, extended warranty, maintenance
+   package and TCS on the invoice, loan exactly 90% of on-road (Eligible); electric car 84 months (Eligible); spouse
+   co-applicant 61 (NE on DB-VL-003; fix 48 months → Eligible — the applicant alone would be 50 and pass). The plan
+   said six; F27 is the seventh, for the age basis. `golden/build.py` `numbers` (the tests' independent figures) now
+   counts every earner's income and the oldest earner's age, as the rule text does.
+3. **Finding for the Demo Bank car policy (for Anurag, as policy owner): DB-VL-006's income multiple never binds.**
+   At 9.5% over 84 months, a loan of 48 x NMI has an EMI of about 78% of NMI (72% at 7%); DB-VL-008 caps FOIR at
+   50-60% (+5 points by deviation). The most anyone can borrow at 60% FOIR is about 36.7 x NMI. So FOIR always fails
+   first, and the 48x multiple (and its 10% deviation) can never be the only failure (F24 shows both failing).
+   Options: lower the multiple to what FOIR allows (~30-36x), or drop it and rely on FOIR. MY INFERENCE; real banks
+   often keep both for different income definitions — check with the head-office interviews.
+4. **"No fix" wording no longer overclaims.** A Not Eligible file without a re-checked fix said "No change to the loan
+   figures makes this file eligible" — true for an excluded use (F17), false for FOIR far over (F24), where a smaller
+   loan may help. That sentence is now kept for judgement-rule failures only; otherwise "The pre-check has no
+   re-checked change to suggest for this file". Loan-reduction fixes for FOIR and the income multiple: Week 9 candidate.
+5. Schema: `vehicle.maintenance_package` (DB-VL-007 lists it as not financed; the file had no field for it).
+Evidence: 408 tests (13 in `tests/test_car_s5.py`); eval 30 runs: 0 missed, 0 wrongly passed, 346/346, 30/30.
+Planted faults: applicant's age only (the old behaviour) → 14 red; limit by the applicant's type → 1; fix below the
+minimum tenure → 1; co-applicants whose income is not used counted → 1.

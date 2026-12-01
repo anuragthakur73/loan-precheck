@@ -1,0 +1,99 @@
+{
+  "golden_id": "F22",
+  "title": "Car: spouse's income counted (applicant alone Rs 2.64 lakh a year, below Rs 3 lakh; together Rs 4.8 lakh)",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
+  "file": {
+    "file_id": "F22",
+    "product": "vehicle_loan",
+    "as_on": "2027-01-15",
+    "loan": {
+      "amount": 800000,
+      "tenure_months": 60,
+      "rate_pa": 9.5,
+      "purpose": "new_car"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 35,
+        "net_monthly_income": 22000,
+        "total_experience_years": 10,
+        "current_employer_months": 48,
+        "credit_score": 760,
+        "existing_emis": 0,
+        "card_outstanding": 0
+      },
+      {
+        "role": "co_applicant",
+        "relationship": "spouse",
+        "income_counted": true,
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 33,
+        "net_monthly_income": 18000,
+        "total_experience_years": 6,
+        "current_employer_months": 30,
+        "credit_score": 740,
+        "existing_emis": 0,
+        "card_outstanding": 0
+      }
+    ],
+    "vehicle": {
+      "ex_showroom": 1050000,
+      "registration": 20000,
+      "road_tax": 100000,
+      "insurance_first_year": 30000,
+      "accessories": 0,
+      "extended_warranty": 0,
+      "tcs": 0,
+      "fuel_type": "petrol"
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "proforma_invoice",
+      "bank_statement_6m",
+      "income_proof"
+    ]
+  },
+  "numbers": {
+    "emi": 16801,
+    "nmi": 40000,
+    "foir_pct": 42.0,
+    "tenure_years": 5.0,
+    "age_at_maturity": 40.0,
+    "oldest_earner_age_at_maturity": 40.0,
+    "oldest_earner_type": "salaried",
+    "on_road": 1200000,
+    "ltv_pct": 66.67,
+    "income_multiple": 20.0
+  },
+  "expected": [
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.0.0",
+      "status": "Eligible",
+      "pending": [],
+      "checks": {
+        "DB-VL-002": "pass",
+        "DB-VL-003": "pass",
+        "DB-VL-004": "pass",
+        "DB-VL-005": "pass",
+        "DB-VL-006": "pass",
+        "DB-VL-007": "pass",
+        "DB-VL-008": "pass",
+        "DB-VL-009": "pass",
+        "DB-VL-020": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": [],
+      "confirm": []
+    }
+  ]
+}

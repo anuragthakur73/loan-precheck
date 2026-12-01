@@ -1,0 +1,104 @@
+{
+  "golden_id": "F27",
+  "title": "Car: spouse co-applicant aged 61 whose income is counted: 61 + 5 years = 66, over 65 (applicant alone: 50)",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
+  "file": {
+    "file_id": "F27",
+    "product": "vehicle_loan",
+    "as_on": "2027-01-15",
+    "loan": {
+      "amount": 600000,
+      "tenure_months": 60,
+      "rate_pa": 9.5,
+      "purpose": "new_car"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 45,
+        "net_monthly_income": 40000,
+        "total_experience_years": 10,
+        "current_employer_months": 48,
+        "credit_score": 760,
+        "existing_emis": 0,
+        "card_outstanding": 0
+      },
+      {
+        "role": "co_applicant",
+        "relationship": "spouse",
+        "income_counted": true,
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 61,
+        "net_monthly_income": 30000,
+        "total_experience_years": 35,
+        "current_employer_months": 200,
+        "credit_score": 770,
+        "existing_emis": 0,
+        "card_outstanding": 0
+      }
+    ],
+    "vehicle": {
+      "ex_showroom": 1050000,
+      "registration": 20000,
+      "road_tax": 100000,
+      "insurance_first_year": 30000,
+      "accessories": 0,
+      "extended_warranty": 0,
+      "tcs": 0,
+      "fuel_type": "petrol"
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "proforma_invoice",
+      "bank_statement_6m",
+      "income_proof"
+    ]
+  },
+  "numbers": {
+    "emi": 12601,
+    "nmi": 70000,
+    "foir_pct": 18.0,
+    "tenure_years": 5.0,
+    "age_at_maturity": 50.0,
+    "oldest_earner_age_at_maturity": 66.0,
+    "oldest_earner_type": "salaried",
+    "on_road": 1200000,
+    "ltv_pct": 50.0,
+    "income_multiple": 8.6
+  },
+  "expected": [
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.0.0",
+      "status": "Not Eligible",
+      "pending": [],
+      "checks": {
+        "DB-VL-002": "pass",
+        "DB-VL-003": "fail",
+        "DB-VL-004": "pass",
+        "DB-VL-005": "pass",
+        "DB-VL-006": "pass",
+        "DB-VL-007": "pass",
+        "DB-VL-008": "pass",
+        "DB-VL-009": "pass",
+        "DB-VL-020": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": [
+        {
+          "rule_id": "DB-VL-003",
+          "text": "Tenure of 48 months or less: the spouse (61) repays by 65"
+        }
+      ],
+      "confirm": []
+    }
+  ]
+}

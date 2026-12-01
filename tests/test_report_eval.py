@@ -153,8 +153,8 @@ def results():
 
 def test_eval_on_the_golden_set(results):
     m = E.score(results)
-    assert (m["runs"], m["missed_pending"], m["wrongly_passed"], m["extra_pending"]) == (23, 0, 0, 0)
-    assert m["checks_right"] == m["checks_expected"] and m["status_right"] == 23
+    assert (m["runs"], m["missed_pending"], m["wrongly_passed"], m["extra_pending"]) == (30, 0, 0, 0)
+    assert m["checks_right"] == m["checks_expected"] and m["status_right"] == 30
     assert m["model_calls"] == 8 and m["pending_expected"] == 4             # 4 notes files x 2 rules; 3 pending + 1 confirm
     assert m["results_cited"] == m["results"] > 0 and E.gate(m)
 
@@ -176,7 +176,7 @@ def test_eval_wrongly_passed_is_only_the_favourable_direction(results, gid, new,
     def setst(r):
         r["status"] = new
     m = _doctor(results, gid, setst)
-    assert m["wrongly_passed"] == wrong and m["status_right"] == 22
+    assert m["wrongly_passed"] == wrong and m["status_right"] == 29
 
 def test_eval_citation_coverage(results):
     def uncite(r):
@@ -188,10 +188,10 @@ def test_eval_cli_and_json_on_the_committed_recording(tmp_path, capsys):
     """Whatever the recording holds (synthetic or live), the CI gate holds: 0 missed, 0 wrongly passed, all cited."""
     assert E.main(["--json", str(tmp_path / "e.json")]) == 0
     out = capsys.readouterr().out
-    assert "1. missed pending items   0 of 4" in out and "golden files reviewed by a banker: 0 of 20" in out
+    assert "1. missed pending items   0 of 4" in out and "golden files reviewed by a banker: 0 of 27" in out
     assert "answers: recorded (" in out
     j = json.loads((tmp_path / "e.json").read_text(encoding="utf-8"))
-    assert j["wrongly_passed"] == 0 and j["missed_pending"] == 0 and j["reviewed"] == [0, 20]
+    assert j["wrongly_passed"] == 0 and j["missed_pending"] == 0 and j["reviewed"] == [0, 27]
 
 # ---------------------------------------------------------------- 1 Dec: Anurag's 10-minute read ("next step unclear")
 def test_f12_box_names_the_reason_and_the_next_step():

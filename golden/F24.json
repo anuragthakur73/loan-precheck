@@ -1,0 +1,85 @@
+{
+  "golden_id": "F24",
+  "title": "Car: loan 12% above 48 x income (deviation allows 10%); FOIR 87.9% fails first (finding: the multiple cannot bind on its own)",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
+  "file": {
+    "file_id": "F24",
+    "product": "vehicle_loan",
+    "as_on": "2027-01-15",
+    "loan": {
+      "amount": 1612800,
+      "tenure_months": 84,
+      "rate_pa": 9.5,
+      "purpose": "new_car"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 35,
+        "net_monthly_income": 30000,
+        "total_experience_years": 10,
+        "current_employer_months": 48,
+        "credit_score": 760,
+        "existing_emis": 0,
+        "card_outstanding": 0
+      }
+    ],
+    "vehicle": {
+      "ex_showroom": 1800000,
+      "registration": 20000,
+      "road_tax": 150000,
+      "insurance_first_year": 50000,
+      "accessories": 0,
+      "extended_warranty": 0,
+      "tcs": 0,
+      "fuel_type": "petrol"
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "proforma_invoice",
+      "bank_statement_6m",
+      "income_proof"
+    ]
+  },
+  "numbers": {
+    "emi": 26360,
+    "nmi": 30000,
+    "foir_pct": 87.9,
+    "tenure_years": 7.0,
+    "age_at_maturity": 42.0,
+    "oldest_earner_age_at_maturity": 42.0,
+    "oldest_earner_type": "salaried",
+    "on_road": 2020000,
+    "ltv_pct": 79.84,
+    "income_multiple": 53.8
+  },
+  "expected": [
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.0.0",
+      "status": "Not Eligible",
+      "pending": [],
+      "checks": {
+        "DB-VL-002": "pass",
+        "DB-VL-003": "pass",
+        "DB-VL-004": "pass",
+        "DB-VL-005": "pass",
+        "DB-VL-006": "fail",
+        "DB-VL-007": "pass",
+        "DB-VL-008": "fail",
+        "DB-VL-009": "pass",
+        "DB-VL-020": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": [],
+      "confirm": []
+    }
+  ]
+}

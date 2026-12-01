@@ -59,9 +59,12 @@
   },
   "numbers": {
     "emi": 26035,
+    "nmi": 120000,
     "foir_pct": 34.2,
     "tenure_years": 20.0,
     "age_at_maturity": 55.0,
+    "oldest_earner_age_at_maturity": 55.0,
+    "oldest_earner_type": "salaried",
     "ltv_pct": 90.0,
     "ltv_pct_lower_value": 90.0
   },

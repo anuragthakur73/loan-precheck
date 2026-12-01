@@ -101,6 +101,7 @@ class Vehicle(_Strict):                                 # car loan; on-road pric
     insurance_first_year: int | None = Field(None, ge=0)
     accessories: int | None = Field(None, ge=0, description="Not financed (DB-VL-007)")
     extended_warranty: int | None = Field(None, ge=0, description="Not financed (DB-VL-007)")
+    maintenance_package: int | None = Field(None, ge=0, description="Not financed (DB-VL-007); Week 8 S5")
     tcs: int | None = Field(None, ge=0, description="Tax collected at source on the invoice; not financed. 0 if none")
     fuel_type: Fuel | None = None
 

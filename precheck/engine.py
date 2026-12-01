@@ -301,16 +301,23 @@ def car_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         out["DB-VL-002"] = Check("DB-VL-002", "pass")
 
     p = P("DB-VL-003")
-    if a.age is None or L.tenure_months is None or a.type is None:
+    # Week 8 S5: the age that counts is the oldest EARNING applicant's whose income is used (params.age_basis
+    # "oldest_earning_co_applicant"), with the maturity limit for that person's type; the entry age is the applicant's.
+    who = _earners(f) if p.get("age_basis") == "oldest_earning_co_applicant" else [a]
+    if any(x.age is None or x.type is None for x in who) or L.tenure_months is None:
         out["DB-VL-003"] = Check("DB-VL-003", "pending")
     else:
-        limit = p["max_age_at_maturity"]["salaried" if a.type == "salaried" else "self_employed"]
-        mat = a.age + L.tenure_months / 12
+        b = max(who, key=lambda x: (x.age, x.role == "primary"))        # oldest; the applicant on a tie
+        limit = p["max_age_at_maturity"]["salaried" if b.type == "salaried" else "self_employed"]
+        mat = b.age + L.tenure_months / 12
         st = "pass" if a.age >= p["min_entry_age"] and mat <= limit + 1e-9 else "fail"
-        out["DB-VL-003"] = Check("DB-VL-003", st, observed=round(mat, 2), limit=limit,
-                                 excess=round(mat - limit, 2) if st == "fail" else None, dev_key="age_years",
-                                 fix={"change": "loan.tenure_months", "to": int((limit - a.age) * 12),
-                                      "text": f"Tenure of {int((limit - a.age) * 12)} months or less"} if st == "fail" else None)
+        note = (f"age of the oldest earning co-applicant ({b.relationship or 'co-applicant'}, {b.age}), not the "
+                f"applicant ({a.age})" if b is not a else "")
+        to = int((limit - b.age) * 12)
+        fix = ({"change": "loan.tenure_months", "to": to, "text": f"Tenure of {to} months or less"}
+               if st == "fail" and to >= P("DB-VL-009")["min_tenure_months"] else None)   # no tenure below the minimum
+        out["DB-VL-003"] = Check("DB-VL-003", st, observed=round(mat, 2), limit=limit, note=note,
+                                 excess=round(mat - limit, 2) if st == "fail" else None, dev_key="age_years", fix=fix)
 
     p = P("DB-VL-004")
     s = p["salaried" if a.type == "salaried" else "self_employed"] if a.type else None
@@ -360,7 +367,8 @@ def car_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
     else:
         cap = math.floor(p["max_finance_pct_of_on_road"] * on_road + 1e-6)
         st = "pass" if L.amount <= cap else "fail"
-        not_fin = {k: getattr(v, k, None) for k in ("accessories", "extended_warranty", "tcs") if getattr(v, k, None)}
+        not_fin = {k: getattr(v, k, None) for k in ("accessories", "extended_warranty", "maintenance_package", "tcs")
+                   if getattr(v, k, None)}
         out["DB-VL-007"] = Check("DB-VL-007", st, observed=L.amount, limit=cap,
                                  note=f"on-road {_rupees(on_road)} without {', '.join(p['not_financed'])}"
                                       + (f"; on the invoice and not financed: {not_fin}" if not_fin else ""),

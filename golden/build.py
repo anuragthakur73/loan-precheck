@@ -177,16 +177,70 @@ G = [
      {"notes": "Buyer will live in the flat with family. Housing society is registered. Salary account with us "
                "for 6 years."},
      [run("2027-01-15", "1.1.0", OK)]),
+    # ---- Week 8 S5: car golden files 5-11 (expected results by hand from the DB-VL rule text, numbers computed
+    # independently of the engine; see "numbers"). Car policy v1.0.0 (draft) in force from 1 Jan 2027.
+    ("F21", "Car: self-employed, 1.5 years in business (minimum 2, not deviable)", CAR_BASE,
+     {"applicants": [{"role": "primary", "type": "self_employed_professional", "constitution": "individual", "age": 35,
+                      "annual_income_itr": 900000, "business_vintage_years": 1.5, "itr_years": 2,
+                      "credit_score": 760, "existing_emis": 0, "card_outstanding": 0}]},
+     [run("2027-01-15", "1.0.0", NE, {"DB-VL-004": "fail"}, product="vehicle_loan")]),
+    ("F22", "Car: spouse's income counted (applicant alone Rs 2.64 lakh a year, below Rs 3 lakh; together Rs 4.8 lakh)",
+     CAR_BASE,
+     {"loan": {"amount": 800000, "tenure_months": 60},
+      "applicants": [merge(CAR_BASE["applicants"][0], {"net_monthly_income": 22000}),
+                     {"role": "co_applicant", "relationship": "spouse", "income_counted": True, "type": "salaried",
+                      "constitution": "individual", "age": 33, "net_monthly_income": 18000,
+                      "total_experience_years": 6, "current_employer_months": 30, "credit_score": 740,
+                      "existing_emis": 0, "card_outstanding": 0}]},
+     [run("2027-01-15", "1.0.0", OK, product="vehicle_loan")]),
+    ("F23", "Car: credit score 685 (680-699 needs a deviation)", CAR_BASE,
+     {"applicants": [merge(CAR_BASE["applicants"][0], {"credit_score": 685})]},
+     [run("2027-01-15", "1.0.0", DEV, {"DB-VL-005": "deviation"}, deviations=["DB-VL-005"], product="vehicle_loan")]),
+    ("F24", "Car: loan 12% above 48 x income (deviation allows 10%); FOIR 87.9% fails first (finding: the multiple "
+            "cannot bind on its own)", CAR_BASE,
+     {"loan": {"amount": 1612800},
+      "applicants": [merge(CAR_BASE["applicants"][0], {"net_monthly_income": 30000})],
+      "vehicle": {"ex_showroom": 1800000, "road_tax": 150000, "insurance_first_year": 50000}},
+     [run("2027-01-15", "1.0.0", NE, {"DB-VL-006": "fail", "DB-VL-008": "fail"}, product="vehicle_loan")]),
+    ("F25", "Car: accessories, extended warranty, maintenance package and TCS on the invoice; loan exactly 90% of the "
+            "on-road price without them", CAR_BASE,
+     {"loan": {"amount": 1080000},
+      "vehicle": {"accessories": 45000, "extended_warranty": 25000, "maintenance_package": 15000, "tcs": 12000}},
+     [run("2027-01-15", "1.0.0", OK, product="vehicle_loan")]),
+    ("F26", "Car: electric car over 84 months (the maximum for every fuel type)", CAR_BASE,
+     {"loan": {"amount": 1200000},
+      "applicants": [merge(CAR_BASE["applicants"][0], {"net_monthly_income": 70000})],
+      "vehicle": {"ex_showroom": 1500000, "registration": 0, "road_tax": 0, "insurance_first_year": 40000,
+                  "fuel_type": "electric"}},
+     [run("2027-01-15", "1.0.0", OK, product="vehicle_loan")]),
+    ("F27", "Car: spouse co-applicant aged 61 whose income is counted: 61 + 5 years = 66, over 65 (applicant alone: 50)",
+     CAR_BASE,
+     {"loan": {"amount": 600000, "tenure_months": 60},
+      "applicants": [merge(CAR_BASE["applicants"][0], {"age": 45, "net_monthly_income": 40000}),
+                     {"role": "co_applicant", "relationship": "spouse", "income_counted": True, "type": "salaried",
+                      "constitution": "individual", "age": 61, "net_monthly_income": 30000,
+                      "total_experience_years": 35, "current_employer_months": 200, "credit_score": 770,
+                      "existing_emis": 0, "card_outstanding": 0}]},
+     [run("2027-01-15", "1.0.0", NE, {"DB-VL-003": "fail"}, product="vehicle_loan",
+          fix=[("DB-VL-003", "Tenure of 48 months or less: the spouse (61) repays by 65")])]),
 ]
 
 def numbers(f: dict) -> dict:
+    """Figures for reviewers and for tests/test_golden.py, computed from the file and the rule TEXT, not the engine.
+    Week 8 S5: income and the maturity age count everyone whose income is used (the applicant plus co-applicants with
+    income_counted, which defaults to true) - DB-HL-005 / DB-VL-004 'may include a co-applicant's income', DB-VL-003
+    'counting the age of the oldest earning co-applicant'."""
     a, loan = f["applicants"][0], f["loan"]
+    earners = [x for x in f["applicants"] if x["role"] == "primary" or x.get("income_counted", True)]
     e = emi(loan["amount"], loan["rate_pa"], loan["tenure_months"])
-    nmi = a.get("net_monthly_income") or (a.get("annual_income_itr") or 0) / 12
-    obligations = e + (a.get("existing_emis") or 0) + 0.05 * (a.get("card_outstanding") or 0)
-    out = {"emi": e, "foir_pct": round(100 * obligations / nmi, 1) if nmi else None,
+    nmi = sum(x.get("net_monthly_income") or (x.get("annual_income_itr") or 0) / 12 for x in earners)
+    obligations = e + sum((x.get("existing_emis") or 0) + 0.05 * (x.get("card_outstanding") or 0) for x in f["applicants"])
+    oldest = max(earners, key=lambda x: (x.get("age") or 0, x["role"] == "primary"))
+    out = {"emi": e, "nmi": round(nmi, 2), "foir_pct": round(100 * obligations / nmi, 1) if nmi else None,
            "tenure_years": round(loan["tenure_months"] / 12, 2),
-           "age_at_maturity": round(a["age"] + loan["tenure_months"] / 12, 2) if a.get("age") is not None else None}
+           "age_at_maturity": round(a["age"] + loan["tenure_months"] / 12, 2) if a.get("age") is not None else None,
+           "oldest_earner_age_at_maturity": round(oldest["age"] + loan["tenure_months"] / 12, 2)
+           if oldest.get("age") is not None else None, "oldest_earner_type": oldest.get("type")}
     if f["product"] == "home_loan":
         out["ltv_pct"] = round(100 * loan["amount"] / f["property"]["cost"], 2)              # on cost (v1.0)
         mv = f["property"].get("market_value")
