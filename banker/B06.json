@@ -1,0 +1,54 @@
+{
+ "file_id": "B06",
+ "product": "home_loan",
+ "as_on": "2027-01-15",
+ "loan": {
+  "amount": 5000000,
+  "tenure_months": 240,
+  "rate_pa": 8.5,
+  "purpose": "purchase_resale"
+ },
+ "applicants": [
+  {
+   "role": "primary",
+   "type": "salaried",
+   "constitution": "individual",
+   "age": 36,
+   "pension_earning": false,
+   "net_monthly_income": 130000,
+   "total_experience_years": 10,
+   "current_employer_months": 36,
+   "credit_score": 760,
+   "existing_emis": 12000,
+   "card_outstanding": 0
+  }
+ ],
+ "property": {
+  "type": "residential_flat",
+  "cost": 7500000,
+  "stamp_duty_registration": 500000,
+  "building_age_years": 6,
+  "residual_life_years": 55,
+  "market_value": 7600000,
+  "valuation_report": true,
+  "legal_report": true,
+  "approved_plan_oc": true,
+  "under_construction": false,
+  "colony_authorised": true
+ },
+ "documents": [
+  "application_photo",
+  "kyc",
+  "bank_statement_6m",
+  "existing_loan_statements",
+  "salary_slips_3m",
+  "form16_or_itr_2y",
+  "title_chain",
+  "sale_agreement",
+  "sanctioned_plan",
+  "encumbrance_certificate",
+  "occupancy_certificate",
+  "payment_receipts"
+ ],
+ "notes": "Customer will let out the flat to tenants for the first few years after buying it and live in it later."
+}

@@ -86,3 +86,17 @@ which is to be submitted" (a car file has no checks that read notes: not sent to
 **Agreement:** missing items 2 of 2, no extra; status and the credit score differ from the expected result, both by
 the written policy and the 3 Dec status rule, which Anurag kept. **What B04 changed:** a Query report now names the
 deviations that remain once the missing items are in (golden F32). B04 is not used in any test.
+
+## B05-B08 (4 Dec 2026): situations suggested by Claude, verdicts by Anurag (option B)
+For these four, Claude suggested a one-line situation and, for B05-B07, ordinary figures well inside the limits
+(confirmed by Anurag) so that each result turns on one thing; the verdict was Anurag's, written before any run. Less
+independent than B01-B04 (Claude chose the situation), still scored as written.
+
+| | Situation | Anurag's expected result | Engine |
+|---|---|---|---|
+| B05 | Home loan Rs 50 lakh, resale flat, salaried doctor; notes: "Customer is a doctor. He plans to run a small clinic from one room of the flat. The end use is commercial, so it cannot be funded under the home loan scheme." | **Not Eligible**: commercial end use ("stop the file") | Live run on Anurag's machine (the model reads the notes): pending |
+| B06 | Same loan and flat, salaried; notes: "Customer will let out the flat to tenants for the first few years after buying it and live in it later." | **Eligible**: renting out after purchase is all right | Live run: pending |
+| B07 | Same loan and flat; self-employed, 1 year of ITR, the customer cannot produce the second; everything else in order | **Eligible - Deviation Approval Required**: ITR deviation | **Agrees** (4 Dec, 3f635f4): Deviation Approval Required, DB-HL-005, Regional Credit Head; FOIR 35.6%, LTV 66.7% |
+| B08 | Parent close to retirement (salary, then pension) and a self-employed son | Anurag's method: count the parent's salary until retirement and the pension after, add the son's income, check each earner individually; deviations can be considered | Not yet written: the engine uses today's salary for the whole tenure (no pension step-down) and checks DB-HL-005 for the primary applicant only - recorded as Week 9 gaps |
+
+B07 is the same situation as golden file F30 (agreed 3 Dec): it confirms the verdict but adds little new.
