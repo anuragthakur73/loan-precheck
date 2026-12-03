@@ -170,3 +170,6 @@ answered → 4; ITR never deviable → 12; no reminder to collect → 1; ITR doc
 fails dropped → 1.
 F29–F31 reviewed by Anurag on 3 Dec: all three agreed (31 of 31). Preparing the review, Claude found DB-HL-005's
 self-employed result printed as code ("vintage 5.0, itr 1"); it now reads "5 years in business and ITR for 1 year".
+**LAP follows decision 3** (Anurag, 4 Dec): DB-LAP-019 allows ITR for 1 year instead of 2 for a self-employed
+applicant who cannot produce the second year's (1A); `lap_1.0.0.json` refreshed (`--check` named the three
+differences first). 1B has no LAP checks yet (Week 9): they will start from this rule and ask the same question.

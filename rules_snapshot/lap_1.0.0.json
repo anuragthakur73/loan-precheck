@@ -562,7 +562,7 @@
    "effective_to": null,
    "section": "governance",
    "title": "Deviations",
-   "text": "The Regional Credit Head may approve these deviations, recording the reason and the mitigating strength: maturity age up to 2 years beyond DB-LAP-003; FOIR up to 5 percentage points above DB-LAP-008; credit score from 700 to 719; income up to 10% below the minimum in DB-LAP-004; loan amount up to 10% above the maximum in DB-LAP-006. No more than two deviations are allowed in one loan. No deviation is permitted on LTV (DB-LAP-007), the maximum tenure (DB-LAP-009), prohibited purposes (DB-LAP-001), excluded properties (DB-LAP-015), prepayment (DB-LAP-013), penal charges (DB-LAP-014) or the KFS (DB-LAP-018).",
+   "text": "The Regional Credit Head may approve these deviations, recording the reason and the mitigating strength: maturity age up to 2 years beyond DB-LAP-003; FOIR up to 5 percentage points above DB-LAP-008; credit score from 700 to 719; income up to 10% below the minimum in DB-LAP-004; loan amount up to 10% above the maximum in DB-LAP-006; for a self-employed applicant, income tax returns for 1 year instead of the 2 in DB-LAP-004, when the customer cannot produce the second year's return. No more than two deviations are allowed in one loan. No deviation is permitted on LTV (DB-LAP-007), the maximum tenure (DB-LAP-009), prohibited purposes (DB-LAP-001), excluded properties (DB-LAP-015), prepayment (DB-LAP-013), penal charges (DB-LAP-014) or the KFS (DB-LAP-018).",
    "params": {
     "approver": "regional_credit_head",
     "max_deviations": 2,
@@ -571,7 +571,8 @@
      "foir_pp": 5,
      "score_floor": 700,
      "income_below_min_pct": 10,
-     "amount_above_max_pct": 10
+     "amount_above_max_pct": 10,
+     "itr_years_short": 1
     },
     "prohibited_rule_ids": [
      "DB-LAP-001",
@@ -589,7 +590,7 @@
    "review": "ok",
    "synthetic": true,
    "link": "policy/demo_bank/lap_v1.yaml#DB-LAP-019",
-   "content_hash": "133c7612d8c6822a7c314d73134bbc51f7c01e646afeddade031f79d84dda406"
+   "content_hash": "ea1889cce552bb106e94e1f2b65e08263aad6cd826754db4ecba60efada7c3c5"
   },
   {
    "id": "DEMO-BANK-LAP-POLICY:DB-LAP-020@1.0.0",
