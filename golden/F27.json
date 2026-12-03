@@ -2,9 +2,9 @@
   "golden_id": "F27",
   "title": "Car: spouse co-applicant aged 61 whose income is counted; the applicant (45 + 5 = 50) is the youngest family earner",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": "Agreed 2 Dec (oldest earner, Not Eligible); expected result changed 4 Dec by the B08 decision (youngest family earner, Eligible) - re-review",
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-04",
+  "review_comment": "Agree (re-reviewed 4 Dec under the B08 age rule)",
   "file": {
     "file_id": "F27",
     "product": "vehicle_loan",

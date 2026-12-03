@@ -199,3 +199,4 @@ the pension) is not built: worked by hand, FOIR after the father retires is abou
 with "check each earner against DB-HL-005". Golden: F27 changed (Not Eligible → Eligible, re-review), F33 (brother),
 F34 (father and son, two dates). Planted faults: family ignored → 15 red; non-family not tested → 14; oldest instead
 of youngest → 16; an unstated pension given the pension limit → 1.
+F27 (re-review), F33 and F34 agreed by Anurag on 4 Dec (34 of 34); "sibling" stays as the report's word.

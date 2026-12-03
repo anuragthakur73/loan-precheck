@@ -2,9 +2,9 @@
   "golden_id": "F34",
   "title": "Home loan: father 57 (pension) with an earning son 29: 25 years runs the father to 82; v1.1 counts the son",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": "New 4 Dec (B08 decision) - review",
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-04",
+  "review_comment": "Agree",
   "file": {
     "file_id": "F34",
     "product": "home_loan",
