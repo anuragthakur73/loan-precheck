@@ -2,7 +2,7 @@
 # the applicant and the earning co-applicants who are a son, daughter, father, mother or spouse (params.age_basis
 # "youngest_family_earner", params.family_relationships), each against his or her own limit; any other earning
 # co-applicant is still tested on his or her own age. Home loan v1.1 and car v1.0; home loan v1.0 (approved) tests the
-# applicant only; LAP keeps the oldest earner until Anurag decides. Golden files F27 (changed), F33, F34; B08 is not used.
+# applicant only; LAP follows (Anurag, 4 Dec; LAP checks in Week 9); spouse = husband or wife. Golden files F27 (changed), F33, F34; B08 is not used.
 import copy, datetime, json, pathlib
 from precheck.engine import run, NE, OK
 from precheck.rules import SnapshotRules
@@ -60,6 +60,7 @@ def test_a_co_applicants_pension_not_stated_gets_the_lower_limit():
 def test_missing_age_of_a_family_earner_is_pending_not_passed():
     assert hl(f34(age=None))[1]["status"] == "pending"
 
-def test_lap_keeps_the_oldest_earner_until_decided():
+def test_lap_follows_from_its_rule():                           # Anurag, 4 Dec: LAP follows (checks: Week 9)
     lap = RULES.in_force("lap", datetime.date(2027, 1, 15))
-    assert lap.params("DB-LAP-003").get("age_basis") == "oldest_earning_co_applicant"
+    p = lap.params("DB-LAP-003")
+    assert p["age_basis"] == "youngest_family_earner" and p["family_relationships"] == ["son", "daughter", "parent", "spouse"]

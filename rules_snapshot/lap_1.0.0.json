@@ -99,7 +99,7 @@
    "effective_to": null,
    "section": "eligibility",
    "title": "Age at entry and at maturity",
-   "text": "The applicant must be at least 21 years old on the date of sanction. The loan must be fully repaid by age 65 for salaried applicants without pension and by age 70 for self-employed applicants and pension-earning applicants, counting the age of the oldest earning co-applicant whose income is used. Pension-earning has the same meaning as in the home loan policy: an applicant who receives a pension or annuity, a defined-benefit pension scheme member, or any NPS subscriber.",
+   "text": "The applicant must be at least 21 years old on the date of sanction. The loan must be fully repaid by age 65 for salaried applicants without pension and by age 70 for self-employed applicants and pension-earning applicants. When the applicant's son, daughter, father, mother or spouse is a co-applicant whose income is used, the age at maturity is that of the youngest of them and the applicant; any other co-applicant whose income is used must also repay within his or her own limit. Pension-earning has the same meaning as in the home loan policy: an applicant who receives a pension or annuity, a defined-benefit pension scheme member, or any NPS subscriber.",
    "params": {
     "min_entry_age": 21,
     "max_age_at_maturity": {
@@ -107,7 +107,13 @@
      "salaried_pension": 70,
      "self_employed": 70
     },
-    "age_basis": "oldest_earning_co_applicant"
+    "age_basis": "youngest_family_earner",
+    "family_relationships": [
+     "son",
+     "daughter",
+     "parent",
+     "spouse"
+    ]
    },
    "bank_discretion": true,
    "vs_rbi": "not_applicable",
@@ -115,7 +121,7 @@
    "review": "ok",
    "synthetic": true,
    "link": "policy/demo_bank/lap_v1.yaml#DB-LAP-003",
-   "content_hash": "34e7891a7c3ef027952f9ad1ac5e919be1071f913f15dd23ac57a714114115a5"
+   "content_hash": "95bc035adf885e6d79f0f0c097e5ead6fad2cc5e7e2281222cfbc8944dddb8af"
   },
   {
    "id": "DEMO-BANK-LAP-POLICY:DB-LAP-004@1.0.0",

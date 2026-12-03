@@ -190,8 +190,8 @@ the applicant, 88 at maturity, against 70; the deviation allows 72). Anurag expe
 applicant and the earning co-applicants who are a son, daughter, father, mother or spouse, against that person's own
 limit**; same for car loans (replacing the 2 Dec "oldest earning co-applicant"). 1A: DB-HL-004 v1.1 and DB-VL-003
 v1.0 get `age_basis: youngest_family_earner` and `family_relationships: [son, daughter, parent, spouse]` (the schema
-has `parent` for father or mother and `spouse` for wife or husband); home loan v1.0 (approved) unchanged; LAP keeps the
-oldest earner until Anurag decides. Claude's defaults, open to overturn: **any other earning co-applicant** (brother,
+has `parent` for father or mother and `spouse` for wife or husband - both count, Anurag 4 Dec); home loan v1.0
+(approved) unchanged; **LAP follows** (Anurag, 4 Dec: DB-LAP-003, same params; 1B's LAP checks come in Week 9). Claude's defaults, open to overturn: **any other earning co-applicant** (brother,
 grandchild, other) is still tested on his or her own age, for home loans too (before, home loans tested the applicant
 only); a co-applicant whose pension is not stated gets the lower salaried limit (65), never the pension limit. B08 now:
 Eligible (the son, 61 at maturity, against 70 self-employed). Anurag's income method (salary until retirement, then
