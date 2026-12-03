@@ -1,35 +1,71 @@
-# Banker file B\_\_ (copy once per file: B01, B02, B03)
+# Banker file B__ (copy once per file)
 
 Write from your own experience. Use invented people and figures, not a real customer.
 Fill in part 2 before you run anything or look at the engine or the golden files.
+Delete the section of the product you are not using.
 
-## 1\. The file (as the officer would submit it)
+## 1. The file (as the officer would submit it)
 
-* Product: home loan / car loan
-* Check date (as on): 15 Dec 2026 (policy v1.0) or 15 Jan 2027 (policy v1.1)
-* Loan: amount Rs 5000000 · tenure 300 months · rate 8.5% · purpose purchase of resale flat
-* Applicant(s), one line each:
-role primary applicant · salaried  · individual  · age \_32\_\_ · gets a pension? \_\_\_no ·
-take-home pay Rs \_\_\_110000 a month · experience \_\_6\_ years · months with current employer (or years in business) \_2\_\_ ·
-credit score \_766\_\_  · existing EMIs Rs \_19500\_\_ · credit card outstanding Rs \_6500\_\_
-* Home loan property: type \_\_flat\_\_\_\_ · cost Rs \_7500000\_\_ · stamp duty and registration Rs \_400000\_\_ · valuer's value Rs 7700000\_\_\_ (or "no report yet") ·
-building age \_7\_\_ years · residual life \_63\_\_ years · legal report yes · approved plan and OC yes ·
-under construction yes · colony authorised or regularised yes 
-* Car: new  · on-road price Rs 920000\_\_\_ · TCS in the invoice Rs \_9000\_\_ · car age \_\_0\_ years · maintenance package Rs \_\_50000\_
-* Documents on file (list them; leave out the ones the file is missing) kyc, salary slip itr bank statement 
-* Officer's notes (optional, a few sentences as an officer would write them)
+* Product (one only): home loan / car loan
+* Check date (as on): 15 Dec 2026 (home loan policy v1.0) or 15 Jan 2027 (home loan policy v1.1; car loan policy v1.0)
+* Loan: amount Rs ______ · tenure ___ months · rate ___% · purpose ______
 
-## 2\. Your expected result (before any run)
+### Applicants (one block each; add a co-applicant block if there is one)
 
-* Status: Eligible  – Deviation Approval Not Required  Query – car quotation
-* What is missing :application form , car quotation
-* Rules that fail or need a deviation, and why, in your words:rules all apply and the applicant is eligible
-* Approver (if a deviation):NA
-* What you would tell the officer to change:NA
+* Role: primary / co-applicant (relationship ______; co-owner of the property? ___; income counted? ___)
+* Salaried / self-employed · individual · age ___ · gets a pension? ___
+* Salaried: take-home pay Rs ______ a month · total experience ___ years · months with current employer ___
+* Self-employed: annual income in latest ITR Rs ______ · years in business ___ · years of ITR on file ___
+  (if only 1 year: can the customer produce the second year's ITR? yes / no / not asked)
+* Credit score ___ (or "new to credit" / "not pulled yet") · existing EMIs Rs ______ a month · card outstanding Rs ______
 
-## 3\. Why this file (one line)
+### Home loan property (delete for a car loan)
 
-What it tests: for example, a document a branch usually forgets, or notes that should stop the file.
+Type ______ · cost Rs ______ · stamp duty and registration Rs ______ · valuer's value Rs ______ (or "no report yet") ·
+building age ___ years · residual life ___ years · legal report yes/no · approved plan and OC yes/no ·
+under construction yes/no (if yes: stage ______, builder's demand letter yes/no) ·
+colony authorised or regularised yes/no/not confirmed
 
-There should be filled up application and a valid quotation branch submits with incomplete application and not verified quotation
+### Car (delete for a home loan)
+
+Ex-showroom Rs ______ · registration Rs ______ · road tax Rs ______ · first-year insurance Rs ______ ·
+accessories Rs ______ · extended warranty Rs ______ · maintenance package Rs ______ · TCS Rs ______ · fuel ______
+
+### Documents: mark each yes (on file) or no (missing)
+
+|Document|On file?|
+|-|-|
+|Application form with photograph||
+|KYC||
+|Bank statements, 6 months||
+|Statements of existing loans||
+|Salaried: salary slips 3 months||
+|Salaried: Form 16 or ITR 2 years||
+|Self-employed: ITR 2 years||
+|Self-employed: CA-certified financials 2 years||
+|Self-employed: business proof||
+|Pension proof (only if the applicant gets or will get a pension)||
+|Home loan: title chain||
+|Home loan: sale agreement||
+|Home loan: sanctioned plan||
+|Home loan: encumbrance certificate||
+|Home loan: OC||
+|Home loan: payment receipts||
+|Car: dealer quotation / proforma invoice||
+|Car: income proof||
+
+### Officer's notes (optional: a few sentences, as an officer would write them)
+
+Write facts only. Do not write the verdict here (such as "cannot be funded"): that goes in part 2.
+
+## 2. Your expected result (before any run)
+
+* Status: Eligible / Eligible – Deviation Approval Required / Query – Pending Documents / Not Eligible
+* Missing items (if any):
+* Rules that fail or need a deviation, and why, in your words:
+* What the notes change, in your words:
+* Approver (if a deviation):
+* What you would tell the officer to do next:
+
+## 3. What this file tests (one line)
 
