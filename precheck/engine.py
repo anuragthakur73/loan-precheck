@@ -78,13 +78,25 @@ def _nmi(a):
 def _earners(f):
     return [a for a in f.applicants if a.role == "primary" or a.income_counted]
 
-def _age_tested(f, p) -> tuple[list, object | None]:
+def _meets_min_income(x, p_income) -> bool | None:
+    """Own income against the minimum for that person's type in the product's income rule. None: not known yet."""
+    nmi = _nmi(x)
+    if x.type is None or nmi is None:
+        return None
+    s = p_income["salaried" if x.type == "salaried" else "self_employed"]
+    if "min_net_monthly_income" in s:
+        return nmi >= s["min_net_monthly_income"]
+    return nmi * 12 >= s["min_annual_income" if "min_annual_income" in s else "min_net_annual_income"] - 1e-6
+
+def _age_tested(f, p, p_income=None) -> tuple[list, object | None]:
     """Whose age at maturity is tested (params.age_basis), and the person whose age is used instead of the applicant's.
     - none (home loan v1.0): the applicant.
     - "oldest_earning_co_applicant" (car, Week 8 S5): the oldest earner whose income is used.
     - "youngest_family_earner" (Anurag, 4 Dec 2026, banker file B08): the youngest of the applicant and the earning
       co-applicants who are a listed relative (params.family_relationships: son, daughter, father or mother, spouse) -
       a son can carry a loan past his father's limit; every OTHER earning co-applicant is still tested on his own age.
+      With params.age_basis_min_income_rule (Anurag, 4 Dec), a relative's age is used only when his OWN income meets
+      that rule's minimum; one below it neither helps nor hurts, and an income not yet known is pending, never a pass.
     Each tested person is held to the limit for his own type."""
     a, basis = f.primary(), p.get("age_basis")
     co = [x for x in f.applicants if x.role != "primary" and x.income_counted]
@@ -93,6 +105,11 @@ def _age_tested(f, p) -> tuple[list, object | None]:
         group = [a] + [x for x in co if x.relationship in fam]
         if any(x.age is None for x in group):
             return group + [x for x in co if x.relationship not in fam], None
+        if p_income is not None:
+            younger = [x for x in group[1:] if x.age < a.age]
+            if any(_meets_min_income(x, p_income) is None for x in younger):
+                return group + [x for x in co if x.relationship not in fam], None
+            group = [a] + [x for x in younger if _meets_min_income(x, p_income)]
         b = min(group, key=lambda x: (x.age, x.role != "primary"))      # youngest; the applicant on a tie
         return [b] + [x for x in co if x.relationship not in fam], b
     if basis == "oldest_earning_co_applicant":
@@ -177,11 +194,11 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
 
     p = P("DB-HL-004")                                       # maturity age (entry age checked too)
     m = p["max_age_at_maturity"]
-    tested, b = _age_tested(f, p)
+    tested, b = _age_tested(f, p, P(p["age_basis_min_income_rule"]) if p.get("age_basis_min_income_rule") else None)
     def hl_limit(x):                                         # a co-applicant's pension not stated: the lower limit
         return (m["salaried_pension"] if x.pension_earning else m["salaried_non_pension"]) if x.type == "salaried" \
             else m["self_employed"]
-    if a.age is None or years is None or any(x.age is None or x.type is None for x in tested) or any(
+    if a.age is None or years is None or b is None or any(x.age is None or x.type is None for x in tested) or any(
             x.role == "primary" and x.type == "salaried" and x.pension_earning is None
             and x.age + years > m["salaried_non_pension"] for x in tested):
         out["DB-HL-004"] = Check("DB-HL-004", "pending")
@@ -363,10 +380,10 @@ def car_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
     p = P("DB-VL-003")
     # Week 8 S5: whose age counts comes from params.age_basis (see _age_tested; 4 Dec, B08: youngest earning family
     # member), each person held to the maturity limit for his own type; the entry age is the applicant's.
-    tested, b = _age_tested(f, p)
+    tested, b = _age_tested(f, p, P(p["age_basis_min_income_rule"]) if p.get("age_basis_min_income_rule") else None)
     def vl_limit(x):
         return p["max_age_at_maturity"]["salaried" if x.type == "salaried" else "self_employed"]
-    if a.age is None or any(x.age is None or x.type is None for x in tested) or L.tenure_months is None:
+    if a.age is None or b is None or any(x.age is None or x.type is None for x in tested) or L.tenure_months is None:
         out["DB-VL-003"] = Check("DB-VL-003", "pending")
     else:
         yrs = L.tenure_months / 12

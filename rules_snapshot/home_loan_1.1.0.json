@@ -111,7 +111,7 @@
    "effective_to": null,
    "section": "eligibility",
    "title": "Age at entry and at maturity",
-   "text": "The applicant must be at least 21 years old on the date of sanction. The loan must be fully repaid by age 65 for salaried applicants without pension and by age 70 for self-employed applicants and pension-earning applicants. Co-applicants must be at least 18 years old. A pension-earning applicant is one who already receives a pension or annuity, or who will receive a monthly pension from the employer's scheme after retirement: a defined-benefit pension (government, public sector undertaking or bank), or the National Pension System (NPS), for any NPS subscriber, government or private sector. Proof: pension payment order, or an employer certificate naming the pension scheme, with the PRAN statement for NPS. When the applicant's son, daughter, father, mother or spouse is a co-applicant whose income is counted, the age at maturity is that of the youngest of them and the applicant, against that person's own limit; any other co-applicant whose income is counted must also repay within his or her own limit.",
+   "text": "The applicant must be at least 21 years old on the date of sanction. The loan must be fully repaid by age 65 for salaried applicants without pension and by age 70 for self-employed applicants and pension-earning applicants. Co-applicants must be at least 18 years old. A pension-earning applicant is one who already receives a pension or annuity, or who will receive a monthly pension from the employer's scheme after retirement: a defined-benefit pension (government, public sector undertaking or bank), or the National Pension System (NPS), for any NPS subscriber, government or private sector. Proof: pension payment order, or an employer certificate naming the pension scheme, with the PRAN statement for NPS. When the applicant's son, daughter, father, mother or spouse is a co-applicant whose income is counted, the age at maturity is that of the youngest of them and the applicant, against that person's own limit. A relative's age is used only when his or her own income meets the minimum in DB-HL-005. Any other co-applicant whose income is counted must also repay within his or her own limit.",
    "params": {
     "min_entry_age": 21,
     "max_age_at_maturity": {
@@ -126,6 +126,7 @@
     ],
     "min_co_applicant_age": 18,
     "age_basis": "youngest_family_earner",
+    "age_basis_min_income_rule": "DB-HL-005",
     "family_relationships": [
      "son",
      "daughter",
@@ -139,7 +140,7 @@
    "review": "ok",
    "synthetic": true,
    "link": "policy/demo_bank/home_loan_v1_1.yaml#DB-HL-004",
-   "content_hash": "9d1cc1f27b609fd04204d0fedfd32624aa2430020d02f89ea6ee8bf22ac7542c"
+   "content_hash": "7a043ffbeac81b3abe9cdfd304b90ce2d65c01e3a2425b67de9f75c346de22bc"
   },
   {
    "id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-005@1.1.0",

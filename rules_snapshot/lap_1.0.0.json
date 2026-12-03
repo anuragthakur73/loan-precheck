@@ -99,7 +99,7 @@
    "effective_to": null,
    "section": "eligibility",
    "title": "Age at entry and at maturity",
-   "text": "The applicant must be at least 21 years old on the date of sanction. The loan must be fully repaid by age 65 for salaried applicants without pension and by age 70 for self-employed applicants and pension-earning applicants. When the applicant's son, daughter, father, mother or spouse is a co-applicant whose income is used, the age at maturity is that of the youngest of them and the applicant; any other co-applicant whose income is used must also repay within his or her own limit. Pension-earning has the same meaning as in the home loan policy: an applicant who receives a pension or annuity, a defined-benefit pension scheme member, or any NPS subscriber.",
+   "text": "The applicant must be at least 21 years old on the date of sanction. The loan must be fully repaid by age 65 for salaried applicants without pension and by age 70 for self-employed applicants and pension-earning applicants. When the applicant's son, daughter, father, mother or spouse is a co-applicant whose income is used, the age at maturity is that of the youngest of them and the applicant. A relative's age is used only when his or her own income meets the minimum in DB-LAP-004. Any other co-applicant whose income is used must also repay within his or her own limit. Pension-earning has the same meaning as in the home loan policy: an applicant who receives a pension or annuity, a defined-benefit pension scheme member, or any NPS subscriber.",
    "params": {
     "min_entry_age": 21,
     "max_age_at_maturity": {
@@ -108,6 +108,7 @@
      "self_employed": 70
     },
     "age_basis": "youngest_family_earner",
+    "age_basis_min_income_rule": "DB-LAP-004",
     "family_relationships": [
      "son",
      "daughter",
@@ -121,7 +122,7 @@
    "review": "ok",
    "synthetic": true,
    "link": "policy/demo_bank/lap_v1.yaml#DB-LAP-003",
-   "content_hash": "95bc035adf885e6d79f0f0c097e5ead6fad2cc5e7e2281222cfbc8944dddb8af"
+   "content_hash": "bade6ab781f3427d774100a6788107e2651c276e1a8a8e4c07be35d6fb32833c"
   },
   {
    "id": "DEMO-BANK-LAP-POLICY:DB-LAP-004@1.0.0",
