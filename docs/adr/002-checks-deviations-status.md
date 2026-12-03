@@ -128,7 +128,7 @@ Two changes followed:
    FOIR 61.7%, age 66: three deviations, none of them tenure) keeps "at most two" covered. The deviation-count fix
    only ever trimmed a tenure deviation, so no file gets one now. **LAP follows the same decision** (Anurag, 2 Dec):
    DB-LAP-019 loses `tenure_years`, DB-LAP-009 joins its no-deviation list; `lap_1.0.0.json` refreshed (1B has no LAP
-   checks yet - Week 9). F12 needs re-review; F28 needs review.
+   checks yet - Week 9). F12 re-reviewed and F28 reviewed on 3 Dec: both agreed (28 of 28).
 2. **The colony is a required fact** (`property.colony_authorised`: authorised, or regularised with charges paid).
    Missing → listed as pending (rule DB-HL-002) and **asked by the workflow**, like the credit score; "no" → DB-HL-002
    fails **by code** with no model call (F18 now); "yes" → the check goes on (sanctioned plan, then the notes). Every
@@ -138,3 +138,11 @@ the report now asks the rule in force whether the check is deviable; F28 (only t
 said "No change to the loan figures makes this file eligible" — that sentence now needs a judgement failure.
 Evidence: 426 tests; eval 31 runs: 0 missed, 0 wrongly passed, 359/359, 31/31; planted faults (officer's "no"
 ignored / missing colony passes / colony not asked / "beyond the deviation" wording / F28 claim) → 4 / 1 / 2 / 3 / 1 red.
+
+## 3 Dec 2026: F12 and F28 agreed; the report should suggest options (Week 9)
+Anurag agreed F12 and F28 and asked that the report **suggest options such as a change in tenure or closing an
+existing EMI**. Today the fix step tries one change per failing rule (DB-HL-012 → 30 years; LTV → a smaller loan), so a
+file that fails only on the number of deviations (F28) gets "no re-checked change to suggest", although a 19-year
+tenure (age 65 at maturity, FOIR 62.6%) leaves two deviations. Planned for Week 9: generate options on the loan
+figures and the existing obligations, re-check each one through the same engine, and show only those that improve the
+status; the report never chooses for the customer.

@@ -2,9 +2,9 @@
   "golden_id": "F28",
   "title": "Three deviations (score 690, FOIR 61.7%, age 66 at maturity); at most two allowed",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": "New 2 Dec: keeps 'at most two deviations' covered now that F12 has two - review",
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-03",
+  "review_comment": "Agree. The report should suggest options such as a shorter tenure or closing an existing EMI (19 years would leave two deviations) - Week 9",
   "file": {
     "file_id": "F28",
     "product": "home_loan",

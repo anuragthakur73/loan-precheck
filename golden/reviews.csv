@@ -10,7 +10,7 @@ F07,Credit score not on the file,Anurag,2026-12-02,Agree
 F08,Car: loan 95.8% of on-road price (cap 90%),Anurag,2026-12-02,Agree
 F09,"Car: age 58 plus 7 years = 65, exactly the limit",Anurag,2026-12-02,Agree
 F11,"Tenure 31 years: not deviable under v1.0, nor under v1.1 (Anurag, 2 Dec 2026: tenure is not deviable)",Anurag,2026-12-02,Agree Not Eligible on 15.1.2027: tenure is not deviable (Anurag says per RBI). Policy v1.1 changed accordingly on 2 Dec (DB-HL-030: no tenure deviation); expected result now Not Eligible on both dates.
-F12,"Tenure 31 years (not deviable) plus two deviations (score 690, FOIR 57.1%)",,,"Agreed 2 Dec under the old policy; expected result changed the same day by the tenure decision (tenure now a fail, 2 deviations) - re-review"
+F12,"Tenure 31 years (not deviable) plus two deviations (score 690, FOIR 57.1%)",Anurag,2026-12-03,"Agree (re-reviewed under the no-tenure-deviation policy)"
 F13,"Self-employed, ITR for 2 years (passes DB-HL-005); valuation report missing",Anurag,2026-12-02,Agree
 F14,"Car: dealer invoice with TCS Rs 12,000 counted in the price used for 90%",Anurag,2026-12-02,Agree
 F15,"Car: 96 months requested (maximum 84, not deviable)",Anurag,2026-12-02,Agree
@@ -26,4 +26,4 @@ F24,Car: loan 12% above 48 x income (deviation allows 10%); FOIR 87.9% fails fir
 F25,"Car: accessories, extended warranty, maintenance package and TCS on the invoice; loan exactly 90% of the on-road price without them",Anurag,2026-12-02,Agree
 F26,Car: electric car over 84 months (the maximum for every fuel type),Anurag,2026-12-02,Agree
 F27,"Car: spouse co-applicant aged 61 whose income is counted: 61 + 5 years = 66, over 65 (applicant alone: 50)",Anurag,2026-12-02,"Agree. DB-VL-003: the oldest earning co-applicant's age, with that person's own limit (65 salaried / 70 self-employed)."
-F28,"Three deviations (score 690, FOIR 61.7%, age 66 at maturity); at most two allowed",,,New 2 Dec: keeps 'at most two deviations' covered now that F12 has two - review
+F28,"Three deviations (score 690, FOIR 61.7%, age 66 at maturity); at most two allowed",Anurag,2026-12-03,"Agree. The report should suggest options such as a shorter tenure or closing an existing EMI (19 years would leave two deviations) - Week 9"

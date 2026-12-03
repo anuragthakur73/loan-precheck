@@ -93,8 +93,8 @@ years leaves 2 deviations → Eligible – Deviation Approval Required.
 | Status accuracy | 31/31 | – |
 | Results citing rule version | 359/359 | 100% |
 
-**Golden files reviewed by a banker: 26 of 28** (Anurag, 2 Dec 2026; F12's expected result changed after his review
-and F28 is new — both await review). The expected results were written by Claude from the policy text; the review
+**Golden files reviewed by a banker: 28 of 28** (Anurag, 2-3 Dec 2026; F12 re-reviewed after the tenure decision, F28
+reviewed 3 Dec). The expected results were written by Claude from the policy text; the review
 changed the policy once (no tenure deviation in home-loan v1.1) and added one required fact (the officer confirms the
 colony). The set still has only 4 pending items to miss. The judgement answers used offline were recorded live (1 Dec
 2026); across three live runs the eval scored checks 281/283 and status 22/23, never wrongly passing a file. The banker

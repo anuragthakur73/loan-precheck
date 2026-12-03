@@ -2,9 +2,9 @@
   "golden_id": "F12",
   "title": "Tenure 31 years (not deviable) plus two deviations (score 690, FOIR 57.1%)",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": "Agreed 2 Dec under the old policy; expected result changed the same day by the tenure decision (tenure now a fail, 2 deviations) - re-review",
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-03",
+  "review_comment": "Agree (re-reviewed under the no-tenure-deviation policy)",
   "file": {
     "file_id": "F12",
     "product": "home_loan",
