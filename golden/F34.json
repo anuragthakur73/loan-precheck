@@ -1,0 +1,150 @@
+{
+  "golden_id": "F34",
+  "title": "Home loan: father 57 (pension) with an earning son 29: 25 years runs the father to 82; v1.1 counts the son",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": "New 4 Dec (B08 decision) - review",
+  "file": {
+    "file_id": "F34",
+    "product": "home_loan",
+    "as_on": "2026-12-15",
+    "loan": {
+      "amount": 4000000,
+      "tenure_months": 300,
+      "rate_pa": 8.5,
+      "purpose": "purchase_resale"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 57,
+        "pension_earning": true,
+        "net_monthly_income": 90000,
+        "total_experience_years": 33,
+        "current_employer_months": 300,
+        "credit_score": 760,
+        "existing_emis": 0,
+        "card_outstanding": 0
+      },
+      {
+        "role": "co_applicant",
+        "relationship": "son",
+        "co_owner": false,
+        "income_counted": true,
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 29,
+        "pension_earning": false,
+        "net_monthly_income": 60000,
+        "total_experience_years": 6,
+        "current_employer_months": 30,
+        "credit_score": 750,
+        "existing_emis": 0,
+        "card_outstanding": 0
+      }
+    ],
+    "property": {
+      "type": "residential_flat",
+      "cost": 6000000,
+      "stamp_duty_registration": 420000,
+      "building_age_years": 8,
+      "residual_life_years": 50,
+      "market_value": 6100000,
+      "valuation_report": true,
+      "legal_report": true,
+      "approved_plan_oc": true,
+      "under_construction": false,
+      "colony_authorised": true
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "bank_statement_6m",
+      "existing_loan_statements",
+      "salary_slips_3m",
+      "form16_or_itr_2y",
+      "title_chain",
+      "sanctioned_plan",
+      "encumbrance_certificate",
+      "sale_agreement",
+      "payment_receipts",
+      "occupancy_certificate",
+      "pension_proof"
+    ]
+  },
+  "numbers": {
+    "emi": 32209,
+    "nmi": 150000,
+    "foir_pct": 21.5,
+    "tenure_years": 25.0,
+    "age_at_maturity": 82.0,
+    "oldest_earner_age_at_maturity": 82.0,
+    "oldest_earner_type": "salaried",
+    "family_basis": {
+      "age_at_maturity": 54.0,
+      "limit": 65
+    },
+    "ltv_pct": 66.67,
+    "ltv_pct_lower_value": 66.67
+  },
+  "expected": [
+    {
+      "as_on": "2026-12-15",
+      "policy_version": "1.0.0",
+      "status": "Not Eligible",
+      "pending": [],
+      "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
+        "DB-HL-003": "pass",
+        "DB-HL-004": "fail",
+        "DB-HL-005": "pass",
+        "DB-HL-007": "pass",
+        "DB-HL-008": "pass",
+        "DB-HL-009": "pass",
+        "DB-HL-010": "pass",
+        "DB-HL-011": "pass",
+        "DB-HL-012": "pass",
+        "DB-HL-021": "pass",
+        "DB-HL-030": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": [
+        {
+          "rule_id": "DB-HL-004",
+          "text": "Tenure of 156 months or less: repaid by age 70"
+        }
+      ],
+      "confirm": []
+    },
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.1.0",
+      "status": "Eligible",
+      "pending": [],
+      "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
+        "DB-HL-003": "pass",
+        "DB-HL-004": "pass",
+        "DB-HL-005": "pass",
+        "DB-HL-007": "pass",
+        "DB-HL-008": "pass",
+        "DB-HL-009": "pass",
+        "DB-HL-010": "pass",
+        "DB-HL-011": "pass",
+        "DB-HL-012": "pass",
+        "DB-HL-021": "pass",
+        "DB-HL-030": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": [],
+      "confirm": []
+    }
+  ]
+}

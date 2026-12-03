@@ -55,6 +55,10 @@
     "age_at_maturity": 42.0,
     "oldest_earner_age_at_maturity": 42.0,
     "oldest_earner_type": "self_employed_professional",
+    "family_basis": {
+      "age_at_maturity": 42.0,
+      "limit": 70
+    },
     "on_road": 1200000,
     "ltv_pct": 83.33,
     "income_multiple": 13.3

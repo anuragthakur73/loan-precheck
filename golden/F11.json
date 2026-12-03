@@ -66,6 +66,10 @@
     "age_at_maturity": 61.0,
     "oldest_earner_age_at_maturity": 61.0,
     "oldest_earner_type": "salaried",
+    "family_basis": {
+      "age_at_maturity": 61.0,
+      "limit": 65
+    },
     "ltv_pct": 66.67,
     "ltv_pct_lower_value": 66.67
   },

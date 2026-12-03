@@ -1,10 +1,10 @@
 {
   "golden_id": "F27",
-  "title": "Car: spouse co-applicant aged 61 whose income is counted: 61 + 5 years = 66, over 65 (applicant alone: 50)",
+  "title": "Car: spouse co-applicant aged 61 whose income is counted; the applicant (45 + 5 = 50) is the youngest family earner",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": "Anurag",
-  "reviewed_on": "2026-12-02",
-  "review_comment": "Agree. DB-VL-003: the oldest earning co-applicant's age, with that person's own limit (65 salaried / 70 self-employed).",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": "Agreed 2 Dec (oldest earner, Not Eligible); expected result changed 4 Dec by the B08 decision (youngest family earner, Eligible) - re-review",
   "file": {
     "file_id": "F27",
     "product": "vehicle_loan",
@@ -69,6 +69,10 @@
     "age_at_maturity": 50.0,
     "oldest_earner_age_at_maturity": 66.0,
     "oldest_earner_type": "salaried",
+    "family_basis": {
+      "age_at_maturity": 50.0,
+      "limit": 65
+    },
     "on_road": 1200000,
     "ltv_pct": 50.0,
     "income_multiple": 8.6
@@ -77,11 +81,11 @@
     {
       "as_on": "2027-01-15",
       "policy_version": "1.0.0",
-      "status": "Not Eligible",
+      "status": "Eligible",
       "pending": [],
       "checks": {
         "DB-VL-002": "pass",
-        "DB-VL-003": "fail",
+        "DB-VL-003": "pass",
         "DB-VL-004": "pass",
         "DB-VL-005": "pass",
         "DB-VL-006": "pass",
@@ -92,12 +96,7 @@
       },
       "deviations": [],
       "approver": null,
-      "fix": [
-        {
-          "rule_id": "DB-VL-003",
-          "text": "Tenure of 48 months or less: the spouse (61) repays by 65"
-        }
-      ],
+      "fix": [],
       "confirm": []
     }
   ]

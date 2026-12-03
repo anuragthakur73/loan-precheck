@@ -215,7 +215,9 @@ G = [
       "vehicle": {"ex_showroom": 1500000, "registration": 0, "road_tax": 0, "insurance_first_year": 40000,
                   "fuel_type": "electric"}},
      [run("2027-01-15", "1.0.0", OK, product="vehicle_loan")]),
-    ("F27", "Car: spouse co-applicant aged 61 whose income is counted: 61 + 5 years = 66, over 65 (applicant alone: 50)",
+    # 4 Dec 2026 (Anurag, banker file B08): the youngest earning FAMILY member counts, so F27 now passes; F33 keeps the
+    # old case with a co-applicant who is not a listed relative.
+    ("F27", "Car: spouse co-applicant aged 61 whose income is counted; the applicant (45 + 5 = 50) is the youngest family earner",
      CAR_BASE,
      {"loan": {"amount": 600000, "tenure_months": 60},
       "applicants": [merge(CAR_BASE["applicants"][0], {"age": 45, "net_monthly_income": 40000}),
@@ -223,8 +225,7 @@ G = [
                       "constitution": "individual", "age": 61, "net_monthly_income": 30000,
                       "total_experience_years": 35, "current_employer_months": 200, "credit_score": 770,
                       "existing_emis": 0, "card_outstanding": 0}]},
-     [run("2027-01-15", "1.0.0", NE, {"DB-VL-003": "fail"}, product="vehicle_loan",
-          fix=[("DB-VL-003", "Tenure of 48 months or less: the spouse (61) repays by 65")])]),
+     [run("2027-01-15", "1.0.0", OK, product="vehicle_loan")]),
     # ---- 2 Dec 2026: F12 no longer has three deviations (tenure is a fail now), so F28 keeps "at most two" covered.
     ("F28", "Three deviations (score 690, FOIR 61.7%, age 66 at maturity); at most two allowed", HL_BASE,
      {"applicants": [merge(HL_BASE["applicants"][0], {"age": 46, "existing_emis": 22000, "credit_score": 690})]},
@@ -267,6 +268,34 @@ G = [
       "documents": [d for d in CAR_DOCS if d != "bank_statement_6m"]},
      [run("2027-01-15", "1.0.0", Q, {"DB-VL-005": "deviation"}, pending=["doc:bank_statement_6m"],
           deviations=["DB-VL-005"], product="vehicle_loan")]),
+    # ---- 4 Dec 2026, Anurag's decision on banker file B08: maturity age on the youngest of the applicant and earning
+    # co-applicants who are a son, daughter, father, mother or spouse (home loan v1.1, car v1.0); any other earning
+    # co-applicant is tested on his or her own age.
+    ("F33", "Car: brother co-applicant aged 61 whose income is counted: not a listed relative, 61 + 5 = 66, over 65",
+     CAR_BASE,
+     {"loan": {"amount": 600000, "tenure_months": 60},
+      "applicants": [merge(CAR_BASE["applicants"][0], {"age": 45, "net_monthly_income": 40000}),
+                     {"role": "co_applicant", "relationship": "sibling", "income_counted": True, "type": "salaried",
+                      "constitution": "individual", "age": 61, "net_monthly_income": 30000,
+                      "total_experience_years": 35, "current_employer_months": 200, "credit_score": 770,
+                      "existing_emis": 0, "card_outstanding": 0}]},
+     [run("2027-01-15", "1.0.0", NE, {"DB-VL-003": "fail"}, product="vehicle_loan",
+          fix=[("DB-VL-003", "Tenure of 48 months or less")])]),
+    ("F34", "Home loan: father 57 (pension) with an earning son 29: 25 years runs the father to 82; v1.1 counts the son",
+     HL_BASE,
+     {"loan": {"amount": 4000000, "tenure_months": 300},
+      "property": {"cost": 6000000, "stamp_duty_registration": 420000, "market_value": 6100000},
+      "applicants": [merge(HL_BASE["applicants"][0], {"age": 57, "pension_earning": True, "net_monthly_income": 90000,
+                                                      "total_experience_years": 33, "current_employer_months": 300,
+                                                      "existing_emis": 0}),
+                     {"role": "co_applicant", "relationship": "son", "co_owner": False, "income_counted": True,
+                      "type": "salaried", "constitution": "individual", "age": 29, "pension_earning": False,
+                      "net_monthly_income": 60000, "total_experience_years": 6, "current_employer_months": 30,
+                      "credit_score": 750, "existing_emis": 0, "card_outstanding": 0}],
+      "documents": HL_DOCS + ["pension_proof"], "as_on": "2026-12-15"},
+     [run("2026-12-15", "1.0.0", NE, {"DB-HL-004": "fail"},
+          fix=[("DB-HL-004", "Tenure of 156 months or less: repaid by age 70")]),
+      run("2027-01-15", "1.1.0", OK)]),
 ]
 
 def numbers(f: dict) -> dict:
@@ -285,6 +314,20 @@ def numbers(f: dict) -> dict:
            "age_at_maturity": round(a["age"] + loan["tenure_months"] / 12, 2) if a.get("age") is not None else None,
            "oldest_earner_age_at_maturity": round(oldest["age"] + loan["tenure_months"] / 12, 2)
            if oldest.get("age") is not None else None, "oldest_earner_type": oldest.get("type")}
+    # 4 Dec 2026 (B08; DB-HL-004 v1.1, DB-VL-003): the youngest of the applicant and the earning co-applicants who are a
+    # son, daughter, father, mother or spouse, plus every other earning co-applicant; the one furthest over his limit
+    yrs = loan["tenure_months"] / 12
+    def lim(x):
+        if f["product"] == "home_loan":
+            return 65 if x.get("type") == "salaried" and not x.get("pension_earning") else 70
+        return 65 if x.get("type") == "salaried" else 70
+    cos = [x for x in f["applicants"] if x["role"] != "primary" and x.get("income_counted", True)]
+    fam = [a] + [x for x in cos if x.get("relationship") in ("son", "daughter", "parent", "spouse")]
+    if all(x.get("age") is not None for x in fam + cos):
+        b = min(fam, key=lambda x: (x["age"], x["role"] != "primary"))
+        tested = [b] + [x for x in cos if x.get("relationship") not in ("son", "daughter", "parent", "spouse")]
+        w = max(tested, key=lambda x: x["age"] + yrs - lim(x))
+        out["family_basis"] = {"age_at_maturity": round(w["age"] + yrs, 2), "limit": lim(w)}
     if f["product"] == "home_loan":
         out["ltv_pct"] = round(100 * loan["amount"] / f["property"]["cost"], 2)              # on cost (v1.0)
         mv = f["property"].get("market_value")

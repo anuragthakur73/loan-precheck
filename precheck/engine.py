@@ -78,6 +78,31 @@ def _nmi(a):
 def _earners(f):
     return [a for a in f.applicants if a.role == "primary" or a.income_counted]
 
+def _age_tested(f, p) -> tuple[list, object | None]:
+    """Whose age at maturity is tested (params.age_basis), and the person whose age is used instead of the applicant's.
+    - none (home loan v1.0): the applicant.
+    - "oldest_earning_co_applicant" (car, Week 8 S5): the oldest earner whose income is used.
+    - "youngest_family_earner" (Anurag, 4 Dec 2026, banker file B08): the youngest of the applicant and the earning
+      co-applicants who are a listed relative (params.family_relationships: son, daughter, father or mother, spouse) -
+      a son can carry a loan past his father's limit; every OTHER earning co-applicant is still tested on his own age.
+    Each tested person is held to the limit for his own type."""
+    a, basis = f.primary(), p.get("age_basis")
+    co = [x for x in f.applicants if x.role != "primary" and x.income_counted]
+    if basis == "youngest_family_earner":
+        fam = set(p.get("family_relationships") or [])
+        group = [a] + [x for x in co if x.relationship in fam]
+        if any(x.age is None for x in group):
+            return group + [x for x in co if x.relationship not in fam], None
+        b = min(group, key=lambda x: (x.age, x.role != "primary"))      # youngest; the applicant on a tie
+        return [b] + [x for x in co if x.relationship not in fam], b
+    if basis == "oldest_earning_co_applicant":
+        who = [a] + co
+        if any(x.age is None for x in who):
+            return who, None
+        b = max(who, key=lambda x: (x.age, x.role == "primary"))        # oldest; the applicant on a tie
+        return [b], b
+    return [a], a
+
 def _income(f):
     v = [_nmi(a) for a in _earners(f)]
     return None if any(x is None for x in v) else sum(v)
@@ -151,23 +176,30 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         out["DB-HL-003"] = Check("DB-HL-003", "pass", observed=a.constitution)
 
     p = P("DB-HL-004")                                       # maturity age (entry age checked too)
-    if a.age is None or years is None or a.type is None or (a.type == "salaried" and a.pension_earning is None
-                                                            and a.age + years > p["max_age_at_maturity"]["salaried_non_pension"]):
-        out["DB-HL-004"] = Check("DB-HL-004", "pending")
-    else:
-        m = p["max_age_at_maturity"]
-        limit = (m["salaried_pension"] if a.pension_earning else m["salaried_non_pension"]) if a.type == "salaried" \
+    m = p["max_age_at_maturity"]
+    tested, b = _age_tested(f, p)
+    def hl_limit(x):                                         # a co-applicant's pension not stated: the lower limit
+        return (m["salaried_pension"] if x.pension_earning else m["salaried_non_pension"]) if x.type == "salaried" \
             else m["self_employed"]
-        mat = a.age + years
-        if a.age < p["min_entry_age"]:
-            out["DB-HL-004"] = Check("DB-HL-004", "fail", observed=a.age, limit=p["min_entry_age"], note="entry age")
-        else:
-            st = "pass" if mat <= limit + 1e-9 else "fail"
-            out["DB-HL-004"] = Check("DB-HL-004", st, observed=round(mat, 2), limit=limit,
-                                     excess=round(mat - limit, 2) if st == "fail" else None, dev_key="age_years",
-                                     fix={"change": "loan.tenure_months", "to": int((limit - a.age) * 12),
-                                          "text": f"Tenure of {int((limit - a.age) * 12)} months or less: "
-                                                  f"repaid by age {limit}"} if st == "fail" else None)
+    if a.age is None or years is None or any(x.age is None or x.type is None for x in tested) or any(
+            x.role == "primary" and x.type == "salaried" and x.pension_earning is None
+            and x.age + years > m["salaried_non_pension"] for x in tested):
+        out["DB-HL-004"] = Check("DB-HL-004", "pending")
+    elif a.age < p["min_entry_age"]:
+        out["DB-HL-004"] = Check("DB-HL-004", "fail", observed=a.age, limit=p["min_entry_age"], note="entry age")
+    else:
+        w = max(tested, key=lambda x: x.age + years - hl_limit(x))       # the person furthest over (or least under)
+        limit, mat = hl_limit(w), w.age + years
+        st = "pass" if mat <= limit + 1e-9 else "fail"
+        note = (f"age of the youngest earning family co-applicant ({b.relationship}, {b.age}), not the applicant "
+                f"({a.age})" if w is b and b is not a else
+                f"age of the earning co-applicant ({w.relationship or 'co-applicant'}, {w.age})" if w is not a else "")
+        to = int((limit - w.age) * 12)
+        out["DB-HL-004"] = Check("DB-HL-004", st, observed=round(mat, 2), limit=limit, note=note,
+                                 excess=round(mat - limit, 2) if st == "fail" else None, dev_key="age_years",
+                                 fix={"change": "loan.tenure_months", "to": to,
+                                      "text": f"Tenure of {to} months or less: repaid by age {limit}"}
+                                 if st == "fail" and to > 0 else None)
 
     p = P("DB-HL-005")                                       # income, experience / vintage, ITR years
     if a.type is None:
@@ -329,19 +361,23 @@ def car_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         out["DB-VL-002"] = Check("DB-VL-002", "pass")
 
     p = P("DB-VL-003")
-    # Week 8 S5: the age that counts is the oldest EARNING applicant's whose income is used (params.age_basis
-    # "oldest_earning_co_applicant"), with the maturity limit for that person's type; the entry age is the applicant's.
-    who = _earners(f) if p.get("age_basis") == "oldest_earning_co_applicant" else [a]
-    if any(x.age is None or x.type is None for x in who) or L.tenure_months is None:
+    # Week 8 S5: whose age counts comes from params.age_basis (see _age_tested; 4 Dec, B08: youngest earning family
+    # member), each person held to the maturity limit for his own type; the entry age is the applicant's.
+    tested, b = _age_tested(f, p)
+    def vl_limit(x):
+        return p["max_age_at_maturity"]["salaried" if x.type == "salaried" else "self_employed"]
+    if a.age is None or any(x.age is None or x.type is None for x in tested) or L.tenure_months is None:
         out["DB-VL-003"] = Check("DB-VL-003", "pending")
     else:
-        b = max(who, key=lambda x: (x.age, x.role == "primary"))        # oldest; the applicant on a tie
-        limit = p["max_age_at_maturity"]["salaried" if b.type == "salaried" else "self_employed"]
-        mat = b.age + L.tenure_months / 12
+        yrs = L.tenure_months / 12
+        w = max(tested, key=lambda x: x.age + yrs - vl_limit(x))
+        limit, mat = vl_limit(w), w.age + yrs
         st = "pass" if a.age >= p["min_entry_age"] and mat <= limit + 1e-9 else "fail"
-        note = (f"age of the oldest earning co-applicant ({b.relationship or 'co-applicant'}, {b.age}), not the "
-                f"applicant ({a.age})" if b is not a else "")
-        to = int((limit - b.age) * 12)
+        kind = "youngest earning family co-applicant" if p.get("age_basis") == "youngest_family_earner" and w is b \
+            else "oldest earning co-applicant" if w is b else "earning co-applicant"
+        note = (f"age of the {kind} ({w.relationship or 'co-applicant'}, {w.age}), not the applicant ({a.age})"
+                if w is not a else "")
+        to = int((limit - w.age) * 12)
         fix = ({"change": "loan.tenure_months", "to": to, "text": f"Tenure of {to} months or less"}
                if st == "fail" and to >= P("DB-VL-009")["min_tenure_months"] else None)   # no tenure below the minimum
         out["DB-VL-003"] = Check("DB-VL-003", st, observed=round(mat, 2), limit=limit, note=note,

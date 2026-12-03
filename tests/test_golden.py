@@ -18,7 +18,7 @@ RUN_IDS = [f'{g["golden_id"]}@{r["as_on"]}' for g, r in RUNS]
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 
 def test_golden_set_is_complete_and_built_from_source():
-    assert len(FILES) == 32 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
+    assert len(FILES) == 34 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
                                                "F11", "F12", "F13", "F14"}            # the 14 in the Week 7 plan
     assert FILES == build(), "golden/*.json differ from golden/build.py: run python -m golden.build"
 
@@ -83,7 +83,11 @@ def test_expected_checks_agree_with_policy_text(gid, run):
         nmi = a.get("net_monthly_income") or a["annual_income_itr"] / 12
         assert c["DB-HL-011"] == numeric_status(n["foir_pct"], foir_cap(nmi, HL_FOIR), 5, True)
         limit = 65 if a["type"] == "salaried" and not a.get("pension_earning") else 70
-        assert c["DB-HL-004"] == numeric_status(n["age_at_maturity"], limit, 2, True)
+        if v11:                                           # v1.1 (4 Dec, B08): the youngest earning family member
+            fb = n["family_basis"]
+            assert c["DB-HL-004"] == numeric_status(fb["age_at_maturity"], fb["limit"], 2, True)
+        else:
+            assert c["DB-HL-004"] == numeric_status(n["age_at_maturity"], limit, 2, True)
         assert c["DB-HL-012"] == numeric_status(n["tenure_years"], 30, 2, False)     # never deviable (2 Dec, v1.1 too)
         if a.get("credit_score") is None:
             assert c["DB-HL-007"] == "pending"
@@ -97,8 +101,8 @@ def test_expected_checks_agree_with_policy_text(gid, run):
         assert c["DB-VL-007"] == ("pass" if loan["amount"] <= 0.9 * n["on_road"] else "fail")   # never deviable
         # DB-VL-004/008: income of everyone whose income is used; DB-VL-003: "the oldest earning co-applicant" (S5)
         assert c["DB-VL-008"] == numeric_status(n["foir_pct"], foir_cap(n["nmi"], CAR_FOIR), 5, True)
-        limit = 65 if n["oldest_earner_type"] == "salaried" else 70
-        assert c["DB-VL-003"] == ("pass" if n["oldest_earner_age_at_maturity"] <= limit else "fail")
+        fb = n["family_basis"]                              # 4 Dec (B08): youngest earning family member
+        assert c["DB-VL-003"] == ("pass" if fb["age_at_maturity"] <= fb["limit"] else "fail")
         assert c["DB-VL-009"] == ("pass" if 12 <= loan["tenure_months"] <= 84 else "fail")
         assert c["DB-VL-006"] == ("pass" if 100000 <= loan["amount"] <= 10000000 and n["income_multiple"] <= 48 else "fail")
         assert c["DB-VL-005"] == numeric_status(a["credit_score"], 700, 20, True, higher_is_worse=False)

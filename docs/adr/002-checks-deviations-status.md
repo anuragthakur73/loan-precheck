@@ -181,3 +181,21 @@ expected Eligible with no deviation. Decisions: (1) **keep the car score rule** 
 Query** when items are missing and nothing fails (3 Dec rule); (3) **a Query file says what remains once the items
 are in**: "Once they are in, the file still needs a deviation approval for credit score from the Regional Credit Head
 (section 3)" - the B03 lesson applied to deviations. Golden F32. Planted fault (sentence dropped) -> 1 red.
+
+## 4 Dec 2026: banker file B08 - whose age decides the maturity limit
+B08 (`banker/README.md`): father 58, pension-earning, primary applicant (property in his name), with his son 31,
+self-employed, as an earning co-applicant; Rs 35 lakh over 30 years. Engine at 3f635f4: **Not Eligible** (DB-HL-004:
+the applicant, 88 at maturity, against 70; the deviation allows 72). Anurag expected **Deviation Approval Required**
+(the son's income counted). Decision (option b, Anurag): **the age at maturity is tested on the youngest of the
+applicant and the earning co-applicants who are a son, daughter, father, mother or spouse, against that person's own
+limit**; same for car loans (replacing the 2 Dec "oldest earning co-applicant"). 1A: DB-HL-004 v1.1 and DB-VL-003
+v1.0 get `age_basis: youngest_family_earner` and `family_relationships: [son, daughter, parent, spouse]` (the schema
+has `parent` for father or mother and `spouse` for wife or husband); home loan v1.0 (approved) unchanged; LAP keeps the
+oldest earner until Anurag decides. Claude's defaults, open to overturn: **any other earning co-applicant** (brother,
+grandchild, other) is still tested on his or her own age, for home loans too (before, home loans tested the applicant
+only); a co-applicant whose pension is not stated gets the lower salaried limit (65), never the pension limit. B08 now:
+Eligible (the son, 61 at maturity, against 70 self-employed). Anurag's income method (salary until retirement, then
+the pension) is not built: worked by hand, FOIR after the father retires is about 26.7%, within 60% - a Week 9 item
+with "check each earner against DB-HL-005". Golden: F27 changed (Not Eligible → Eligible, re-review), F33 (brother),
+F34 (father and son, two dates). Planted faults: family ignored → 15 red; non-family not tested → 14; oldest instead
+of youngest → 16; an unstated pension given the pension limit → 1.

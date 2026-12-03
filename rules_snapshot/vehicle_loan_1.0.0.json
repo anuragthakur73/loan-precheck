@@ -103,7 +103,7 @@
    "effective_to": null,
    "section": "eligibility",
    "title": "Age at entry and at maturity",
-   "text": "The applicant must be at least 21 years old on the date of sanction. The car loan must be fully repaid by age 65 for salaried applicants and by age 70 for self-employed applicants, counting the age of the oldest earning co-applicant whose income is used. Unlike the home loan, a salaried applicant who will receive a pension does not get a later maturity age for a car loan.",
+   "text": "The applicant must be at least 21 years old on the date of sanction. The car loan must be fully repaid by age 65 for salaried applicants and by age 70 for self-employed applicants. When the applicant's son, daughter, father, mother or spouse is a co-applicant whose income is used, the age at maturity is that of the youngest of them and the applicant; any other co-applicant whose income is used must also repay within his or her own limit. Unlike the home loan, a salaried applicant who will receive a pension does not get a later maturity age for a car loan.",
    "params": {
     "min_entry_age": 21,
     "max_age_at_maturity": {
@@ -111,7 +111,13 @@
      "self_employed": 70
     },
     "pension_extension": false,
-    "age_basis": "oldest_earning_co_applicant"
+    "age_basis": "youngest_family_earner",
+    "family_relationships": [
+     "son",
+     "daughter",
+     "parent",
+     "spouse"
+    ]
    },
    "bank_discretion": true,
    "vs_rbi": "not_applicable",
@@ -119,7 +125,7 @@
    "review": "ok",
    "synthetic": true,
    "link": "policy/demo_bank/vehicle_loan_v1.yaml#DB-VL-003",
-   "content_hash": "e162a140c867cbaf1f402780875fee98db35baf1fafe77c10471232ba570aca4"
+   "content_hash": "304dd35faed4134d3f22bc40f3201ccb1bf1cdee3be4c095c4e6c22ddd6239d1"
   },
   {
    "id": "DEMO-BANK-VEHICLE-LOAN-POLICY:DB-VL-004@1.0.0",

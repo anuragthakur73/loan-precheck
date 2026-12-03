@@ -97,6 +97,27 @@ independent than B01-B04 (Claude chose the situation), still scored as written.
 | B05 | Home loan Rs 50 lakh, resale flat, salaried doctor; notes: "Customer is a doctor. He plans to run a small clinic from one room of the flat. The end use is commercial, so it cannot be funded under the home loan scheme." | **Not Eligible**: commercial end use ("stop the file") | Live run on Anurag's machine (the model reads the notes): pending |
 | B06 | Same loan and flat, salaried; notes: "Customer will let out the flat to tenants for the first few years after buying it and live in it later." | **Eligible**: renting out after purchase is all right | Live run: pending |
 | B07 | Same loan and flat; self-employed, 1 year of ITR, the customer cannot produce the second; everything else in order | **Eligible - Deviation Approval Required**: ITR deviation | **Agrees** (4 Dec, 3f635f4): Deviation Approval Required, DB-HL-005, Regional Credit Head; FOIR 35.6%, LTV 66.7% |
-| B08 | Parent close to retirement (salary, then pension) and a self-employed son | Anurag's method: count the parent's salary until retirement and the pension after, add the son's income, check each earner individually; deviations can be considered | Not yet written: the engine uses today's salary for the whole tenure (no pension step-down) and checks DB-HL-005 for the primary applicant only - recorded as Week 9 gaps |
+| B08 | Father (primary, property in his name) close to retirement, pension after, and an earning self-employed son | **Eligible - Deviation Approval Required**: exit-age deviation, accepted because the son's income is counted (Regional Credit Head) | **Disagreed** at 3f635f4: **Not Eligible** (the father, 88 at maturity, against 70; deviation to 72). After Anurag's decision (4 Dec): **Eligible**, no deviation (the son, 61, against 70). See below |
 
 B07 is the same situation as golden file F30 (agreed 3 Dec): it confirms the verdict but adds little new.
+
+### B08 in detail (written and run 4 Dec 2026)
+Figures: father's from Anurag (58, take-home Rs 1,10,000, retires at 60, pension Rs 55,000 a month = half), son's
+from Anurag (31, ITR income Rs 5,50,000, 3 years in business, 2 years of ITR), loan Rs 35 lakh over 30 years at 8.5%,
+property cost Rs 45 lakh; the rest Claude's ordinary figures, confirmed by Anurag (father 35 years' experience, 30
+with the employer, score 780; son score 740; no EMIs; valuer Rs 46 lakh; all documents including pension proof; son
+not a co-owner). No notes. Retirement age and pension are not in the file format; recorded here.
+
+| | Expected (Anurag) | Engine at 3f635f4 | After the 4 Dec decision |
+|---|---|---|---|
+| Status | Eligible - Deviation Approval Required | **Not Eligible** | **Eligible** |
+| Age at maturity | Exit-age deviation, acceptable with the son | Fail: the father, 88 against 70 (pension-earning), deviation only to 72 | Pass: the son, 61 against 70 (self-employed) |
+| Next step | Send for deviation approval | Tenure of 144 months (12 years) or less; re-checked Eligible | none needed |
+| Everything else | Pass | Pass: FOIR 17.3% of 60%, LTV 77.8% of 80% | Same |
+
+Anurag's income method, by hand (not built): after the father retires, income becomes Rs 55,000 + Rs 45,833 =
+Rs 1,00,833 a month and FOIR about 26.7%, still within 60%. **Decision (option b):** the maturity age is tested on the
+youngest of the applicant and the earning co-applicants who are a son, daughter, father, mother or spouse; the same for
+car loans. The result differs from Anurag's written expectation in one way: option b passes the file **without** a
+deviation, where he expected one. **What B08 changed:** the age rule for home loans (v1.1) and car loans (ADR-002, 4
+Dec); golden F27 (changed), F33, F34. B08 is not used in any test.

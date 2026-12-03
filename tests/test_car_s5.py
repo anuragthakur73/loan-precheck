@@ -21,13 +21,18 @@ def chk(d, rid="DB-VL-003"):
     return run(LoanFile.model_validate(d), RULES).checks[rid]
 
 def test_ten_or_more_car_files():
-    assert len(CAR) == 12 and {"F21", "F22", "F23", "F24", "F25", "F26", "F27"} <= set(CAR)
+    assert len(CAR) == 13 and {"F21", "F22", "F23", "F24", "F25", "F26", "F27"} <= set(CAR)
 
-def test_f27_counts_the_older_earning_spouse():
+def test_f27_spouse_is_family_so_the_youngest_counts():          # 4 Dec (B08): was the oldest earner
     r = run(LoanFile.model_validate(GOLD["F27"]["file"]), RULES)
     c = r.checks["DB-VL-003"]
+    assert (r.status, c["status"], c["observed"], c["limit"], c["note"]) == (OK, "pass", 50.0, 65, "")
+
+def test_f33_a_brother_is_not_a_listed_relative_so_his_age_counts():
+    r = run(LoanFile.model_validate(GOLD["F33"]["file"]), RULES)
+    c = r.checks["DB-VL-003"]
     assert (r.status, c["status"], c["observed"], c["limit"]) == (NE, "fail", 66.0, 65)
-    assert c["note"] == "age of the oldest earning co-applicant (spouse, 61), not the applicant (45)"
+    assert c["note"] == "age of the earning co-applicant (sibling, 61), not the applicant (45)"
     assert r.fixes == [{"rule_id": "DB-VL-003", "change": "loan.tenure_months", "to": 48,
                         "text": "Tenure of 48 months or less", "rechecked": OK}]
 
@@ -37,7 +42,7 @@ def test_a_co_applicant_whose_income_is_not_used_does_not_count():
     assert c["status"] == "pass" and c["observed"] == 50.0 and c["note"] == ""
 
 def test_older_self_employed_co_applicant_gets_the_70_limit():
-    d = f27(type="self_employed_professional", net_monthly_income=None, annual_income_itr=600000,
+    d = f27(relationship="sibling", type="self_employed_professional", net_monthly_income=None, annual_income_itr=600000,
             total_experience_years=None, current_employer_months=None, business_vintage_years=10, itr_years=3)
     c = chk(d)
     assert (c["status"], c["limit"], c["observed"]) == ("pass", 70, 66.0)
@@ -46,13 +51,13 @@ def test_missing_age_of_an_earning_co_applicant_is_pending_not_passed():
     assert chk(f27(age=None))["status"] == "pending"
 
 def test_no_tenure_fix_below_the_minimum_tenure():
-    c = chk(f27(age=65))                                        # 65 + 5 = 70; (65 - 65) x 12 = 0 months: no fix
+    c = chk(f27(relationship="sibling", age=65))                # 65 + 5 = 70; (65 - 65) x 12 = 0 months: no fix
     assert c["status"] == "fail" and c["fix"] is None
-    assert chk(f27(age=64))["fix"]["to"] == 12                  # one year left: 12 months, the minimum, is offered
+    assert chk(f27(relationship="sibling", age=64))["fix"]["to"] == 12   # one year left: 12 months, the minimum
 
 def test_the_age_basis_comes_from_the_rule_not_the_code():
     """Remove params.age_basis from DB-VL-003 and the check falls back to the applicant alone."""
-    f = LoanFile.model_validate(GOLD["F27"]["file"])
+    f = LoanFile.model_validate(GOLD["F33"]["file"])
     pol = RULES.in_force("vehicle_loan", f.as_on)
     r3 = copy.deepcopy(pol.rules["DB-VL-003"])
     del r3["params"]["age_basis"]
