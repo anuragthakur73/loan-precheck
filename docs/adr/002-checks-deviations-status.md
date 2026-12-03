@@ -203,7 +203,7 @@ F27 (re-review), F33 and F34 agreed by Anurag on 4 Dec (34 of 34); "sibling" sta
 
 **Minimum income for the younger relative (Anurag, 4 Dec): the same as the applicant's.** A relative's age is used only
 when his or her OWN income meets the minimum in the product's income rule (`age_basis_min_income_rule`: DB-HL-005,
-DB-VL-004, DB-LAP-004). Claude's defaults, open to overturn: income only (not experience, years in business or ITR
+DB-VL-004, DB-LAP-004). Claude's readings, confirmed by Anurag on 4 Dec: income only (not experience, years in business or ITR
 years); no 10% income deviation for this purpose; not combined with another person's income (car too); a relative below
 the minimum neither helps nor hurts; an income not yet known makes the check pending. The expected results of F27, F33,
 F34 and B08 do not change (B08: the son's Rs 5,50,000 against Rs 3,60,000).

@@ -121,3 +121,6 @@ youngest of the applicant and the earning co-applicants who are a son, daughter,
 car loans. The result differs from Anurag's written expectation in one way: option b passes the file **without** a
 deviation, where he expected one. **What B08 changed:** the age rule for home loans (v1.1) and car loans (ADR-002, 4
 Dec); golden F27 (changed), F33, F34. B08 is not used in any test.
+
+**Where things are:** loan files `banker/B*.json`; Anurag's filled-in forms `banker/forms/` (B03, B04 and the blank
+template); live-run officer reports `banker/reports/` (B05, B06, run on Anurag's machine with 1A live, 4 Dec).
