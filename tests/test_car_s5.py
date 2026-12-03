@@ -21,7 +21,7 @@ def chk(d, rid="DB-VL-003"):
     return run(LoanFile.model_validate(d), RULES).checks[rid]
 
 def test_ten_or_more_car_files():
-    assert len(CAR) == 11 and {"F21", "F22", "F23", "F24", "F25", "F26", "F27"} <= set(CAR)
+    assert len(CAR) == 12 and {"F21", "F22", "F23", "F24", "F25", "F26", "F27"} <= set(CAR)
 
 def test_f27_counts_the_older_earning_spouse():
     r = run(LoanFile.model_validate(GOLD["F27"]["file"]), RULES)

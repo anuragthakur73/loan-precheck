@@ -261,6 +261,12 @@ G = [
                    + ["financials_2y_ca", "business_proof"]},
      [run("2027-01-15", "1.1.0", Q, {"DB-HL-005": "pending"},
           pending=["applicants[0].second_itr_obtainable", "doc:itr_2y"])]),
+    # ---- 4 Dec 2026, Anurag's decision 3 on banker file B04: a Query file says what remains once the items are in.
+    ("F32", "Car: score 690 and the bank statements missing: Query; once collected, a score deviation remains", CAR_BASE,
+     {"applicants": [merge(CAR_BASE["applicants"][0], {"credit_score": 690})],
+      "documents": [d for d in CAR_DOCS if d != "bank_statement_6m"]},
+     [run("2027-01-15", "1.0.0", Q, {"DB-VL-005": "deviation"}, pending=["doc:bank_statement_6m"],
+          deviations=["DB-VL-005"], product="vehicle_loan")]),
 ]
 
 def numbers(f: dict) -> dict:

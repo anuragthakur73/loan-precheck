@@ -228,7 +228,10 @@ def view(r: dict, pol, answers=()) -> dict:
         "status": r["status"],
         "meaning": (MEANING["confirm"] if r["status"] == Q and r.get("confirm")
                     and not [p for p in r["pending"] if p["stage"] == "pre_submission"]
-                    else MEANING[r["status"]]).format(approver=approver or "approver"),
+                    else MEANING[r["status"]]).format(approver=approver or "approver")
+                   + (f" Once they are in, the file still needs a deviation approval for {_names(r['deviations'])} "
+                      f"from the {approver or 'approver'} (section 3)."      # 4 Dec, Anurag (banker file B04)
+                      if r["status"] == Q and r.get("deviations") else ""),
         "notices": [_notice(n) for n in r["notices"]],
         "pending": [p for p in r["pending"] if p["stage"] == "pre_submission"],
         "later": [p for p in r["pending"] if p["stage"] != "pre_submission"],

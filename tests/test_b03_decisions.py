@@ -103,3 +103,16 @@ def test_itr_and_vintage_are_words_not_keys():          # Claude, 3 Dec, prepari
     assert "5 years in business and ITR for 1 year" in text
     assert "at least 3 years in business and ITR for 2 years" in text
     assert "vintage" not in text and "itr 1" not in text
+
+# ---- 4 Dec 2026, Anurag's decision 3 on banker file B04 (decisions 1 and 2: no change - car score stays 700 with
+# deviations for 680-699; items missing -> Query). A Query file says what remains once the items are in.
+def test_a_query_file_says_which_deviation_remains():
+    r, text = md(GOLD["F32"]["file"])
+    assert r.status == Q and r.deviations == ["DB-VL-005"]
+    box = text.split("## Status:")[1].split("## 1.")[0]
+    assert ("Once they are in, the file still needs a deviation approval for credit score from the Regional Credit "
+            "Head (section 3).") in box
+
+def test_a_query_file_without_deviations_says_nothing_more():
+    _, text = md(GOLD["F13"]["file"])
+    assert "Once they are in" not in text

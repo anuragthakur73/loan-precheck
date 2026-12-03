@@ -46,7 +46,7 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 | `eval/run_eval.py`, `eval/recorded_answers.json` | Scores every golden run (judgement checks: recorded 1A answers offline, live with `--api`, `--record`, `--repeat 3`): **missed pending items** and **wrongly passed files** (target 0, a CI gate), check and status accuracy, citation coverage; says how many golden files a banker has reviewed |
 | `scripts/` | `snapshot_rules.py` saves the rules and, with `--check`, fails on any drift from live 1A; `live_golden.py` runs every golden file on live rules; `build_reports.py` rewrites `docs/reports/` |
 | `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 |
-| `golden/` | 31 golden files (11 car), 35 expected results (F05, F11, F16, F30 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
+| `golden/` | 32 golden files (12 car), 36 expected results (F05, F11, F16, F30 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
 | `banker/` | The banker set: loan files written by Anurag with his expected result before any run, never used for tuning; each disagreement and decision recorded in [banker/README.md](banker/README.md) |
 | `tests/` | Schema, completeness, golden-data, engine, workflow, live-rules, report and eval tests (offline, sockets blocked) |
 | `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status · [003](docs/adr/003-langgraph-workflow.md) LangGraph workflow, pause and resume · [004](docs/adr/004-officer-report-and-eval.md) officer report and eval · [005](docs/adr/005-judgement-checks.md) judgement checks |
@@ -85,22 +85,23 @@ Bank's choice, 2 Dec 2026). The two deviations on the file are within what DB-HL
 Changes re-checked: a tenure of 30 years → Eligible – Deviation Approval Required (the score and FOIR deviations remain
 for approval).
 
-## Eval (offline, 35 golden runs)
+## Eval (offline, 36 golden runs)
 | Metric | Result | Target |
 |---|---|---|
-| Missed pending items (incl. "officer to confirm") | 0 of 7 | 0 |
-| Wrongly passed files | 0 of 35 | 0 |
-| Check accuracy | 411/411 | – |
-| Status accuracy | 35/35 | – |
-| Results citing rule version | 411/411 | 100% |
+| Missed pending items (incl. "officer to confirm") | 0 of 8 | 0 |
+| Wrongly passed files | 0 of 36 | 0 |
+| Check accuracy | 420/420 | – |
+| Status accuracy | 36/36 | – |
+| Results citing rule version | 420/420 | 100% |
 
-**Golden files reviewed by a banker: 31 of 31** (Anurag, 2-3 Dec 2026; F29–F31, added for his decisions on banker
-file B03, reviewed 3 Dec). The expected results were written by Claude from the policy text; the review
+**Golden files reviewed by a banker: 31 of 32** (Anurag, 2-3 Dec 2026; F32, added 4 Dec for his decision on banker
+file B04, awaits review). The expected results were written by Claude from the policy text; the review
 changed the policy once (no tenure deviation in home-loan v1.1) and added one required fact (the officer confirms the
-colony). The set still has only 7 pending items to miss. The judgement answers used offline were recorded live (1 Dec
+colony). The set still has only 8 pending items to miss. The judgement answers used offline were recorded live (1 Dec
 2026); across three live runs the eval scored checks 281/283 and status 22/23, never wrongly passing a file. The banker
-set (10 files written independently) is the independent test: 3 written so far (B01, B02 agree; B03 did not, and
-changed the status order and the ITR rule - [banker/README.md](banker/README.md)).
+set (10 files written independently) is the independent test: 4 written so far (B01, B02 agree; B03 did not, and
+changed the status order and the ITR rule; B04 found both missing items but differed on the credit score and the
+status, and changed what a Query report says - [banker/README.md](banker/README.md)).
 
 ## Golden files
 | File | Case | Expected |
@@ -135,6 +136,7 @@ changed the status order and the ITR rule - [banker/README.md](banker/README.md)
 | F29 | LTV 87.5% fails, existing-loan statements missing | Not Eligible (a failure wins over missing items, 3 Dec); statements still listed; fix Rs 64 lakh |
 | F30 | Self-employed, ITR for 1 year, customer cannot produce the second | 15 Jan 2027: Deviation Approval Required (v1.1, 3 Dec); 15 Dec 2026: Not Eligible (v1.0) |
 | F31 | Self-employed, ITR for 1 year, not yet asked | Query: the officer asks whether the customer can produce the second year's ITR |
+| F32 | Car: score 690, bank statements missing | Query; the status box adds that a credit-score deviation remains once the statements are in (4 Dec) |
 
 **Reviewing a golden file:** open `golden/reviews.csv` (Excel is fine), fill `reviewed_by`, `reviewed_on`
 (YYYY-MM-DD) and an optional `comment` on its row, save as CSV, then run `python -m golden.build`. Do not edit

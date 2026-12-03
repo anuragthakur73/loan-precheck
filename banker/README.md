@@ -65,3 +65,24 @@ notes not run (no model key in Claude's workspace): officer to confirm.
 
 **What B03 changed:** the status order and the ITR rule (ADR-002, 3 Dec), and what a re-checked change says when
 other failures remain. Each decision has its own golden file (F29–F31); B03 is not used in any test.
+
+## B04 (written and run 4 Dec 2026)
+**What it tests (Anurag):** "pending documents check". Car loan Rs 15,00,000 · 60 months · 9.0% · new electric car,
+checked as on 15 Jan 2027. Salaried, 42, take-home Rs 80,000, 17 years' experience, 48 months with the employer, score
+695, EMIs Rs 2,800. Price: ex-showroom Rs 15,50,000, registration Rs 50,000, road tax Rs 50,000, insurance Rs 36,000;
+not financed: accessories Rs 29,000, extended warranty Rs 24,000, maintenance package Rs 15,000, TCS Rs 15,000.
+On file: application form, KYC, dealer quotation. Not on file (Anurag's answers): bank statements (4 months of 6),
+income proof (2 salary slips of 3; ITR for 2 years present). Officer's notes: "the file is eligible but lacks documents
+which is to be submitted" (a car file has no checks that read notes: not sent to the model).
+
+| | Expected (Anurag) | Engine at 0469337 + LAP patch (before the decisions) | After the 4 Dec decision |
+|---|---|---|---|
+| Status | **Eligible** | **Query – Pending Documents** | Query (decision 2: keep) |
+| Missing | Salary slips 3 months, bank statements 6 months | Income proof, bank statements 6 months (same two; no extra) | Same |
+| Credit score 695 | No deviation | Deviation, Regional Credit Head (DB-VL-005) | Same (decision 1: keep 700) |
+| Other checks | Pass | Pass: FOIR 42.4% of 55%; loan within 90% of Rs 16,86,000 = Rs 15,17,400; age 47 at maturity | Same |
+| Next step | Collect the pending documents and proceed | "Collect the items in section 1, then run the check again" (deviation only in section 3) | Adds: "Once they are in, the file still needs a deviation approval for credit score from the Regional Credit Head" (decision 3) |
+
+**Agreement:** missing items 2 of 2, no extra; status and the credit score differ from the expected result, both by
+the written policy and the 3 Dec status rule, which Anurag kept. **What B04 changed:** a Query report now names the
+deviations that remain once the missing items are in (golden F32). B04 is not used in any test.

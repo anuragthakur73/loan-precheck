@@ -173,3 +173,11 @@ self-employed result printed as code ("vintage 5.0, itr 1"); it now reads "5 yea
 **LAP follows decision 3** (Anurag, 4 Dec): DB-LAP-019 allows ITR for 1 year instead of 2 for a self-employed
 applicant who cannot produce the second year's (1A); `lap_1.0.0.json` refreshed (`--check` named the three
 differences first). 1B has no LAP checks yet (Week 9): they will start from this rule and ask the same question.
+
+## 4 Dec 2026: banker file B04 (car)
+B04 (`banker/README.md`): car loan, score 695, bank statements (4 of 6 months) and income proof (2 of 3 salary slips)
+missing. Engine: Query, both missing items found, score 695 a deviation (DB-VL-005: 680-699 need approval). Anurag
+expected Eligible with no deviation. Decisions: (1) **keep the car score rule** (700; 680-699 by deviation); (2) **keep
+Query** when items are missing and nothing fails (3 Dec rule); (3) **a Query file says what remains once the items
+are in**: "Once they are in, the file still needs a deviation approval for credit score from the Regional Credit Head
+(section 3)" - the B03 lesson applied to deviations. Golden F32. Planted fault (sentence dropped) -> 1 red.

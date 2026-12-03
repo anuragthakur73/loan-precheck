@@ -1,0 +1,14 @@
+{
+ "file_id": "B04",
+ "product": "vehicle_loan",
+ "as_on": "2027-01-15",
+ "loan": {"amount": 1500000, "tenure_months": 60, "rate_pa": 9.0, "purpose": "new_car"},
+ "applicants": [{"role": "primary", "type": "salaried", "constitution": "individual", "age": 42,
+   "pension_earning": false, "net_monthly_income": 80000, "total_experience_years": 17,
+   "current_employer_months": 48, "credit_score": 695, "existing_emis": 2800, "card_outstanding": 0}],
+ "vehicle": {"ex_showroom": 1550000, "registration": 50000, "road_tax": 50000, "insurance_first_year": 36000,
+   "accessories": 29000, "extended_warranty": 24000, "maintenance_package": 15000, "tcs": 15000,
+   "fuel_type": "electric"},
+ "documents": ["application_photo", "kyc", "proforma_invoice"],
+ "notes": "the file is eligible but lacks documents which is to be submitted"
+}
