@@ -97,3 +97,9 @@ def test_the_officer_reads_words_for_the_itr_deviation():
     _, text = md(f("F31", second_itr_obtainable=False))
     assert "ITR for 1 year less than required, if the customer cannot produce it" in text
     assert "itr_years_short" not in text
+
+def test_itr_and_vintage_are_words_not_keys():          # Claude, 3 Dec, preparing the F30 review
+    _, text = md(f("F31", second_itr_obtainable=False))
+    assert "5 years in business and ITR for 1 year" in text
+    assert "at least 3 years in business and ITR for 2 years" in text
+    assert "vintage" not in text and "itr 1" not in text

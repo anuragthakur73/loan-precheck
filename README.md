@@ -94,8 +94,8 @@ for approval).
 | Status accuracy | 35/35 | – |
 | Results citing rule version | 411/411 | 100% |
 
-**Golden files reviewed by a banker: 28 of 31** (Anurag, 2-3 Dec 2026; F29–F31, added 3 Dec for his decisions on
-banker file B03, await review). The expected results were written by Claude from the policy text; the review
+**Golden files reviewed by a banker: 31 of 31** (Anurag, 2-3 Dec 2026; F29–F31, added for his decisions on banker
+file B03, reviewed 3 Dec). The expected results were written by Claude from the policy text; the review
 changed the policy once (no tenure deviation in home-loan v1.1) and added one required fact (the officer confirms the
 colony). The set still has only 7 pending items to miss. The judgement answers used offline were recorded live (1 Dec
 2026); across three live runs the eval scored checks 281/283 and status 22/23, never wrongly passing a file. The banker

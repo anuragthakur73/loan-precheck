@@ -77,11 +77,13 @@ def rupees(x) -> str:
         parts.insert(0, head[-2:]); head = head[:-2]
     return "Rs " + ",".join(([head] if head else []) + parts + [tail]) if len(s) > 3 else "Rs " + s
 
+PART = {"vintage": "{v:g} year{s} in business", "itr": "ITR for {v:g} year{s}"}
+
 def value(x, unit: str) -> str:
     if x is None:
         return "–"
-    if isinstance(x, dict):
-        return ", ".join(f"{k} {v}" for k, v in x.items())
+    if isinstance(x, dict):                           # DB-HL-005 self-employed: words, not keys (3 Dec, F30)
+        return " and ".join(PART.get(k, "{k} {v}").format(k=k, v=v, s="" if v == 1 else "s") for k, v in x.items())
     if isinstance(x, (list, tuple)):
         return ", ".join(str(v).replace("_", " ") for v in x)
     if isinstance(x, str):
@@ -197,7 +199,8 @@ def view(r: dict, pol, answers=()) -> dict:
             elif c["limit"] == (p5.get("self_employed") or {}).get("min_annual_income"):
                 unit_txt = " a year (ITR)"
         lim = value(c["limit"], unit)
-        if c["limit"] is not None and not isinstance(c["limit"], (str, list, dict)):
+        if c["limit"] is not None and (not isinstance(c["limit"], (str, list, dict))
+                                       or (isinstance(c["limit"], dict) and rid in MINIMUM)):
             lim = ("at least " if rid in MINIMUM else "at most ") + lim + unit_txt
         checks.append({"rule_id": rid, "title": pol.rule(rid)["title"] if pol else rid, "what": what,
                        "result": RESULT[c["status"]], "status": c["status"],

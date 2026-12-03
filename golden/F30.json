@@ -2,9 +2,9 @@
   "golden_id": "F30",
   "title": "Self-employed, ITR for 1 year, customer cannot produce the second: deviation (v1.1), not eligible (v1.0)",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": "New 3 Dec (decision 3 on B03) - review",
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-03",
+  "review_comment": "Agree",
   "file": {
     "file_id": "F30",
     "product": "home_loan",

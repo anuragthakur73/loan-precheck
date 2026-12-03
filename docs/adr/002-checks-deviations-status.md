@@ -168,3 +168,5 @@ would make it eligible", untrue when no change does). Golden files F29 (decision
 itself is never used to tune or test the engine. Planted faults: old status order → 11 red; unasked ITR treated as
 answered → 4; ITR never deviable → 12; no reminder to collect → 1; ITR document always required → 13; what still
 fails dropped → 1.
+F29–F31 reviewed by Anurag on 3 Dec: all three agreed (31 of 31). Preparing the review, Claude found DB-HL-005's
+self-employed result printed as code ("vintage 5.0, itr 1"); it now reads "5 years in business and ITR for 1 year".
