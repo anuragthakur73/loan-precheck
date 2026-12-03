@@ -1,0 +1,51 @@
+{
+ "file_id": "B01",
+ "product": "home_loan",
+ "as_on": "2027-01-15",
+ "loan": {
+  "amount": 5000000,
+  "tenure_months": 300,
+  "rate_pa": 8.5,
+  "purpose": "purchase_resale"
+ },
+ "applicants": [
+  {
+   "role": "primary",
+   "type": "salaried",
+   "constitution": "individual",
+   "age": 32,
+   "pension_earning": false,
+   "net_monthly_income": 110000,
+   "total_experience_years": 6,
+   "current_employer_months": 24,
+   "credit_score": 766,
+   "existing_emis": 19500,
+   "card_outstanding": 6500
+  }
+ ],
+ "property": {
+  "type": "residential_flat",
+  "cost": 7500000,
+  "stamp_duty_registration": 400000,
+  "building_age_years": 7,
+  "residual_life_years": 63,
+  "market_value": 7700000,
+  "valuation_report": true,
+  "legal_report": true,
+  "approved_plan_oc": true,
+  "under_construction": false,
+  "colony_authorised": true
+ },
+ "documents": [
+  "kyc",
+  "bank_statement_6m",
+  "salary_slips_3m",
+  "form16_or_itr_2y",
+  "title_chain",
+  "sale_agreement",
+  "sanctioned_plan",
+  "encumbrance_certificate",
+  "occupancy_certificate",
+  "payment_receipts"
+ ]
+}

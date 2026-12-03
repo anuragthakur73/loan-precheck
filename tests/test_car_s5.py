@@ -77,11 +77,12 @@ def test_f23_score_685_is_a_deviation_for_the_regional_credit_head():
 def test_f25_items_not_financed_are_named_and_the_loan_passes_at_exactly_90_percent():
     c = chk(GOLD["F25"]["file"], "DB-VL-007")
     assert (c["status"], c["observed"], c["limit"]) == ("pass", 1080000, 1080000)
-    assert "maintenance_package" in c["note"] and "accessories" in c["note"] and "tcs" in c["note"]
+    assert "maintenance package" in c["note"] and "accessories" in c["note"] and "TCS" in c["note"]
     v = view(run(LoanFile.model_validate(GOLD["F25"]["file"]), RULES).dict(),
              RULES.in_force("vehicle_loan", datetime.date(2027, 1, 15)))
     note = {x["rule_id"]: x for x in v["checks"]}["DB-VL-007"]["note"]
     assert "maintenance package" in note and "extended warranty" in note          # words, not field names
+    assert "{" not in note and "Rs " in note.split("not financed:")[1]            # amounts in rupees, no code dict (B02, 3 Dec)
 
 def test_f26_electric_84_months_is_within_the_maximum():
     r = run(LoanFile.model_validate(GOLD["F26"]["file"]), RULES)

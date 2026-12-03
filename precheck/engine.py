@@ -90,6 +90,9 @@ def _obligations(f, card_pct):
         total += a.existing_emis + card_pct * a.card_outstanding
     return total
 
+_ITEM = {"accessories": "accessories", "extended_warranty": "extended warranty",
+         "maintenance_package": "maintenance package", "tcs": "TCS"}     # words for the officer's report
+
 def _on_road(v, includes):
     names = {"first_year_insurance": "insurance_first_year"}
     vals = [getattr(v, names.get(k, k)) for k in includes]
@@ -377,8 +380,10 @@ def car_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         not_fin = {k: getattr(v, k, None) for k in ("accessories", "extended_warranty", "maintenance_package", "tcs")
                    if getattr(v, k, None)}
         out["DB-VL-007"] = Check("DB-VL-007", st, observed=L.amount, limit=cap,
-                                 note=f"on-road {_rupees(on_road)} without {', '.join(p['not_financed'])}"
-                                      + (f"; on the invoice and not financed: {not_fin}" if not_fin else ""),
+                                 note=f"on-road {_rupees(on_road)} without {', '.join(_ITEM.get(k, k) for k in p['not_financed'])}"
+                                      + ("; on the invoice and not financed: "
+                                         + ", ".join(f"{_ITEM.get(k, k)} {_rupees(x)}" for k, x in not_fin.items())
+                                         if not_fin else ""),
                                  fix={"change": "loan.amount", "to": cap,
                                       "text": f"Reduce the loan to {_rupees(cap)} "
                                               f"({int(100 * p['max_finance_pct_of_on_road'])}% of the on-road price "

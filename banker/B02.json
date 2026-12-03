@@ -1,0 +1,44 @@
+{
+ "file_id": "B02",
+ "product": "vehicle_loan",
+ "as_on": "2027-01-15",
+ "loan": {
+  "amount": 700000,
+  "tenure_months": 84,
+  "rate_pa": 9.0,
+  "purpose": "new_car"
+ },
+ "applicants": [
+  {
+   "role": "primary",
+   "type": "salaried",
+   "constitution": "individual",
+   "age": 32,
+   "pension_earning": false,
+   "net_monthly_income": 110000,
+   "total_experience_years": 6,
+   "current_employer_months": 24,
+   "credit_score": 766,
+   "existing_emis": 19500,
+   "card_outstanding": 6500
+  }
+ ],
+ "vehicle": {
+  "ex_showroom": 861000,
+  "registration": 0,
+  "road_tax": 0,
+  "insurance_first_year": 0,
+  "accessories": 0,
+  "extended_warranty": 0,
+  "maintenance_package": 50000,
+  "tcs": 9000,
+  "fuel_type": "petrol"
+ },
+ "documents": [
+  "kyc",
+  "bank_statement_6m",
+  "salary_slips_3m",
+  "form16_or_itr_2y",
+  "income_proof"
+ ]
+}
