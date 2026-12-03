@@ -41,7 +41,8 @@ ALLOWED = {"age_years": "up to {v} years beyond the maximum age", "foir_pp": "up
            "score_floor": "score down to {v}", "income_below_min_pct": "income up to {v}% below the minimum",
            "amount_above_max_pct": "amount up to {v}% above the maximum", "tenure_years": "up to {v} years beyond the maximum tenure",
            "residual_life_years": "up to {v} years short of the residual life needed",
-           "income_multiple_pct": "loan up to {v}% above the income multiple"}
+           "income_multiple_pct": "loan up to {v}% above the income multiple",
+           "itr_years_short": "ITR for {v} year less than required, if the customer cannot produce it"}
 
 # observed must be AT LEAST the limit for these; for every other check it must be AT MOST the limit
 MINIMUM = {"DB-HL-005", "DB-HL-007", "DB-HL-021", "DB-VL-004", "DB-VL-005"}
@@ -155,15 +156,29 @@ def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict]) -> tuple[li
                 return "(" + (", ".join(ns[:-1]) + " and " + ns[-1] if len(ns) > 1 else ns[0]) + ")"
             t = re.sub(r"\(((?:DB-[A-Z]{2}-\d{3}(?:,\s*)?)+)\)", names, t)
         t = t[0].upper() + t[1:]
+        if x["rechecked"] == NE and x.get("still_failing"):        # B03: clears one failure, others remain
+            return (f"{t.rstrip('.')}; re-checked, this clears the {_names([x['rule_id']])} failure, but "
+                    f"{_names(x['still_failing'])} still {'fails' if len(x['still_failing']) == 1 else 'fail'} (section 4).")
         return f"{t.rstrip('.')}; re-checked, this gives {x['rechecked']} (section 4)."
-    if r["fixes"]:
+    if r["fixes"] and all(x["rechecked"] == NE for x in r["fixes"]):
+        nxt = ("Next step: do not submit as it is. No single change re-checked here makes this file eligible. "
+               + " Or: ".join(act(x) for x in r["fixes"]))
+    elif r["fixes"]:
         nxt = "Next step: " + " Or: ".join(act(x) for x in r["fixes"])
     elif (bad := [k for k, c in r["checks"].items() if c["status"] == "fail" and k != gov]) and all(k in js for k in bad):
         nxt = "Next step: do not submit. No change to the loan figures makes this file eligible."
     else:                                               # e.g. FOIR far over: a smaller loan may help, but 1B has no
         nxt = ("Next step: do not submit as it is. The pre-check has no re-checked change to suggest for this file; "
                "see the reasons above.")                # re-checked fix to offer (S5: do not overclaim)
+    if [p for p in r.get("pending") or [] if p["stage"] == "pre_submission"]:   # B03: failures first, missing items still due
+        nxt += " Also collect the items in section 1."
     return reasons, nxt
+
+def _names(rids) -> str:
+    """Rule ids in words for the next step: 'LTV', 'FOIR and credit score'."""
+    ns = [WHAT.get(k, (k,))[0] for k in rids]
+    ns = [n if n.isupper() else n.lower() for n in ns]
+    return ", ".join(ns[:-1]) + " and " + ns[-1] if len(ns) > 1 else ns[0]
 
 def view(r: dict, pol, answers=()) -> dict:
     """Everything the officer reads, as plain data. pol = the Policy the report was checked against (titles, params)."""
@@ -217,7 +232,9 @@ def view(r: dict, pol, answers=()) -> dict:
         "checks": checks, "deviations": devs,
         "too_many": (gov_c["status"] == "fail") if gov_c else False,
         "max_dev": gov_c["limit"] if gov_c else None, "gov": gov,
-        "fixes": [{"rule_id": x["rule_id"], "text": x["text"], "rechecked": x["rechecked"]} for x in r["fixes"]],
+        "fixes": [{"rule_id": x["rule_id"], "text": x["text"], "rechecked": x["rechecked"]
+                   + (f" ({_names(x['still_failing'])} still failing)" if x.get("still_failing") else "")}
+                  for x in r["fixes"]],
         "answers": list(answers),
         "confirm": [{"rule_id": c["rule_id"], "title": pol.rule(c["rule_id"])["title"] if pol else c["rule_id"],
                      "what": CONFIRM.get(c["rule_id"], "the officer's notes against this rule"),
@@ -279,7 +296,7 @@ def to_markdown(v: dict) -> str:
     else:
         L.append("None.")
     if v["fixes"]:
-        L += ["", "## 4. What would make it eligible (each change re-checked)", ""]
+        L += ["", "## 4. Changes to the file, each re-checked", ""]
         L += [f"- {x['rule_id']}: {x['text']} → re-checked: **{x['rechecked']}**" for x in v["fixes"]]
     if v["judgements"]:
         L += ["", "## Notes read by the model (1A /v1/answer, masked notes)", "",
@@ -367,7 +384,7 @@ def to_html(v: dict) -> str:
     else:
         H.append("<p>None.</p>")
     if v["fixes"]:
-        H.append("<h2>4. What would make it eligible (each change re-checked)</h2><ul>" +
+        H.append("<h2>4. Changes to the file, each re-checked</h2><ul>" +
                  "".join(f"<li>{e(x['rule_id'])}: {e(x['text'])} → re-checked: <b>{e(x['rechecked'])}</b></li>"
                          for x in v["fixes"]) + "</ul>")
     if v["judgements"]:

@@ -73,6 +73,9 @@ class Applicant(_Strict):
     current_employer_months: int | None = Field(None, ge=0)
     business_vintage_years: float | None = Field(None, ge=0)
     itr_years: int | None = Field(None, ge=0, le=10, description="Self-employed: years of ITR on file")
+    second_itr_obtainable: bool | None = Field(
+        None, description="Self-employed with 1 year of ITR: can the customer produce the second year's ITR? "
+                          "No -> deviation where DB-HL-030 allows it (Anurag, 3 Dec 2026, banker file B03)")
     credit_score: int | None = Field(None, ge=-1, le=900, description="Bureau score; -1 = no credit history (NTC)")
     existing_emis: int | None = Field(None, ge=0, description="Rupees per month, all existing loans")
     card_outstanding: int | None = Field(None, ge=0, description="Total credit-card outstanding, rupees")

@@ -80,6 +80,13 @@ def pending(f: LoanFile) -> list[Pending]:
                                       ("itr_years", "Years of ITR", "experience")):
                     if _missing(getattr(a, k)):
                         need(f"{p}.{k}", label, key)
+                # Anurag, 3 Dec 2026 (B03): with 1 year of ITR the officer first asks for the second year's;
+                # only if the customer cannot produce it does the file go for a deviation (DB-HL-030)
+                if (f.product == HL and a.role == "primary" and a.itr_years == 1
+                        and _missing(a.second_itr_obtainable)):
+                    need(f"{p}.second_itr_obtainable",
+                         "Can the customer produce the second year's ITR? (officer to ask; if not, deviation)",
+                         "experience")
         # pension details only when they decide the maturity age (home loan: 65 without pension, 70 with)
         if (f.product == HL and a.role == "primary" and a.type == SAL and a.pension_earning is None
                 and a.age is not None and f.loan.tenure_months and a.age + f.loan.tenure_months / 12 > 65):
@@ -171,7 +178,10 @@ def required_documents(f: LoanFile) -> list[tuple[str, str]]:
         if any(a.type == SAL for a in earners):
             codes += ["salary_slips_3m", "form16_or_itr_2y"]
         if any(a.type and a.type != SAL for a in earners):
-            codes += ["itr_2y", "financials_2y_ca", "business_proof"]
+            # no 2-year ITR to chase once the officer records that the customer cannot produce it (deviation)
+            if not any(a.type != SAL and a.itr_years == 1 and a.second_itr_obtainable is False for a in earners):
+                codes.append("itr_2y")
+            codes += ["financials_2y_ca", "business_proof"]
         if any(a.type == "self_employed_professional" for a in earners):
             codes.append("qualification_certificate")
         if any(a.pension_earning for a in f.applicants):

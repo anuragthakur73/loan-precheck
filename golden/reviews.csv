@@ -27,3 +27,6 @@ F25,"Car: accessories, extended warranty, maintenance package and TCS on the inv
 F26,Car: electric car over 84 months (the maximum for every fuel type),Anurag,2026-12-02,Agree
 F27,"Car: spouse co-applicant aged 61 whose income is counted: 61 + 5 years = 66, over 65 (applicant alone: 50)",Anurag,2026-12-02,"Agree. DB-VL-003: the oldest earning co-applicant's age, with that person's own limit (65 salaried / 70 self-employed)."
 F28,"Three deviations (score 690, FOIR 61.7%, age 66 at maturity); at most two allowed",Anurag,2026-12-03,"Agree. The report should suggest options such as a shorter tenure or closing an existing EMI (19 years would leave two deviations) - Week 9"
+F29,"LTV 87.5% (fails) and the existing-loan statements missing: Not Eligible, statements still listed",,,New 3 Dec (decision 1 on B03) - review
+F30,"Self-employed, ITR for 1 year, customer cannot produce the second: deviation (v1.1), not eligible (v1.0)",,,New 3 Dec (decision 3 on B03) - review
+F31,"Self-employed, ITR for 1 year, officer has not yet asked for the second: Query",,,New 3 Dec (decision 3 on B03) - review

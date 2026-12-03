@@ -146,3 +146,25 @@ file that fails only on the number of deviations (F28) gets "no re-checked chang
 tenure (age 65 at maturity, FOIR 62.6%) leaves two deviations. Planned for Week 9: generate options on the loan
 figures and the existing obligations, re-check each one through the same engine, and show only those that improve the
 status; the report never chooses for the customer.
+
+## 3 Dec 2026: banker file B03 and three decisions
+B03 (Anurag's, `banker/README.md`): self-employed applicant with one year of ITR, salaried spouse new to credit,
+under-construction flat, LTV 97.4%, FOIR 70.7%, several documents missing. Engine at 315ab37: **Query** (missing items
+first). Anurag: **Not Eligible**. Recorded before any change; then Anurag decided:
+1. **A failure makes the file Not Eligible even with items missing** (option b). Collecting documents cannot cure LTV
+   97.4%; telling the officer to collect papers and re-run sent him after a file that cannot pass as filed. The missing
+   items are still listed and the next step ends "Also collect the items in section 1". Invariant, so that no failure
+   is curable by a missing item: **a check fails only on facts on the file**; a shortfall the customer can still cure
+   is `pending` (DB-HL-005 below). `status_of`: fail → NE; pending → Query; confirm → Query; deviation → DEV.
+2. **Self-employed maturity age stays 70** (DB-HL-004). B03 at 68.6 passes; no change.
+3. **ITR for 1 year is deviable** (DB-HL-030 v1.1, `itr_years_short: 1`; 1A, not in v1.0): the officer first asks for
+   the second year's ITR (new field `applicants[i].second_itr_obtainable`, asked by the workflow when the primary
+   applicant has exactly 1 year); yes → the ITR is pending; no → deviation (Regional Credit Head), and the 2-year ITR
+   document is no longer listed. Two years short, or ITR short with income below the minimum → failure.
+4. FOIR for a self-employed applicant: annual ITR income ÷ 12, no add-backs (Anurag: "don't consider these options").
+Also from B03: a re-checked fix that clears one failure but not the file now says what still fails ("re-checked, this
+clears the LTV failure, but FOIR still fails"), and section 4 is "Changes to the file, each re-checked" (it was "What
+would make it eligible", untrue when no change does). Golden files F29 (decision 1), F30 and F31 (decision 3); B03
+itself is never used to tune or test the engine. Planted faults: old status order → 11 red; unasked ITR treated as
+answered → 4; ITR never deviable → 12; no reminder to collect → 1; ITR document always required → 13; what still
+fails dropped → 1.

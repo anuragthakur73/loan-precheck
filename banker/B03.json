@@ -1,0 +1,21 @@
+{
+ "file_id": "B03",
+ "product": "home_loan",
+ "as_on": "2027-01-15",
+ "loan": {"amount": 5600000, "tenure_months": 235, "rate_pa": 8.4, "purpose": "purchase_new"},
+ "applicants": [
+  {"role": "primary", "type": "self_employed_non_professional", "constitution": "individual", "age": 49,
+   "pension_earning": false, "annual_income_itr": 435000, "business_vintage_years": 20, "itr_years": 1,
+   "credit_score": 742, "existing_emis": 8500, "card_outstanding": 28000},
+  {"role": "co_applicant", "relationship": "spouse", "co_owner": true, "income_counted": true, "type": "salaried",
+   "constitution": "individual", "age": 43, "pension_earning": false, "net_monthly_income": 46580,
+   "total_experience_years": 13, "current_employer_months": 46, "credit_score": -1, "existing_emis": 0,
+   "card_outstanding": 0}],
+ "property": {"type": "residential_flat", "cost": 5800000, "stamp_duty_registration": 300000,
+   "building_age_years": 0, "residual_life_years": 80, "market_value": 5750000, "valuation_report": true,
+   "legal_report": true, "approved_plan_oc": false, "under_construction": true,
+   "construction_stage": "construction just started", "builder_demand_letter": false, "colony_authorised": null},
+ "documents": ["kyc", "bank_statement_6m", "salary_slips_3m", "form16_or_itr_2y", "title_chain", "sale_agreement",
+   "sanctioned_plan", "encumbrance_certificate", "payment_receipts"],
+ "notes": "There are two applicants: one salaried and one non-salaried. Till that it is fine, but there are many deviations here. The non-salaried person has only one ITR, so the second ITR is to be collected. The LTV norms are not followed, so the person needs to be convinced that we can fund till the LTV norms. Also the exit age of the first applicant goes beyond the limit if the loan is given for 235 months, so the tenure needs to be brought down."
+}

@@ -36,3 +36,32 @@ incomplete application and not verified quotation."
 
 **Found by B02:** the officer's report printed the items not financed as a code dictionary
 (`{'maintenance package': 50000, 'tcs': 9000}`); it now reads "maintenance package Rs 50,000, TCS Rs 9,000".
+
+## B03 (written 3 Dec 2026, run 3 Dec 2026)
+**What it tests (Anurag):** "modification to parameters instead of deviation approval for every instance".
+Home loan Rs 56,00,000 · 235 months · 8.40% · under-construction flat (construction just started), checked as on
+15 Jan 2027. Applicant self-employed (business, 20 years), 49, ITR income Rs 4,35,000, **1 year of ITR**, score 742,
+EMIs Rs 8,500, card Rs 28,000. Spouse co-applicant, co-owner, salaried, 43, take-home Rs 46,580, new to credit.
+Flat cost Rs 58,00,000, valuer Rs 57,50,000, stamp duty Rs 3,00,000; approved plan, no OC (under construction);
+builder's demand letter not on file; colony not confirmed. Missing: application form with photograph, existing-loan
+statements, second year's ITR, CA-certified financials, business proof. Officer's notes in Anurag's words (one edit:
+"two co-applicants" → "two applicants").
+
+| | Expected (Anurag) | Engine at 315ab37 (before the decisions) | Engine after the 3 Dec decisions |
+|---|---|---|---|
+| Status | **Not Eligible** | **Query – Pending Documents** (missing items took precedence) | **Not Eligible** |
+| Missing | 2nd year ITR, existing-loan statements, photograph, builder's demand letter | All 4, plus colony (officer to confirm), CA financials, business proof | The same, plus the question "can the customer produce the second year's ITR?" |
+| Exit age | Deviation | Pass: 68.6 against 70 for self-employed (DB-HL-004) | Pass (decision 2: keep 70) |
+| 1 year of ITR | Deviation | Fail (not deviable then) | Pending: the officer asks; if the customer cannot produce it, deviation (decision 3) |
+| LTV | Deviation, or revise the loan | Fail: 97.4% against 80%, not deviable (RBI) | Fail; change re-checked: Rs 46,00,000 clears LTV, FOIR still fails |
+| FOIR | Not mentioned | Fail: 70.7% against 55% (+5 allowed) | Fail (decision 4: ITR income ÷ 12, no add-backs) |
+| Approver | Regional Credit Head | none | none (no deviation decided yet) |
+| Next step | Revise the parameters; else two deviation approvals; else reject | "Collect the items in section 1, then run the check again" | "Do not submit as it is. No single change re-checked here makes this file eligible. Reduce the loan to Rs 46,00,000 … clears the LTV failure, but FOIR still fails. Also collect the items in section 1." |
+
+**Agreement:** missing items 4 of 4 found (3 extra, all following from the facts given); status **disagreed** at
+315ab37, agrees after decision 1; rules: exit age and LTV/ITR deviability differ from the written policy (decisions 2
+and 3; LTV is an RBI cap); FOIR found by the engine, not in the expected result. Judgement check DB-HL-001 on the
+notes not run (no model key in Claude's workspace): officer to confirm.
+
+**What B03 changed:** the status order and the ITR rule (ADR-002, 3 Dec), and what a re-checked change says when
+other failures remain. Each decision has its own golden file (F29–F31); B03 is not used in any test.

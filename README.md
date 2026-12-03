@@ -46,7 +46,8 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 | `eval/run_eval.py`, `eval/recorded_answers.json` | Scores every golden run (judgement checks: recorded 1A answers offline, live with `--api`, `--record`, `--repeat 3`): **missed pending items** and **wrongly passed files** (target 0, a CI gate), check and status accuracy, citation coverage; says how many golden files a banker has reviewed |
 | `scripts/` | `snapshot_rules.py` saves the rules and, with `--check`, fails on any drift from live 1A; `live_golden.py` runs every golden file on live rules; `build_reports.py` rewrites `docs/reports/` |
 | `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 |
-| `golden/` | 28 golden files (11 car), 31 expected results (F05, F11, F16 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
+| `golden/` | 31 golden files (11 car), 35 expected results (F05, F11, F16, F30 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
+| `banker/` | The banker set: loan files written by Anurag with his expected result before any run, never used for tuning; each disagreement and decision recorded in [banker/README.md](banker/README.md) |
 | `tests/` | Schema, completeness, golden-data, engine, workflow, live-rules, report and eval tests (offline, sockets blocked) |
 | `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status · [003](docs/adr/003-langgraph-workflow.md) LangGraph workflow, pause and resume · [004](docs/adr/004-officer-report-and-eval.md) officer report and eval · [005](docs/adr/005-judgement-checks.md) judgement checks |
 
@@ -71,34 +72,35 @@ python -m scripts.snapshot_rules --check           # drift check: saved snapshot
 python -m scripts.live_golden                      # all golden files on LIVE rules + 1A masking; must match offline
 ```
 
-## Example: F12 (three deviations)
+## Example: F12 (tenure fails, two deviations)
 The officer's report ([Markdown](docs/reports/F12.md), [HTML](docs/reports/F12.html)) opens with the status and what to
-do next, then:
+do next: **Not Eligible** — maximum tenure 31 years against at most 30, and no deviation is allowed on tenure (Demo
+Bank's choice, 2 Dec 2026). The two deviations on the file are within what DB-HL-030 allows:
 
 | Rule | Check | On the file | Policy limit | Deviation allowed | Approver |
 |---|---|---|---|---|---|
 | DB-HL-007 | Credit score | 690 | at least 700 | score down to 680 | Regional Credit Head |
 | DB-HL-011 | Repayment capacity (FOIR) | 57.1% | at most 55% | up to 5 percentage points above the cap | Regional Credit Head |
-| DB-HL-012 | Maximum tenure | 31 years | at most 30 years | up to 2 years beyond the maximum tenure | Regional Credit Head |
 
-**3 deviations; DB-HL-030 allows at most 2 on one loan.** What would make it eligible (re-checked): a tenure of 30
-years leaves 2 deviations → Eligible – Deviation Approval Required.
+Changes re-checked: a tenure of 30 years → Eligible – Deviation Approval Required (the score and FOIR deviations remain
+for approval).
 
-## Eval (offline, 31 golden runs)
+## Eval (offline, 35 golden runs)
 | Metric | Result | Target |
 |---|---|---|
-| Missed pending items (incl. "officer to confirm") | 0 of 4 | 0 |
-| Wrongly passed files | 0 of 31 | 0 |
-| Check accuracy | 359/359 | – |
-| Status accuracy | 31/31 | – |
-| Results citing rule version | 359/359 | 100% |
+| Missed pending items (incl. "officer to confirm") | 0 of 7 | 0 |
+| Wrongly passed files | 0 of 35 | 0 |
+| Check accuracy | 411/411 | – |
+| Status accuracy | 35/35 | – |
+| Results citing rule version | 411/411 | 100% |
 
-**Golden files reviewed by a banker: 28 of 28** (Anurag, 2-3 Dec 2026; F12 re-reviewed after the tenure decision, F28
-reviewed 3 Dec). The expected results were written by Claude from the policy text; the review
+**Golden files reviewed by a banker: 28 of 31** (Anurag, 2-3 Dec 2026; F29–F31, added 3 Dec for his decisions on
+banker file B03, await review). The expected results were written by Claude from the policy text; the review
 changed the policy once (no tenure deviation in home-loan v1.1) and added one required fact (the officer confirms the
-colony). The set still has only 4 pending items to miss. The judgement answers used offline were recorded live (1 Dec
+colony). The set still has only 7 pending items to miss. The judgement answers used offline were recorded live (1 Dec
 2026); across three live runs the eval scored checks 281/283 and status 22/23, never wrongly passing a file. The banker
-set (10 files written independently) is the next test.
+set (10 files written independently) is the independent test: 3 written so far (B01, B02 agree; B03 did not, and
+changed the status order and the ITR rule - [banker/README.md](banker/README.md)).
 
 ## Golden files
 | File | Case | Expected |
@@ -130,6 +132,9 @@ set (10 files written independently) is the next test.
 | F26 | Car: electric, 84 months | Eligible |
 | F27 | Car: spouse co-applicant 61, income counted: 66 at maturity | Not Eligible (DB-VL-003); fix 48 months → Eligible |
 | F28 | Three deviations (score 690, FOIR 61.7%, age 66) | Not Eligible (max 2); no re-checked fix |
+| F29 | LTV 87.5% fails, existing-loan statements missing | Not Eligible (a failure wins over missing items, 3 Dec); statements still listed; fix Rs 64 lakh |
+| F30 | Self-employed, ITR for 1 year, customer cannot produce the second | 15 Jan 2027: Deviation Approval Required (v1.1, 3 Dec); 15 Dec 2026: Not Eligible (v1.0) |
+| F31 | Self-employed, ITR for 1 year, not yet asked | Query: the officer asks whether the customer can produce the second year's ITR |
 
 **Reviewing a golden file:** open `golden/reviews.csv` (Excel is fine), fill `reviewed_by`, `reviewed_on`
 (YYYY-MM-DD) and an optional `comment` on its row, save as CSV, then run `python -m golden.build`. Do not edit

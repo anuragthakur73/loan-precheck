@@ -189,9 +189,27 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         s = p["self_employed"]
         if None in (a.annual_income_itr, a.business_vintage_years, a.itr_years):
             out["DB-HL-005"] = Check("DB-HL-005", "pending")
-        elif a.business_vintage_years < s["min_business_vintage_years"] or a.itr_years < s["itr_years"]:
+        elif a.business_vintage_years < s["min_business_vintage_years"]:
             out["DB-HL-005"] = Check("DB-HL-005", "fail", observed={"vintage": a.business_vintage_years, "itr": a.itr_years},
                                      limit={"vintage": s["min_business_vintage_years"], "itr": s["itr_years"]})
+        elif a.itr_years < s["itr_years"]:
+            # Anurag, 3 Dec 2026 (B03): one year short -> ask for the missing year first; a deviation only if the
+            # customer cannot produce it. A shortfall the customer can still cure is pending, never a failure.
+            short = s["itr_years"] - a.itr_years
+            obs, lim = {"vintage": a.business_vintage_years, "itr": a.itr_years}, {"vintage": s["min_business_vintage_years"], "itr": s["itr_years"]}
+            if short == 1 and a.second_itr_obtainable is None:
+                out["DB-HL-005"] = Check("DB-HL-005", "pending", observed=obs, limit=lim,
+                                         note="ITR for 1 year: the officer asks whether the customer can produce the second year's")
+            elif short == 1 and a.second_itr_obtainable:
+                out["DB-HL-005"] = Check("DB-HL-005", "pending", observed=obs, limit=lim,
+                                         note="second year's ITR to be collected")
+            elif a.annual_income_itr < s["min_annual_income"]:
+                out["DB-HL-005"] = Check("DB-HL-005", "fail", observed=obs, limit=lim,
+                                         note="ITR short and income below the minimum")
+            else:
+                out["DB-HL-005"] = Check("DB-HL-005", "fail", observed=obs, limit=lim, excess=short,
+                                         dev_key="itr_years_short", note=f"ITR for {a.itr_years} year(s) of {s['itr_years']}"
+                                         + ("; the customer cannot produce the second year's" if short == 1 else ""))
         elif a.annual_income_itr < s["min_annual_income"]:
             short = 100 * (1 - a.annual_income_itr / s["min_annual_income"])
             out["DB-HL-005"] = Check("DB-HL-005", "fail", observed=a.annual_income_itr, limit=s["min_annual_income"],
@@ -446,12 +464,14 @@ def confirm_of(product: str, checks) -> list[dict]:
             for rid in JUDGEMENT.get(product, ()) if rid in checks and st(checks[rid]) == "needs_judgement"]
 
 def status_of(pend, checks, confirm=()) -> str:
-    """Order: something missing -> Query; a failure -> Not Eligible; a judgement the officer must settle -> Query;
-    deviations -> approval required; else Eligible."""
-    if [p for p in pend if p.stage == "pre_submission"]:
-        return Q
-    if any(c.status == "fail" for c in checks.values()):
+    """Order: a failure -> Not Eligible, even with items missing (Anurag, 3 Dec 2026, B03: collecting documents
+    cannot cure it; the missing items are still listed); something missing -> Query; a judgement the officer must
+    settle -> Query; deviations -> approval required; else Eligible. A check fails only on facts on the file: a
+    shortfall a missing item could still cure is "pending" (e.g. DB-HL-005 with the second year's ITR to come)."""
+    if any((c["status"] if isinstance(c, dict) else c.status) == "fail" for c in checks.values()):
         return NE
+    if [p for p in pend if (p["stage"] if isinstance(p, dict) else p.stage) == "pre_submission"]:
+        return Q
     if confirm:
         return Q
     if any(c.status == "deviation" for c in checks.values()):
@@ -510,7 +530,8 @@ def _fixes(f, rules, checks, gov, devs) -> list[dict]:
         if c.status == "fail" and c.fix:
             after = run(_apply(f, c.fix["change"], c.fix["to"]), rules, _fixing=False)
             if after.checks[rid]["status"] in ("pass", "deviation"):
-                out.append({"rule_id": rid, **c.fix, "rechecked": after.status})
+                sf = [k for k, x in after.checks.items() if x["status"] == "fail"]     # B03: say what still fails
+                out.append({"rule_id": rid, **c.fix, "rechecked": after.status, **({"still_failing": sf} if sf else {})})
     if gov.status == "fail":
         tenure_dev = next((r for r in devs if checks[r].dev_key == "tenure_years"), None)
         if tenure_dev:

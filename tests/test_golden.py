@@ -18,7 +18,7 @@ RUN_IDS = [f'{g["golden_id"]}@{r["as_on"]}' for g, r in RUNS]
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 
 def test_golden_set_is_complete_and_built_from_source():
-    assert len(FILES) == 28 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
+    assert len(FILES) == 31 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
                                                "F11", "F12", "F13", "F14"}            # the 14 in the Week 7 plan
     assert FILES == build(), "golden/*.json differ from golden/build.py: run python -m golden.build"
 
@@ -110,10 +110,10 @@ def test_status_follows_the_order_of_precedence(gid, run):
     assert sorted(devs) == sorted(run["deviations"])
     gov = "DB-HL-030" if "DB-HL-030" in c else "DB-VL-020"
     assert c[gov] == ("fail" if len(devs) > 2 else "pass")
-    if run["pending"]:
-        want = Q
-    elif any(s == "fail" for s in c.values()):
+    if any(s == "fail" for s in c.values()):            # 3 Dec (B03): a failure first, even with items missing
         want = NE
+    elif run["pending"]:
+        want = Q
     elif run.get("confirm"):                              # a judgement the officer must settle (ADR-005)
         want = Q
     elif devs:
@@ -127,7 +127,8 @@ def test_status_follows_the_order_of_precedence(gid, run):
     # (a smaller loan may help: loan-reduction fix is a Week 9 candidate). S5: F21, F24.
     # too many deviations: the only re-checked fix trims a TENURE deviation, which no policy version allows any more
     # (home loan, car, LAP: 2 Dec) - F28
-    no_fix = judged | {"DB-VL-004", "DB-VL-006", "DB-VL-008", "DB-HL-030", "DB-VL-020"}
+    # DB-HL-005 for a self-employed applicant: ITR years, like vintage, are time, not figures (F30 on v1.0, 3 Dec)
+    no_fix = judged | {"DB-HL-005", "DB-VL-004", "DB-VL-006", "DB-VL-008", "DB-HL-030", "DB-VL-020"}
     if want == NE and not any(s == "fail" and k not in no_fix for k, s in c.items()):
         assert not run["fix"]
     else:

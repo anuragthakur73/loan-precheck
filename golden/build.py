@@ -231,6 +231,36 @@ G = [
      [run("2027-01-15", "1.1.0", NE, {"DB-HL-004": "deviation", "DB-HL-007": "deviation", "DB-HL-011": "deviation",
                                       "DB-HL-030": "fail"},
           deviations=["DB-HL-004", "DB-HL-007", "DB-HL-011"])]),
+    # ---- 3 Dec 2026, Anurag's decisions on banker file B03 (each gets its own golden file; B03 is never tuned to).
+    # Decision 1: a failure makes the file Not Eligible even with items missing; the missing items are still listed.
+    ("F29", "LTV 87.5% (fails) and the existing-loan statements missing: Not Eligible, statements still listed", HL_BASE,
+     {"loan": {"amount": 7000000}, "applicants": [merge(HL_BASE["applicants"][0], {"net_monthly_income": 150000})],
+      "documents": [d for d in HL_DOCS if d != "existing_loan_statements"]},
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-009": "fail"}, pending=["doc:existing_loan_statements"],
+          fix=[("DB-HL-009", "Reduce the loan to Rs 64,00,000 (80% of Rs 80,00,000; RBI CF 111; no deviation)")])]),
+    # Decision 3: ITR for 1 year is deviable in v1.1 (not v1.0) once the customer cannot produce the second year's.
+    ("F30", "Self-employed, ITR for 1 year, customer cannot produce the second: deviation (v1.1), not eligible (v1.0)",
+     HL_BASE,
+     {"loan": {"amount": 4000000}, "property": {"cost": 6000000, "stamp_duty_registration": 420000,
+                                                "market_value": 6100000},
+      "applicants": [{"role": "primary", "type": "self_employed_non_professional", "constitution": "individual",
+                      "age": 40, "annual_income_itr": 1800000, "business_vintage_years": 5, "itr_years": 1,
+                      "second_itr_obtainable": False, "credit_score": 745, "existing_emis": 15000,
+                      "card_outstanding": 0}],
+      "documents": [d for d in HL_DOCS if d not in ("salary_slips_3m", "form16_or_itr_2y")]
+                   + ["financials_2y_ca", "business_proof"], "as_on": "2026-12-15"},
+     [run("2026-12-15", "1.0.0", NE, {"DB-HL-005": "fail"}),
+      run("2027-01-15", "1.1.0", DEV, {"DB-HL-005": "deviation"}, deviations=["DB-HL-005"])]),
+    ("F31", "Self-employed, ITR for 1 year, officer has not yet asked for the second: Query", HL_BASE,
+     {"loan": {"amount": 4000000}, "property": {"cost": 6000000, "stamp_duty_registration": 420000,
+                                                "market_value": 6100000},
+      "applicants": [{"role": "primary", "type": "self_employed_non_professional", "constitution": "individual",
+                      "age": 40, "annual_income_itr": 1800000, "business_vintage_years": 5, "itr_years": 1,
+                      "credit_score": 745, "existing_emis": 15000, "card_outstanding": 0}],
+      "documents": [d for d in HL_DOCS if d not in ("salary_slips_3m", "form16_or_itr_2y")]
+                   + ["financials_2y_ca", "business_proof"]},
+     [run("2027-01-15", "1.1.0", Q, {"DB-HL-005": "pending"},
+          pending=["applicants[0].second_itr_obtainable", "doc:itr_2y"])]),
 ]
 
 def numbers(f: dict) -> dict:
