@@ -101,9 +101,20 @@ def test_car_needs_the_tcs_and_warranty_lines():
 
 def test_lap_fields():
     base = {"product": "lap", "as_on": "2027-01-15",
-            "loan": {"amount": 3000000, "tenure_months": 120, "rate_pa": 10.5, "purpose": "business"},
+            "loan": {"amount": 3000000, "tenure_months": 120, "rate_pa": 10.5, "purpose": "own_business"},
             "applicants": HL_BASE["applicants"],
-            "property": {"type": "residential_flat", "cost": 9000000, "market_value": 9000000, "use": "residential",
-                         "rental_income_counted": True}}
+            "property": {"type": "residential_flat", "market_value": 9000000, "use": "residential",
+                         "rental_income_counted": True, "under_construction": False, "colony_authorised": True,
+                         "all_owners_on_loan": True, "valuation_report": True, "legal_report": True},
+            "documents": ["application_photo", "kyc", "bank_statement_6m", "existing_loan_statements", "salary_slips_3m",
+                          "form16_or_itr_2y", "end_use_undertaking", "title_chain", "sanctioned_plan",
+                          "occupancy_certificate", "encumbrance_certificate", "property_tax_receipt", "registered_lease",
+                          "rent_credits_6m"]}
     assert ids(lf(base)) == ["property.rental_income_monthly"]
     assert ids(lf(base, property={"use": None})) == ["property.use", "property.rental_income_monthly"]
+    # Week 9 S2 (Anurag, 4 Dec): the officer always confirms the colony and that every owner is on the loan; LAP
+    # documents from DB-LAP-021 (rent documents only when rent is counted)
+    p = {x.id: x.rule_id for x in pending(lf(base, property={"colony_authorised": None, "all_owners_on_loan": None,
+                                                              "rental_income_counted": False}, documents=[]))}
+    assert p["property.colony_authorised"] == "DB-LAP-015" and p["property.all_owners_on_loan"] == "DB-LAP-002"
+    assert p["doc:end_use_undertaking"] == "DB-LAP-021" and "doc:registered_lease" not in p

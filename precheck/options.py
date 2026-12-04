@@ -24,11 +24,12 @@ from precheck.schema import LoanFile
 
 STEP_AMOUNT, STEP_TENURE, MAX_OPTIONS = 50_000, 12, 3
 LEVER_ORDER = {"close_loan": 0, "tenure": 1, "amount": 2}
-TENURE_RULE = {"home_loan": "DB-HL-012", "vehicle_loan": "DB-VL-009"}
+TENURE_RULE = {"home_loan": "DB-HL-012", "vehicle_loan": "DB-VL-009", "lap": "DB-LAP-009"}
 # Rules a lever can move (amount, tenure, existing EMIs): if no failing or deviating rule is one of these, no option can
 # exist and the search is skipped (speed only: tests/test_options.py proves the result is the same without it).
 LEVER_RULES = {"home_loan": {"DB-HL-004", "DB-HL-008", "DB-HL-009", "DB-HL-011", "DB-HL-012", "DB-HL-021"},
-               "vehicle_loan": {"DB-VL-003", "DB-VL-006", "DB-VL-007", "DB-VL-008", "DB-VL-009"}}
+               "vehicle_loan": {"DB-VL-003", "DB-VL-006", "DB-VL-007", "DB-VL-008", "DB-VL-009"},
+               "lap": {"DB-LAP-003", "DB-LAP-006", "DB-LAP-007", "DB-LAP-008", "DB-LAP-009"}}
 KIND = {"home": "home loan", "car": "car loan", "two_wheeler": "two-wheeler loan", "personal": "personal loan",
         "education": "education loan", "gold": "gold loan", "consumer": "consumer loan", "business": "business loan",
         "lap": "loan against property", "other": "loan"}
@@ -53,7 +54,8 @@ def _who(f: LoanFile, i: int) -> str:
 def _tenure_bounds(f: LoanFile, pol) -> tuple[int, int]:
     p = pol.params(TENURE_RULE[f.product])
     hi = p["max_tenure_months"] if "max_tenure_months" in p else int(p["max_tenure_years"] * 12)
-    return int(p.get("min_tenure_months") or STEP_TENURE), hi
+    lo = p.get("min_tenure_months") or (int(p["min_tenure_years"] * 12) if "min_tenure_years" in p else STEP_TENURE)
+    return int(lo), hi
 
 # ---------------------------------------------------------------- changes (each a dict the report can word)
 def _amount(f, to):

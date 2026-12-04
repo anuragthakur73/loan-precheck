@@ -36,3 +36,13 @@ F34,"Home loan: father 57 (pension) with an earning son 29: 25 years runs the fa
 F35,"Options: LTV 87.5% and age 70 at maturity both fail; no single change works, pairs do",Anurag,2026-12-04,"Agree; also show 22 years + Rs 64 lakh (age deviation) - built"
 F36,"Options: FOIR 70.1% with two existing loans; each loan is tried on its own",Anurag,2026-12-04,"Not Eligible agreed; order 1-3-2 (both closures before the smaller loan) - built"
 F37,"Options on a deviation file: FOIR 61.7% needs approval; three ways to need none",Anurag,2026-12-04,Agree
+F38,"LAP, salaried, residential flat, everything in order",Anurag,2026-12-04,Agree
+F39,LAP LTV: Rs 40 lakh on a Rs 55 lakh residential flat is 72.7% against 65%,Anurag,2026-12-04,Agree
+F40,"LAP LTV, commercial shop: Rs 40 lakh on Rs 70 lakh is 57.1% against 55% (residential would pass at 65%)",Anurag,2026-12-04,Agree
+F41,"LAP rent counted: FOIR 68.1% without the rent, 57.4% with 75% of Rs 30,000 rent",Anurag,2026-12-04,Agree
+F42,"LAP credit score 710: acceptable, no deviation (minimum 700 from 4 Dec)",Anurag,2026-12-04,"Disagreed (was a deviation): a score of 700 and above is acceptable with no deviation - DB-LAP-005 changed to 700, below 700 declined, no deviation; 700-719 spread 4.15% - built"
+F43,LAP no credit history: not eligible for LAP (unlike home loan),Anurag,2026-12-04,Agree
+F44,"LAP tenure 18 years: above 15, not deviable",Anurag,2026-12-04,Agree
+F45,"LAP self-employed with 1 year of ITR, customer cannot produce the second: ITR deviation",Anurag,2026-12-04,Agree
+F46,LAP on a vacant plot: excluded property,Anurag,2026-12-04,Agree
+F47,LAP colony and owners not yet confirmed by the officer,Anurag,2026-12-04,Agree

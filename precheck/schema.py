@@ -17,11 +17,14 @@ Relationship = Literal["spouse", "parent", "grandparent", "son", "daughter", "gr
 HLPurpose = Literal["purchase_new", "purchase_resale", "construction", "plot_plus_construction", "extension",
                     "repair_renovation", "takeover"]
 CarPurpose = Literal["new_car"]
-LAPPurpose = Literal["business", "personal", "education", "medical", "debt_consolidation", "other"]
+# LAP (Anurag, 4 Dec 2026, Week 9 S2): the policy's own list, DB-LAP-001 params.purposes. Education, medical, a wedding
+# or debt consolidation are "personal"; prohibited uses (shares, gold, speculation, onward lending) are read from the
+# officer's notes (judgement check, as DB-HL-001).
+LAPPurpose = Literal["personal", "own_business", "takeover"]
 PropertyType = Literal["residential_flat", "independent_house", "row_house", "plot", "commercial"]
 Fuel = Literal["petrol", "diesel", "cng", "electric", "hybrid"]
 
-# Document codes. Home loan: DB-HL-024. Car: DB-VL-017 (pre-sanction list). LAP: catalogue in Week 9.
+# Document codes. Home loan: DB-HL-024. Car: DB-VL-017 (pre-sanction list). LAP: DB-LAP-021 (4 Dec 2026).
 Doc = Literal[
     "application_photo", "kyc", "bank_statement_6m", "existing_loan_statements",          # all applicants
     "salary_slips_3m", "form16_or_itr_2y",                                                # salaried
@@ -30,6 +33,8 @@ Doc = Literal[
     "sale_agreement", "title_chain", "sanctioned_plan", "occupancy_certificate",          # property
     "encumbrance_certificate", "payment_receipts",
     "proforma_invoice", "income_proof",                                                   # car (DB-VL-017)
+    "end_use_undertaking", "takeover_loan_statement", "registered_lease", "rent_credits_6m",  # LAP (DB-LAP-021)
+    "takeover_lender_document_list", "property_tax_receipt",                              # LAP, Anurag 4 Dec
 ]
 
 IDENTITY_KEYS = {
@@ -110,8 +115,11 @@ class Property(_Strict):                                # home loan and LAP
     legal_report: bool | None = None
     approved_plan_oc: bool | None = Field(None, description="Approved plan and occupancy / completion certificate")
     under_construction: bool | None = None
-    colony_authorised: bool | None = Field(None, description="Home loan: officer confirms the colony is authorised, or "
-                                           "regularised with charges paid (DB-HL-002; Anurag, 2 Dec 2026)")
+    colony_authorised: bool | None = Field(None, description="Officer confirms the colony is authorised, or regularised "
+                                           "with charges paid (home loan DB-HL-002, Anurag 2 Dec 2026; LAP DB-LAP-015, "
+                                           "4 Dec 2026)")
+    all_owners_on_loan: bool | None = Field(None, description="LAP: officer confirms every owner of the property is an "
+                                            "applicant or co-applicant (DB-LAP-002; Anurag, 4 Dec 2026)")
     construction_stage: str | None = Field(None, max_length=100)
     builder_demand_letter: bool | None = None
     use: Literal["residential", "commercial"] | None = Field(None, description="LAP")

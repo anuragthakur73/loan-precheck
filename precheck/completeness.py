@@ -33,7 +33,9 @@ RULE = {
     LAP: {"amount": "DB-LAP-006", "tenure_months": "DB-LAP-009", "rate_pa": "DB-LAP-008", "purpose": "DB-LAP-001",
           "type": "DB-LAP-002", "constitution": "DB-LAP-002", "age": "DB-LAP-003", "income": "DB-LAP-004",
           "experience": "DB-LAP-004", "credit_score": "DB-LAP-005", "obligations": "DB-LAP-008", "co": "DB-LAP-002",
-          "property": "DB-LAP-007", "use": "DB-LAP-015", "rent": "DB-LAP-008"},
+          "property": "DB-LAP-007", "use": "DB-LAP-015", "rent": "DB-LAP-008", "docs": "DB-LAP-021",
+          "pension_earning": "DB-LAP-003", "colony": "DB-LAP-015", "owners": "DB-LAP-002", "reports": "DB-LAP-015",
+          "construction": "DB-LAP-015"},
 }
 
 def _missing(v) -> bool:
@@ -82,13 +84,13 @@ def pending(f: LoanFile) -> list[Pending]:
                         need(f"{p}.{k}", label, key)
                 # Anurag, 3 Dec 2026 (B03): with 1 year of ITR the officer first asks for the second year's;
                 # only if the customer cannot produce it does the file go for a deviation (DB-HL-030)
-                if (f.product == HL and a.role == "primary" and a.itr_years == 1
+                if (f.product in (HL, LAP) and a.role == "primary" and a.itr_years == 1
                         and _missing(a.second_itr_obtainable)):
                     need(f"{p}.second_itr_obtainable",
                          "Can the customer produce the second year's ITR? (officer to ask; if not, deviation)",
                          "experience")
-        # pension details only when they decide the maturity age (home loan: 65 without pension, 70 with)
-        if (f.product == HL and a.role == "primary" and a.type == SAL and a.pension_earning is None
+        # pension details only when they decide the maturity age (home loan, LAP: 65 without pension, 70 with)
+        if (f.product in (HL, LAP) and a.role == "primary" and a.type == SAL and a.pension_earning is None
                 and a.age is not None and f.loan.tenure_months and a.age + f.loan.tenure_months / 12 > 65):
             need(f"{p}.pension_earning", "Pension-earning or not (decides maturity age 65 or 70)", "pension_earning")
 
@@ -98,17 +100,23 @@ def pending(f: LoanFile) -> list[Pending]:
         if pr is None:
             need("property", "Property details", "property")
         else:
-            items = [("type", "Property type", "property"), ("cost", "Property cost / agreement value", "property")]
+            items = [("type", "Property type", "property")]
             if f.product == HL:
-                items += [("stamp_duty_registration", "Stamp duty and registration amount", "stamp"),
+                items += [("cost", "Property cost / agreement value", "property"),("stamp_duty_registration", "Stamp duty and registration amount", "stamp"),
                           ("building_age_years", "Building age", "building"),
                           ("under_construction", "Ready or under construction", "construction"),
                           # Anurag, 2 Dec 2026: the officer always confirms the colony (asked if missing)
                           ("colony_authorised", "Colony authorised or regularised, charges paid (officer to confirm)",
                            "colony")]
-            else:
+            else:                                # LAP: no rule reads the cost (LTV is on the valuer's value)
                 items += [("use", "Residential or commercial", "use"),
-                          ("rental_income_counted", "Rental income counted or not", "rent")]
+                          ("rental_income_counted", "Rental income counted or not", "rent"),
+                          ("under_construction", "Completed or under construction", "construction"),
+                          # Anurag, 4 Dec 2026 (Week 9 S2): the officer always confirms both, as for home loans
+                          ("colony_authorised", "Colony authorised or regularised, charges paid (officer to confirm)",
+                           "colony"),
+                          ("all_owners_on_loan", "Every owner of the property is an applicant or co-applicant "
+                           "(officer to confirm)", "owners")]
             items += [("market_value", "Market value (valuation)", "property")]
             for k, label, key in items:
                 if _missing(getattr(pr, k)):
@@ -131,6 +139,11 @@ def pending(f: LoanFile) -> list[Pending]:
                     if not pr.builder_demand_letter:
                         need("property.builder_demand_letter", "Builder's demand letter", "construction",
                              "before_disbursement")
+            if f.product == LAP:
+                for k, label, key in (("valuation_report", "Valuation report (bank's valuer)", "property"),
+                                      ("legal_report", "Legal / title report (bank's advocate)", "reports")):
+                    if not getattr(pr, k):
+                        need(f"property.{k}", label, key)
             if f.product == LAP and pr.rental_income_counted and _missing(pr.rental_income_monthly):
                 need("property.rental_income_monthly", "Rental income", "rent")
 
@@ -165,13 +178,17 @@ DOC_LABELS = {
     "qualification_certificate": "Professional qualification certificate", "pension_proof": "Pension proof (PPO / employer certificate)",
     "sale_agreement": "Sale agreement or allotment letter", "title_chain": "Title chain", "sanctioned_plan": "Sanctioned plan",
     "occupancy_certificate": "Occupancy certificate", "encumbrance_certificate": "Encumbrance certificate",
-    "payment_receipts": "Payment receipts", "proforma_invoice": "Dealer quotation / proforma invoice", "income_proof": "Income proof"}
+    "payment_receipts": "Payment receipts", "proforma_invoice": "Dealer quotation / proforma invoice", "income_proof": "Income proof",
+    "end_use_undertaking": "Signed end-use undertaking", "takeover_loan_statement": "Existing lender's loan statement (takeover)",
+    "registered_lease": "Registered lease (rent counted)", "rent_credits_6m": "Bank statements showing 6 months' rent credited",
+    "takeover_lender_document_list": "Existing lender's list of property documents held (takeover)",
+    "property_tax_receipt": "Latest property tax receipt"}
 
 def required_documents(f: LoanFile) -> list[tuple[str, str]]:
-    """Documents the file must carry: home loan DB-HL-024, car DB-VL-017. LAP: Week 9 (none listed yet)."""
+    """Documents the file must carry: home loan DB-HL-024, car DB-VL-017, LAP DB-LAP-021 (4 Dec 2026)."""
     codes: list[str] = []
     earners = [a for a in f.applicants if a.role == "primary" or a.income_counted]
-    if f.product == HL:
+    if f.product in (HL, LAP):                          # the applicant documents are the same in both rules
         codes += ["application_photo", "kyc", "bank_statement_6m"]
         if any((a.existing_emis or 0) > 0 for a in f.applicants):
             codes.append("existing_loan_statements")
@@ -186,6 +203,15 @@ def required_documents(f: LoanFile) -> list[tuple[str, str]]:
             codes.append("qualification_certificate")
         if any(a.pension_earning for a in f.applicants):
             codes.append("pension_proof")
+    if f.product == LAP:
+        codes.append("end_use_undertaking")
+        if f.loan.purpose == "takeover":                 # Anurag 4 Dec (DB-LAP-021 review): and the lender's list
+            codes += ["takeover_loan_statement", "takeover_lender_document_list"]
+        codes += ["title_chain", "sanctioned_plan", "occupancy_certificate", "encumbrance_certificate",
+                  "property_tax_receipt"]
+        if f.property and f.property.rental_income_counted:
+            codes += ["registered_lease", "rent_credits_6m"]
+    if f.product == HL:
         uc = bool(f.property and f.property.under_construction)
         codes += ["title_chain", "sanctioned_plan", "encumbrance_certificate"]
         if f.loan.purpose in ("purchase_new", "purchase_resale", "plot_plus_construction", "takeover"):

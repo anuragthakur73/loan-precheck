@@ -11,12 +11,12 @@ from precheck.rules import SnapshotRules, Policy
 from precheck.options import options
 
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
-GOVERNANCE = {"home_loan": "DB-HL-030", "vehicle_loan": "DB-VL-020"}
+GOVERNANCE = {"home_loan": "DB-HL-030", "vehicle_loan": "DB-VL-020", "lap": "DB-LAP-019"}
 # Judgement rules (Week 8 S3, ADR-005): code decides what the file's fields can; when the officer's notes must be read,
 # the check is "needs_judgement" here and the workflow asks 1A /v1/answer (precheck/judge.py). A judgement check that
 # stays "needs_judgement" is a question the OFFICER must settle before submission ("officer to confirm"), so the file
 # cannot be Eligible: status Query. (Not the same as the NTC score's needs_judgement, which is credit's call.)
-JUDGEMENT = {"home_loan": ("DB-HL-001", "DB-HL-002")}
+JUDGEMENT = {"home_loan": ("DB-HL-001", "DB-HL-002"), "lap": ("DB-LAP-001", "DB-LAP-015")}
 
 @dataclass
 class Check:
@@ -142,6 +142,86 @@ def _on_road(v, includes):
     vals = [getattr(v, names.get(k, k)) for k in includes]
     return None if any(x is None for x in vals) else sum(vals)
 
+# ---------------------------------------------------------------- shared by home loan and LAP (same rule shape)
+def _age_check(rid: str, f: LoanFile, P, years, min_tenure_months: int = 1) -> "Check":
+    """Maturity age (entry age too): DB-HL-004 / DB-LAP-003. Whose age counts: params.age_basis (_age_tested)."""
+    p, a = P(rid), f.primary()
+    m = p["max_age_at_maturity"]
+    tested, b = _age_tested(f, p, P(p["age_basis_min_income_rule"]) if p.get("age_basis_min_income_rule") else None)
+    def hl_limit(x):                                         # a co-applicant's pension not stated: the lower limit
+        return (m["salaried_pension"] if x.pension_earning else m["salaried_non_pension"]) if x.type == "salaried" \
+            else m["self_employed"]
+    if a.age is None or years is None or b is None or any(x.age is None or x.type is None for x in tested) or any(
+            x.role == "primary" and x.type == "salaried" and x.pension_earning is None
+            and x.age + years > m["salaried_non_pension"] for x in tested):
+        return Check(rid, "pending")
+    elif a.age < p["min_entry_age"]:
+        return Check(rid, "fail", observed=a.age, limit=p["min_entry_age"], note="entry age")
+    else:
+        w = max(tested, key=lambda x: x.age + years - hl_limit(x))       # the person furthest over (or least under)
+        limit, mat = hl_limit(w), w.age + years
+        st = "pass" if mat <= limit + 1e-9 else "fail"
+        note = (f"age of the youngest earning family co-applicant ({b.relationship}, {b.age}), not the applicant "
+                f"({a.age})" if w is b and b is not a else
+                f"age of the earning co-applicant ({w.relationship or 'co-applicant'}, {w.age})" if w is not a else "")
+        to = int((limit - w.age) * 12)
+        return Check(rid, st, observed=round(mat, 2), limit=limit, note=note,
+                                 excess=round(mat - limit, 2) if st == "fail" else None, dev_key="age_years",
+                                 fix={"change": "loan.tenure_months", "to": to,
+                                      "text": f"Tenure of {to} months or less: repaid by age {limit}"}
+                                 if st == "fail" and to >= min_tenure_months else None)   # LAP: 36 months
+
+
+def _income_check(rid: str, a, p) -> "Check":
+    """Income, experience / vintage and ITR years: DB-HL-005 / DB-LAP-004 (ITR: Anurag, 3-4 Dec 2026)."""
+    if a.type is None:
+        return Check(rid, "pending")
+    elif a.type == "salaried":
+        s = p["salaried"]
+        if None in (a.net_monthly_income, a.total_experience_years, a.current_employer_months):
+            return Check(rid, "pending")
+        elif a.total_experience_years < s["min_total_experience_years"] or \
+                a.current_employer_months < s["min_current_employer_months"]:
+            return Check(rid, "fail", note="experience below the minimum")
+        elif a.net_monthly_income < s["min_net_monthly_income"]:
+            short = 100 * (1 - a.net_monthly_income / s["min_net_monthly_income"])
+            return Check(rid, "fail", observed=a.net_monthly_income, limit=s["min_net_monthly_income"],
+                                     excess=round(short, 2), dev_key="income_below_min_pct")
+        else:
+            return Check(rid, "pass", observed=a.net_monthly_income, limit=s["min_net_monthly_income"])
+    else:
+        s = p["self_employed"]
+        if None in (a.annual_income_itr, a.business_vintage_years, a.itr_years):
+            return Check(rid, "pending")
+        elif a.business_vintage_years < s["min_business_vintage_years"]:
+            return Check(rid, "fail", observed={"vintage": a.business_vintage_years, "itr": a.itr_years},
+                                     limit={"vintage": s["min_business_vintage_years"], "itr": s["itr_years"]})
+        elif a.itr_years < s["itr_years"]:
+            # Anurag, 3 Dec 2026 (B03): one year short -> ask for the missing year first; a deviation only if the
+            # customer cannot produce it. A shortfall the customer can still cure is pending, never a failure.
+            short = s["itr_years"] - a.itr_years
+            obs, lim = {"vintage": a.business_vintage_years, "itr": a.itr_years}, {"vintage": s["min_business_vintage_years"], "itr": s["itr_years"]}
+            if short == 1 and a.second_itr_obtainable is None:
+                return Check(rid, "pending", observed=obs, limit=lim,
+                                         note="ITR for 1 year: the officer asks whether the customer can produce the second year's")
+            elif short == 1 and a.second_itr_obtainable:
+                return Check(rid, "pending", observed=obs, limit=lim,
+                                         note="second year's ITR to be collected")
+            elif a.annual_income_itr < s["min_annual_income"]:
+                return Check(rid, "fail", observed=obs, limit=lim,
+                                         note="ITR short and income below the minimum")
+            else:
+                return Check(rid, "fail", observed=obs, limit=lim, excess=short,
+                                         dev_key="itr_years_short", note=f"ITR for {a.itr_years} year(s) of {s['itr_years']}"
+                                         + ("; the customer cannot produce the second year's" if short == 1 else ""))
+        elif a.annual_income_itr < s["min_annual_income"]:
+            short = 100 * (1 - a.annual_income_itr / s["min_annual_income"])
+            return Check(rid, "fail", observed=a.annual_income_itr, limit=s["min_annual_income"],
+                                     excess=round(short, 2), dev_key="income_below_min_pct")
+        else:
+            return Check(rid, "pass", observed=a.annual_income_itr, limit=s["min_annual_income"])
+
+
 # ---------------------------------------------------------------- home-loan checks (params from the version in force)
 def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
     P, a, L, pr, out = pol.params, f.primary(), f.loan, f.property, {}
@@ -194,79 +274,8 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
     else:
         out["DB-HL-003"] = Check("DB-HL-003", "pass", observed=a.constitution)
 
-    p = P("DB-HL-004")                                       # maturity age (entry age checked too)
-    m = p["max_age_at_maturity"]
-    tested, b = _age_tested(f, p, P(p["age_basis_min_income_rule"]) if p.get("age_basis_min_income_rule") else None)
-    def hl_limit(x):                                         # a co-applicant's pension not stated: the lower limit
-        return (m["salaried_pension"] if x.pension_earning else m["salaried_non_pension"]) if x.type == "salaried" \
-            else m["self_employed"]
-    if a.age is None or years is None or b is None or any(x.age is None or x.type is None for x in tested) or any(
-            x.role == "primary" and x.type == "salaried" and x.pension_earning is None
-            and x.age + years > m["salaried_non_pension"] for x in tested):
-        out["DB-HL-004"] = Check("DB-HL-004", "pending")
-    elif a.age < p["min_entry_age"]:
-        out["DB-HL-004"] = Check("DB-HL-004", "fail", observed=a.age, limit=p["min_entry_age"], note="entry age")
-    else:
-        w = max(tested, key=lambda x: x.age + years - hl_limit(x))       # the person furthest over (or least under)
-        limit, mat = hl_limit(w), w.age + years
-        st = "pass" if mat <= limit + 1e-9 else "fail"
-        note = (f"age of the youngest earning family co-applicant ({b.relationship}, {b.age}), not the applicant "
-                f"({a.age})" if w is b and b is not a else
-                f"age of the earning co-applicant ({w.relationship or 'co-applicant'}, {w.age})" if w is not a else "")
-        to = int((limit - w.age) * 12)
-        out["DB-HL-004"] = Check("DB-HL-004", st, observed=round(mat, 2), limit=limit, note=note,
-                                 excess=round(mat - limit, 2) if st == "fail" else None, dev_key="age_years",
-                                 fix={"change": "loan.tenure_months", "to": to,
-                                      "text": f"Tenure of {to} months or less: repaid by age {limit}"}
-                                 if st == "fail" and to > 0 else None)
-
-    p = P("DB-HL-005")                                       # income, experience / vintage, ITR years
-    if a.type is None:
-        out["DB-HL-005"] = Check("DB-HL-005", "pending")
-    elif a.type == "salaried":
-        s = p["salaried"]
-        if None in (a.net_monthly_income, a.total_experience_years, a.current_employer_months):
-            out["DB-HL-005"] = Check("DB-HL-005", "pending")
-        elif a.total_experience_years < s["min_total_experience_years"] or \
-                a.current_employer_months < s["min_current_employer_months"]:
-            out["DB-HL-005"] = Check("DB-HL-005", "fail", note="experience below the minimum")
-        elif a.net_monthly_income < s["min_net_monthly_income"]:
-            short = 100 * (1 - a.net_monthly_income / s["min_net_monthly_income"])
-            out["DB-HL-005"] = Check("DB-HL-005", "fail", observed=a.net_monthly_income, limit=s["min_net_monthly_income"],
-                                     excess=round(short, 2), dev_key="income_below_min_pct")
-        else:
-            out["DB-HL-005"] = Check("DB-HL-005", "pass", observed=a.net_monthly_income, limit=s["min_net_monthly_income"])
-    else:
-        s = p["self_employed"]
-        if None in (a.annual_income_itr, a.business_vintage_years, a.itr_years):
-            out["DB-HL-005"] = Check("DB-HL-005", "pending")
-        elif a.business_vintage_years < s["min_business_vintage_years"]:
-            out["DB-HL-005"] = Check("DB-HL-005", "fail", observed={"vintage": a.business_vintage_years, "itr": a.itr_years},
-                                     limit={"vintage": s["min_business_vintage_years"], "itr": s["itr_years"]})
-        elif a.itr_years < s["itr_years"]:
-            # Anurag, 3 Dec 2026 (B03): one year short -> ask for the missing year first; a deviation only if the
-            # customer cannot produce it. A shortfall the customer can still cure is pending, never a failure.
-            short = s["itr_years"] - a.itr_years
-            obs, lim = {"vintage": a.business_vintage_years, "itr": a.itr_years}, {"vintage": s["min_business_vintage_years"], "itr": s["itr_years"]}
-            if short == 1 and a.second_itr_obtainable is None:
-                out["DB-HL-005"] = Check("DB-HL-005", "pending", observed=obs, limit=lim,
-                                         note="ITR for 1 year: the officer asks whether the customer can produce the second year's")
-            elif short == 1 and a.second_itr_obtainable:
-                out["DB-HL-005"] = Check("DB-HL-005", "pending", observed=obs, limit=lim,
-                                         note="second year's ITR to be collected")
-            elif a.annual_income_itr < s["min_annual_income"]:
-                out["DB-HL-005"] = Check("DB-HL-005", "fail", observed=obs, limit=lim,
-                                         note="ITR short and income below the minimum")
-            else:
-                out["DB-HL-005"] = Check("DB-HL-005", "fail", observed=obs, limit=lim, excess=short,
-                                         dev_key="itr_years_short", note=f"ITR for {a.itr_years} year(s) of {s['itr_years']}"
-                                         + ("; the customer cannot produce the second year's" if short == 1 else ""))
-        elif a.annual_income_itr < s["min_annual_income"]:
-            short = 100 * (1 - a.annual_income_itr / s["min_annual_income"])
-            out["DB-HL-005"] = Check("DB-HL-005", "fail", observed=a.annual_income_itr, limit=s["min_annual_income"],
-                                     excess=round(short, 2), dev_key="income_below_min_pct")
-        else:
-            out["DB-HL-005"] = Check("DB-HL-005", "pass", observed=a.annual_income_itr, limit=s["min_annual_income"])
+    out["DB-HL-004"] = _age_check("DB-HL-004", f, P, years)
+    out["DB-HL-005"] = _income_check("DB-HL-005", a, P("DB-HL-005"))
 
     out["DB-HL-007"] = _score("DB-HL-007", a.credit_score, P("DB-HL-007"))
 
@@ -348,6 +357,9 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
 def _score(rid, score, p):
     if score is None:
         return Check(rid, "pending")
+    if score == -1 and p.get("ntc_allowed") is False:  # LAP: no credit history is not eligible (DB-LAP-005)
+        return Check(rid, "fail", observed="no credit history (NTC)", limit=p["min_score"],
+                     note="applicants with no credit history are not eligible")
     if score == -1:
         return Check(rid, "needs_judgement", observed="no credit history (NTC)", note="NTC rules: officer and credit")
     if score >= p["min_score"]:
@@ -365,6 +377,131 @@ def _max_loan_by_band(bands, base):
             best = max(best, cand)
         lower = b["max_loan"] if b["max_loan"] is not None else lower
     return best
+
+# ---------------------------------------------------------------- LAP checks (Week 9 S2; Anurag's decisions 4 Dec 2026)
+def lap_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
+    """Loan against property v1.0. Same shape as the home loan where the rules are the same (age, income / ITR,
+    amount, FOIR); LAP's own: LTV on the bank valuer's market value by residential / commercial use, rent at 75% in
+    FOIR income, tenure 3-15 years (not deviable), no-credit-history not eligible, owners on the loan, and excluded
+    properties. Judgement checks (the officer's notes): DB-LAP-001 prohibited use, DB-LAP-015 excluded property."""
+    P, a, L, pr, out = pol.params, f.primary(), f.loan, f.property, {}
+    years = L.tenure_months / 12 if L.tenure_months else None
+    notes = bool(f.notes and f.notes.strip())
+
+    purposes = P("DB-LAP-001").get("purposes") or []    # personal, own_business, takeover (schema = this list)
+    if L.purpose is None:
+        out["DB-LAP-001"] = Check("DB-LAP-001", "pending")
+    elif L.purpose not in purposes:
+        out["DB-LAP-001"] = Check("DB-LAP-001", "fail", observed=L.purpose, limit=purposes)
+    elif notes:
+        out["DB-LAP-001"] = Check("DB-LAP-001", "needs_judgement", observed=L.purpose,
+                                  note="purpose on the file is allowed; the officer's notes need reading")
+    else:
+        out["DB-LAP-001"] = Check("DB-LAP-001", "pass", observed=L.purpose)
+
+    p = P("DB-LAP-002")                                   # applicants, and every owner on the loan
+    excluded = set(p.get("excluded_applicants") or [])
+    bad = [x.constitution for x in f.applicants if x.constitution and x.constitution != "individual"]
+    rel = set(p.get("owner_relationships") or [])
+    odd = [x.relationship for x in f.applicants if x.role != "primary" and x.co_owner and x.relationship not in rel]
+    owners = pr.all_owners_on_loan if pr is not None else None
+    if a.type is None or a.constitution is None:
+        out["DB-LAP-002"] = Check("DB-LAP-002", "pending")
+    elif bad or a.type not in p["applicant_types"]:
+        out["DB-LAP-002"] = Check("DB-LAP-002", "fail", observed=bad or a.type, limit="individual",
+                                  note="excluded by params" if set(bad) & excluded else "individuals only")
+    elif odd:
+        out["DB-LAP-002"] = Check("DB-LAP-002", "fail", observed=odd, limit=sorted(rel - {"self"}),
+                                  note="a co-owner who is not the applicant's spouse, parent, son, daughter or sibling")
+    elif owners is False:
+        out["DB-LAP-002"] = Check("DB-LAP-002", "fail", observed="an owner of the property is not on the loan",
+                                  note="officer confirms not every owner of the property is an applicant or co-applicant")
+    elif owners is None:
+        out["DB-LAP-002"] = Check("DB-LAP-002", "pending", note="owners on the loan not yet confirmed by the officer")
+    else:
+        out["DB-LAP-002"] = Check("DB-LAP-002", "pass", observed=a.constitution)
+
+    lo_t, hi_t = int(P("DB-LAP-009")["min_tenure_years"] * 12), int(P("DB-LAP-009")["max_tenure_years"] * 12)
+    out["DB-LAP-003"] = _age_check("DB-LAP-003", f, P, years, min_tenure_months=lo_t)
+    out["DB-LAP-004"] = _income_check("DB-LAP-004", a, P("DB-LAP-004"))
+    out["DB-LAP-005"] = _score("DB-LAP-005", a.credit_score, P("DB-LAP-005"))
+
+    p = P("DB-LAP-006")                                   # amount
+    if L.amount is None:
+        out["DB-LAP-006"] = Check("DB-LAP-006", "pending")
+    elif L.amount < p["min_amount"]:
+        out["DB-LAP-006"] = Check("DB-LAP-006", "fail", observed=L.amount, limit=p["min_amount"], note="below minimum")
+    elif L.amount > p["max_amount"]:
+        out["DB-LAP-006"] = Check("DB-LAP-006", "fail", observed=L.amount, limit=p["max_amount"],
+                                  excess=round(100 * (L.amount / p["max_amount"] - 1), 2), dev_key="amount_above_max_pct")
+    else:
+        out["DB-LAP-006"] = Check("DB-LAP-006", "pass", observed=L.amount)
+
+    p = P("DB-LAP-007")                                   # LTV on the bank valuer's market value, by use
+    if pr is None or pr.market_value is None or pr.use is None or L.amount is None:
+        out["DB-LAP-007"] = Check("DB-LAP-007", "pending", note="needs the valuer's market value and the property's use")
+    else:
+        bands = p[pr.use]
+        cap = _band(bands, L.amount, "max_loan", "max_ltv")
+        ltv = L.amount / pr.market_value
+        st = "pass" if ltv <= cap + 1e-12 else "fail"
+        out["DB-LAP-007"] = Check("DB-LAP-007", st, observed=round(100 * ltv, 2), limit=round(100 * cap, 2),
+                                  note=f"{pr.use} property, on the valuer's market value")
+        if st == "fail":
+            best = _max_loan_by_band(bands, pr.market_value)
+            out["DB-LAP-007"].fix = {"change": "loan.amount", "to": best,
+                                     "text": f"Reduce the loan to {_rupees(best)} ({pr.use} LTV on the valuer's "
+                                             f"{_rupees(pr.market_value)}; no deviation on LTV)"}
+
+    p = P("DB-LAP-008")                                   # FOIR; rent at 75% when counted (lease + 6 months' credits)
+    inc, obl = _income(f), _obligations(f, p["card_outstanding_pct_as_emi"])
+    rent = None
+    if pr is not None and pr.rental_income_counted:
+        rent = None if pr.rental_income_monthly is None else p["rental_income"]["share_counted"] * pr.rental_income_monthly
+    elif pr is not None and pr.rental_income_counted is False:
+        rent = 0.0
+    if None in (inc, obl, rent, L.amount, L.rate_pa, L.tenure_months) or not (inc + rent):
+        out["DB-LAP-008"] = Check("DB-LAP-008", "pending")
+    else:
+        nmi = inc + rent
+        foir = 100 * (emi(L.amount, L.rate_pa, L.tenure_months) + obl) / nmi
+        cap = round(100 * _band(p["foir_bands"], nmi, "max_nmi", "max_foir"), 2)
+        st = "pass" if foir <= cap + 1e-9 else "fail"
+        out["DB-LAP-008"] = Check("DB-LAP-008", st, observed=round(foir, 1), limit=cap,
+                                  excess=round(foir - cap, 2) if st == "fail" else None, dev_key="foir_pp",
+                                  note=f"income includes 75% of the rent, {_rupees(rent)} a month" if rent else "")
+
+    if L.tenure_months is None:                           # tenure 3-15 years, not deviable (2 Dec)
+        out["DB-LAP-009"] = Check("DB-LAP-009", "pending")
+    else:
+        st = "pass" if lo_t <= L.tenure_months <= hi_t else "fail"
+        out["DB-LAP-009"] = Check("DB-LAP-009", st, observed=round(L.tenure_months / 12, 2), limit=hi_t // 12,
+                                  note="" if st == "pass" else f"tenure must be {lo_t // 12} to {hi_t // 12} years",
+                                  fix={"change": "loan.tenure_months", "to": hi_t,
+                                       "text": f"Tenure of {hi_t // 12} years or less"}
+                                  if L.tenure_months > hi_t else None)
+
+    # DB-LAP-015: excluded properties. By code: the type (plot), under construction, the officer's colony answer;
+    # the rest (litigation, another lender's charge, special-use) only the notes can show -> judgement
+    if pr is None or pr.type is None or pr.under_construction is None:
+        out["DB-LAP-015"] = Check("DB-LAP-015", "pending")
+    elif pr.type == "plot":
+        out["DB-LAP-015"] = Check("DB-LAP-015", "fail", observed="vacant plot", note="vacant plots are not accepted")
+    elif pr.under_construction:
+        out["DB-LAP-015"] = Check("DB-LAP-015", "fail", observed="under construction",
+                                  note="only completed property is accepted")
+    elif pr.colony_authorised is False:
+        out["DB-LAP-015"] = Check("DB-LAP-015", "fail", observed="colony not authorised or not regularised",
+                                  note="officer confirms the colony is not authorised, or not regularised with charges paid")
+    elif pr.colony_authorised is None:
+        out["DB-LAP-015"] = Check("DB-LAP-015", "pending", note="colony not yet confirmed by the officer")
+    elif notes:
+        out["DB-LAP-015"] = Check("DB-LAP-015", "needs_judgement",
+                                  note="completed property; the officer's notes need reading")
+    else:
+        out["DB-LAP-015"] = Check("DB-LAP-015", "pass",
+                                  note="completed; no notes, so nothing on the file shows an excluded property")
+    return out
 
 # ---------------------------------------------------------------- car-loan checks
 def car_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
@@ -547,7 +684,7 @@ def run(f: LoanFile, rules=None, as_on: datetime.date | None = None, _fixing=Tru
     elif f.product == "vehicle_loan":
         checks = car_checks(f, pol)
     else:
-        raise NotImplementedError("LAP checks: Week 9")
+        checks = lap_checks(f, pol)
     gov_id = GOVERNANCE[f.product]
     devs, gov = deviations(checks, pol, gov_id)
     checks[gov_id] = gov

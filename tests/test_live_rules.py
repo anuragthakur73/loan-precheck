@@ -108,7 +108,7 @@ def test_check_writes_nothing(tmp_path):
 
 def test_cli_exit_codes(capsys):
     assert S.main(["--check"], live()) == 0
-    assert capsys.readouterr().out.startswith("no drift: 4 policy versions, 106 rules match")
+    assert capsys.readouterr().out.startswith("no drift: 4 policy versions, 107 rules match")
     def c(s):
         rule(s, "home_loan_1.1.0", "DB-HL-030")["params"]["max_deviations_per_loan"] = 3
     assert S.main(["--check"], live(c)) == 1
@@ -159,7 +159,7 @@ def test_compare_finds_no_difference_on_the_snapshot_rules():
         assert L.compare(L.run_graph(app, g["file"], D(e["as_on"]), one if g["file"].get("notes") else None)["report"],
                          e) == []
         n += 1
-    assert n == 42                                      # Week 9 S1: F35-F37
+    assert n == 52                                      # Week 9 S1: F35-F37; S2: F38-F47 (LAP)
 
 def test_compare_reports_each_difference():
     g, e = next((g, e) for g, e in L.golden_runs() if g["golden_id"] == "F12")

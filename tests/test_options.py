@@ -5,7 +5,7 @@ import copy, datetime, json, pathlib, re
 import pytest
 from pydantic import ValidationError
 from precheck import options as O
-from precheck.engine import run, hl_checks, car_checks, deviations, GOVERNANCE, NE, DEV, OK
+from precheck.engine import run, hl_checks, car_checks, lap_checks, deviations, GOVERNANCE, NE, DEV, OK
 from precheck.report import view, to_markdown
 from precheck.rules import SnapshotRules
 from precheck.schema import LoanFile
@@ -22,7 +22,7 @@ def lf(d, as_on=None):
 
 def checked(f):
     pol = RULES.in_force(f.product, f.as_on)
-    ch = (hl_checks if f.product == "home_loan" else car_checks)(f, pol)
+    ch = {"home_loan": hl_checks, "vehicle_loan": car_checks, "lap": lap_checks}[f.product](f, pol)
     devs, gov = deviations(ch, pol, GOVERNANCE[f.product])
     ch[gov.rule_id] = gov
     return pol, ch, devs

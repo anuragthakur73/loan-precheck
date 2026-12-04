@@ -49,8 +49,26 @@ CAR_BASE = {  # F09 (age 35 here; F09 itself uses 58): every check passes
                 "accessories": 0, "extended_warranty": 0, "tcs": 0, "fuel_type": "petrol"},
     "documents": CAR_DOCS}
 
+LAP_DOCS = ["application_photo", "kyc", "bank_statement_6m", "existing_loan_statements", "salary_slips_3m",
+            "form16_or_itr_2y", "end_use_undertaking", "title_chain", "sanctioned_plan", "occupancy_certificate",
+            "encumbrance_certificate", "property_tax_receipt"]  # DB-LAP-021 (4 Dec 2026, reviewed), salaried, no rent
+LAP_BASE = {  # F38 (Week 9 S2): every LAP check passes. EMI Rs 40 lakh, 120 months, 9.5% = Rs 51,759; FOIR
+    # (51,759 + 10,000) / 1,20,000 = 51.5% (cap 60% above Rs 1 lakh); LTV 40 / 90 = 44.4% (residential, 65% up to
+    # Rs 1 crore); age 40 + 10 = 50 (65); tenure 10 years (3-15); score 760 (700; Anurag 4 Dec, F42 review)
+    "product": "lap", "as_on": "2027-01-15",
+    "loan": {"amount": 4000000, "tenure_months": 120, "rate_pa": 9.5, "purpose": "personal"},
+    "applicants": [{"role": "primary", "type": "salaried", "constitution": "individual", "age": 40,
+                    "pension_earning": False, "net_monthly_income": 120000, "total_experience_years": 15,
+                    "current_employer_months": 60, "credit_score": 760, "existing_emis": 10000, "card_outstanding": 0}],
+    "property": {"type": "residential_flat", "market_value": 9000000, "use": "residential",
+                 "rental_income_counted": False, "under_construction": False, "colony_authorised": True,
+                 "all_owners_on_loan": True, "valuation_report": True, "legal_report": True},
+    "documents": LAP_DOCS}
+
 HL_CHECKS = ["DB-HL-001", "DB-HL-002", "DB-HL-003", "DB-HL-004", "DB-HL-005", "DB-HL-007", "DB-HL-008", "DB-HL-009", "DB-HL-010",
              "DB-HL-011", "DB-HL-012", "DB-HL-021", "DB-HL-030"]
+LAP_CHECKS = ["DB-LAP-001", "DB-LAP-002", "DB-LAP-003", "DB-LAP-004", "DB-LAP-005", "DB-LAP-006", "DB-LAP-007",
+              "DB-LAP-008", "DB-LAP-009", "DB-LAP-015", "DB-LAP-019"]
 CAR_CHECKS = ["DB-VL-002", "DB-VL-003", "DB-VL-004", "DB-VL-005", "DB-VL-006", "DB-VL-007", "DB-VL-008",
               "DB-VL-009", "DB-VL-020"]
 
@@ -58,7 +76,7 @@ def run(as_on, version, status, checks_over=None, pending=(), deviations=(), fix
         options=None):
     """One expected result. Every check not named in checks_over is expected to PASS (written by hand: the facts were
     set up so they pass; tests/test_golden.py re-checks the numeric ones against the policy text)."""
-    names = HL_CHECKS if product == "home_loan" else CAR_CHECKS
+    names = {"home_loan": HL_CHECKS, "lap": LAP_CHECKS}.get(product, CAR_CHECKS)
     checks = {c: "pass" for c in names}
     checks.update(checks_over or {})
     return {"as_on": as_on, "policy_version": version, "status": status, "pending": list(pending), "checks": checks,
@@ -337,6 +355,60 @@ G = [
           options=[({"applicants[0].existing_emis": 0}, OK, []),
                    ({"loan.tenure_months": 276}, OK, []),
                    ({"loan.amount": 5750000}, OK, [])])]),
+    # ---- Week 9 S2: loan against property v1.0 (Anurag's decisions 4 Dec 2026: DB-LAP-021 documents; the officer
+    # always confirms the colony and that every owner is on the loan; purposes = the policy's three; 1 year of ITR
+    # deviable). Base figures in LAP_BASE. Expected results from the LAP policy TEXT.
+    ("F38", "LAP, salaried, residential flat, everything in order", LAP_BASE, {},
+     [run("2027-01-15", "1.0.0", OK, product="lap", options=[])]),
+    ("F39", "LAP LTV: Rs 40 lakh on a Rs 55 lakh residential flat is 72.7% against 65%", LAP_BASE,
+     # 65% of Rs 55 lakh = Rs 35,75,000; FOIR at the lower amount only falls
+     {"property": {"market_value": 5500000}},
+     [run("2027-01-15", "1.0.0", NE, {"DB-LAP-007": "fail"}, product="lap",
+          fix=[("DB-LAP-007", "Reduce the loan to Rs 35,75,000 (65% of the valuer's Rs 55,00,000; no deviation on LTV)")],
+          options=[({"loan.amount": 3575000}, OK, [])])]),
+    ("F40", "LAP LTV, commercial shop: Rs 40 lakh on Rs 70 lakh is 57.1% against 55% (residential would pass at 65%)",
+     LAP_BASE, {"property": {"type": "commercial", "use": "commercial", "market_value": 7000000}},
+     [run("2027-01-15", "1.0.0", NE, {"DB-LAP-007": "fail"}, product="lap",
+          fix=[("DB-LAP-007", "Reduce the loan to Rs 38,50,000 (55% of the valuer's Rs 70,00,000; no deviation on LTV)")],
+          options=[({"loan.amount": 3850000}, OK, [])])]),
+    ("F41", "LAP rent counted: FOIR 68.1% without the rent, 57.4% with 75% of Rs 30,000 rent", LAP_BASE,
+     # existing EMIs Rs 30,000: (51,759 + 30,000) / 1,20,000 = 68.1%; with 75% of the rent, NMI Rs 1,42,500:
+     # 81,759 / 1,42,500 = 57.4% (cap 60%). Registered lease and 6 months' rent credits on file (DB-LAP-008, -021)
+     {"applicants": [{**LAP_BASE["applicants"][0], "existing_emis": 30000}],
+      "property": {"rental_income_counted": True, "rental_income_monthly": 30000},
+      "documents": LAP_DOCS + ["registered_lease", "rent_credits_6m"]},
+     [run("2027-01-15", "1.0.0", OK, product="lap", options=[])]),
+    # Anurag, 4 Dec (review): "a score of 700 and above is acceptable with no deviation" - DB-LAP-005 changed from 720
+    # (700-719 a deviation) to 700, no deviation; below 700 declined, not deviable (DB-LAP-019)
+    ("F42", "LAP credit score 710: acceptable, no deviation (minimum 700 from 4 Dec)", LAP_BASE,
+     {"applicants": [{**LAP_BASE["applicants"][0], "credit_score": 710}]},
+     [run("2027-01-15", "1.0.0", OK, product="lap", options=[])]),
+    ("F43", "LAP no credit history: not eligible for LAP (unlike home loan)", LAP_BASE,
+     {"applicants": [{**LAP_BASE["applicants"][0], "credit_score": -1}]},
+     [run("2027-01-15", "1.0.0", NE, {"DB-LAP-005": "fail"}, product="lap", options=[])]),
+    ("F44", "LAP tenure 18 years: above 15, not deviable", LAP_BASE,
+     # 216 months: EMI Rs 38,716, FOIR 40.6%, age 58; 180 months: EMI Rs 41,769, FOIR 43.1%
+     {"loan": {"tenure_months": 216}},
+     [run("2027-01-15", "1.0.0", NE, {"DB-LAP-009": "fail"}, product="lap",
+          fix=[("DB-LAP-009", "Tenure of 15 years or less")],
+          options=[({"loan.tenure_months": 180}, OK, [])])]),
+    ("F45", "LAP self-employed with 1 year of ITR, customer cannot produce the second: ITR deviation", LAP_BASE,
+     # ITR income Rs 18,00,000 = Rs 1,50,000 a month: FOIR 61,759 / 1,50,000 = 41.2%; vintage 8 years (3); age 50
+     # at maturity (70). Anurag 4 Dec: 1 year of ITR deviable for LAP too; the 2-year ITR is then not chased
+     {"applicants": [{"role": "primary", "type": "self_employed_non_professional", "constitution": "individual",
+                      "age": 40, "pension_earning": False, "annual_income_itr": 1800000, "business_vintage_years": 8,
+                      "itr_years": 1, "second_itr_obtainable": False, "credit_score": 760, "existing_emis": 10000,
+                      "card_outstanding": 0}],
+      "documents": [d for d in LAP_DOCS if d not in ("salary_slips_3m", "form16_or_itr_2y")]
+                   + ["financials_2y_ca", "business_proof"]},
+     [run("2027-01-15", "1.0.0", DEV, {"DB-LAP-004": "deviation"}, deviations=["DB-LAP-004"], product="lap",
+          options=[])]),
+    ("F46", "LAP on a vacant plot: excluded property", LAP_BASE, {"property": {"type": "plot"}},
+     [run("2027-01-15", "1.0.0", NE, {"DB-LAP-015": "fail"}, product="lap", options=[])]),
+    ("F47", "LAP colony and owners not yet confirmed by the officer", LAP_BASE,
+     {"property": {"colony_authorised": None, "all_owners_on_loan": None}},
+     [run("2027-01-15", "1.0.0", Q, {"DB-LAP-002": "pending", "DB-LAP-015": "pending"}, product="lap",
+          pending=["property.colony_authorised", "property.all_owners_on_loan"], options=[])]),
 ]
 
 def numbers(f: dict) -> dict:
@@ -348,6 +420,9 @@ def numbers(f: dict) -> dict:
     earners = [x for x in f["applicants"] if x["role"] == "primary" or x.get("income_counted", True)]
     e = emi(loan["amount"], loan["rate_pa"], loan["tenure_months"])
     nmi = sum(x.get("net_monthly_income") or (x.get("annual_income_itr") or 0) / 12 for x in earners)
+    pr = f.get("property") or {}
+    if f["product"] == "lap" and pr.get("rental_income_counted"):       # DB-LAP-008: 75% of the rent counted
+        nmi += 0.75 * (pr.get("rental_income_monthly") or 0)
     obligations = e + sum((x.get("existing_emis") or 0) + 0.05 * (x.get("card_outstanding") or 0) for x in f["applicants"])
     oldest = max(earners, key=lambda x: (x.get("age") or 0, x["role"] == "primary"))
     out = {"emi": e, "nmi": round(nmi, 2), "foir_pct": round(100 * obligations / nmi, 1) if nmi else None,
@@ -369,7 +444,9 @@ def numbers(f: dict) -> dict:
         tested = [b] + [x for x in cos if x.get("relationship") not in ("son", "daughter", "parent", "spouse")]
         w = max(tested, key=lambda x: x["age"] + yrs - lim(x))
         out["family_basis"] = {"age_at_maturity": round(w["age"] + yrs, 2), "limit": lim(w)}
-    if f["product"] == "home_loan":
+    if f["product"] == "lap":                                  # DB-LAP-007: on the bank valuer's market value
+        out["ltv_pct"] = round(100 * loan["amount"] / f["property"]["market_value"], 2)
+    elif f["product"] == "home_loan":
         out["ltv_pct"] = round(100 * loan["amount"] / f["property"]["cost"], 2)              # on cost (v1.0)
         mv = f["property"].get("market_value")
         out["ltv_pct_lower_value"] = round(100 * loan["amount"] / min(f["property"]["cost"], mv), 2) if mv else None

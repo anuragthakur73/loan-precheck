@@ -14,7 +14,9 @@ OUT = ROOT / "docs" / "reports"
 EXAMPLES = {"F01": "Eligible", "F04": "Eligible – Deviation Approval Required", "F12": "Not Eligible (3 deviations)",
             "F13": "Query – Pending Documents", "F08": "Car loan, Not Eligible (90% of on-road price)",
             "F17": "Not Eligible: notes show commercial use (judgement check)",
-            "F19": "Query: officer to confirm (judgement check undecided)"}
+            "F19": "Query: officer to confirm (judgement check undecided)",
+            "F36": "Options: two existing loans, each closed on its own (Week 9 S1)",
+            "F39": "Loan against property, Not Eligible on LTV, with its re-checked option (Week 9 S2)"}
 
 def build(rules=None) -> dict[str, str]:
     rules = rules or SnapshotRules()

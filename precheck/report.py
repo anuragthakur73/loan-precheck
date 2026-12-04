@@ -41,7 +41,12 @@ WHAT = {"DB-HL-001": ("Purpose", "text"), "DB-HL-002": ("Property and use", "tex
         "DB-HL-030": ("Deviations on the file", "n"), "DB-VL-002": ("Applicant type", "text"),
         "DB-VL-003": ("Age at maturity", "yrs"), "DB-VL-004": ("Annual income", "rs"), "DB-VL-005": ("Credit score", "n"),
         "DB-VL-006": ("Loan amount", "rs"), "DB-VL-007": ("Loan vs finance limit", "rs"), "DB-VL-008": ("FOIR", "pct"),
-        "DB-VL-009": ("Tenure", "months"), "DB-VL-020": ("Deviations on the file", "n")}
+        "DB-VL-009": ("Tenure", "months"), "DB-VL-020": ("Deviations on the file", "n"),
+        "DB-LAP-001": ("End use", "text"), "DB-LAP-002": ("Applicants and owners", "text"),
+        "DB-LAP-003": ("Age at maturity", "yrs"), "DB-LAP-004": ("Income", "rs"), "DB-LAP-005": ("Credit score", "n"),
+        "DB-LAP-006": ("Loan amount", "rs"), "DB-LAP-007": ("LTV", "pct"), "DB-LAP-008": ("FOIR", "pct"),
+        "DB-LAP-009": ("Tenure", "yrs"), "DB-LAP-015": ("Property accepted", "text"),
+        "DB-LAP-019": ("Deviations on the file", "n")}
 ALLOWED = {"age_years": "up to {v} years beyond the maximum age", "foir_pp": "up to {v} percentage points above the cap",
            "score_floor": "score down to {v}", "income_below_min_pct": "income up to {v}% below the minimum",
            "amount_above_max_pct": "amount up to {v}% above the maximum", "tenure_years": "up to {v} years beyond the maximum tenure",
@@ -50,7 +55,7 @@ ALLOWED = {"age_years": "up to {v} years beyond the maximum age", "foir_pp": "up
            "itr_years_short": "ITR for {v} year less than required, if the customer cannot produce it"}
 
 # observed must be AT LEAST the limit for these; for every other check it must be AT MOST the limit
-MINIMUM = {"DB-HL-005", "DB-HL-007", "DB-HL-021", "DB-VL-004", "DB-VL-005"}
+MINIMUM = {"DB-HL-005", "DB-HL-007", "DB-HL-021", "DB-VL-004", "DB-VL-005", "DB-LAP-004", "DB-LAP-005"}
 
 def _note(note: str, gov: str | None, allowed: dict) -> str:
     """Engine notes carry param keys ('deviation allowed by DB-HL-030 (score_floor 680)'); officers get words."""
@@ -121,7 +126,10 @@ def rbi(ref: dict | None) -> tuple[str, str | None]:
 # what the officer confirms for an undecided judgement check (1 Dec, Anurag's read of F19)
 CONFIRM = {"DB-HL-001": "What the loan will pay for",
            "DB-HL-002": "How the property will be used (any part for business or a shop?) and that it is not in an "
-                        "unauthorised colony"}
+                        "unauthorised colony",
+           "DB-LAP-001": "What the money will be used for (not shares, gold, land speculation or lending on)",
+           "DB-LAP-015": "That the property is not under litigation, not mortgaged to another lender (unless taken "
+                         "over), and not agricultural, industrial or special-use"}
 
 def _deviable(pol, gov, rid, dev_key) -> bool:
     if pol is None or gov not in pol.rules:
@@ -220,7 +228,7 @@ def view(r: dict, pol, answers=()) -> dict:
         what, unit = WHAT.get(rid, (rid, "n"))
         rb, rb_url = rbi(c["rbi_ref"])
         unit_txt = ""
-        if rid == "DB-HL-005" and pol and c["limit"] is not None:  # which minimum was applied says the period
+        if rid in ("DB-HL-005", "DB-LAP-004") and pol and c["limit"] is not None:  # which minimum was applied says the period
             p5 = pol.params(rid)
             if c["limit"] == (p5.get("salaried") or {}).get("min_net_monthly_income"):
                 unit_txt = " a month"

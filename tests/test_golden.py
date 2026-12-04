@@ -18,7 +18,7 @@ RUN_IDS = [f'{g["golden_id"]}@{r["as_on"]}' for g, r in RUNS]
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 
 def test_golden_set_is_complete_and_built_from_source():
-    assert len(FILES) == 37 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
+    assert len(FILES) == 47 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
                                                "F11", "F12", "F13", "F14"}            # the 14 in the Week 7 plan
     assert FILES == build(), "golden/*.json differ from golden/build.py: run python -m golden.build"
 
@@ -97,6 +97,22 @@ def test_expected_checks_agree_with_policy_text(gid, run):
         assert c["DB-HL-003"] == ("pass" if a["constitution"] == "individual" else "fail")
         if f["property"].get("residual_life_years") is not None:
             assert c["DB-HL-021"] == ("pass" if f["property"]["residual_life_years"] >= n["tenure_years"] + 5 else "fail")
+    elif f["product"] == "lap":                             # LAP v1.0 text (Week 9 S2)
+        pr = f["property"]
+        # DB-LAP-007: residential 65% up to Rs 1 crore, 60% above; commercial 55%; on the valuer's value; not deviable
+        cap = 55 if pr["use"] == "commercial" else (65 if loan["amount"] <= 10000000 else 60)
+        assert c["DB-LAP-007"] == ("pass" if n["ltv_pct"] <= cap + 1e-9 else "fail")
+        # DB-LAP-008: 50% up to Rs 50,000, 55% up to Rs 1 lakh, 60% above (NMI with 75% of a counted rent); +5 deviable
+        assert c["DB-LAP-008"] == numeric_status(n["foir_pct"], 50 if n["nmi"] <= 50000 else 55 if n["nmi"] <= 100000
+                                                 else 60, 5, True)
+        assert c["DB-LAP-009"] == ("pass" if 3 <= n["tenure_years"] <= 15 else "fail")          # not deviable (2 Dec)
+        fb = n["family_basis"]
+        assert c["DB-LAP-003"] == numeric_status(fb["age_at_maturity"], fb["limit"], 2, True)
+        s = a["credit_score"]                               # DB-LAP-005 (4 Dec): 700, no deviation; no history: not eligible
+        assert c["DB-LAP-005"] == ("fail" if s == -1 else numeric_status(s, 700, 0, False, higher_is_worse=False))
+        assert c["DB-LAP-006"] == ("pass" if 1000000 <= loan["amount"] <= 50000000 else "fail")
+        if pr["type"] == "plot" or pr["under_construction"] or pr["colony_authorised"] is False:   # DB-LAP-015
+            assert c["DB-LAP-015"] == "fail"
     else:
         assert c["DB-VL-007"] == ("pass" if loan["amount"] <= 0.9 * n["on_road"] else "fail")   # never deviable
         # DB-VL-004/008: income of everyone whose income is used; DB-VL-003: "the oldest earning co-applicant" (S5)
@@ -112,7 +128,7 @@ def test_status_follows_the_order_of_precedence(gid, run):
     c = run["checks"]
     devs = [k for k, s in c.items() if s == "deviation"]
     assert sorted(devs) == sorted(run["deviations"])
-    gov = "DB-HL-030" if "DB-HL-030" in c else "DB-VL-020"
+    gov = "DB-HL-030" if "DB-HL-030" in c else "DB-LAP-019" if "DB-LAP-019" in c else "DB-VL-020"
     assert c[gov] == ("fail" if len(devs) > 2 else "pass")
     if any(s == "fail" for s in c.values()):            # 3 Dec (B03): a failure first, even with items missing
         want = NE
@@ -134,7 +150,9 @@ def test_status_follows_the_order_of_precedence(gid, run):
     # DB-HL-005 for a self-employed applicant: ITR years, like vintage, are time, not figures (F30 on v1.0, 3 Dec)
     # FOIR far over on a home loan (F36): no per-rule fix either; from Week 9 S1 the whole-file options cover it
     # (tests/test_options.py), as they do the car FOIR / income multiple cases
-    no_fix = judged | {"DB-HL-005", "DB-HL-011", "DB-VL-004", "DB-VL-006", "DB-VL-008", "DB-HL-030", "DB-VL-020"}
+    # LAP (Week 9 S2): no-credit-history and an excluded property are not cured by figures (F43, F46)
+    no_fix = judged | {"DB-HL-005", "DB-HL-011", "DB-VL-004", "DB-VL-006", "DB-VL-008", "DB-HL-030", "DB-VL-020",
+                       "DB-LAP-001", "DB-LAP-002", "DB-LAP-004", "DB-LAP-005", "DB-LAP-008", "DB-LAP-015", "DB-LAP-019"}
     if want == NE and not any(s == "fail" and k not in no_fix for k, s in c.items()):
         assert not run["fix"]
     else:

@@ -1,0 +1,99 @@
+{
+  "golden_id": "F46",
+  "title": "LAP on a vacant plot: excluded property",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-04",
+  "review_comment": "Agree",
+  "file": {
+    "file_id": "F46",
+    "product": "lap",
+    "as_on": "2027-01-15",
+    "loan": {
+      "amount": 4000000,
+      "tenure_months": 120,
+      "rate_pa": 9.5,
+      "purpose": "personal"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 40,
+        "pension_earning": false,
+        "net_monthly_income": 120000,
+        "total_experience_years": 15,
+        "current_employer_months": 60,
+        "credit_score": 760,
+        "existing_emis": 10000,
+        "card_outstanding": 0
+      }
+    ],
+    "property": {
+      "type": "plot",
+      "market_value": 9000000,
+      "use": "residential",
+      "rental_income_counted": false,
+      "under_construction": false,
+      "colony_authorised": true,
+      "all_owners_on_loan": true,
+      "valuation_report": true,
+      "legal_report": true
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "bank_statement_6m",
+      "existing_loan_statements",
+      "salary_slips_3m",
+      "form16_or_itr_2y",
+      "end_use_undertaking",
+      "title_chain",
+      "sanctioned_plan",
+      "occupancy_certificate",
+      "encumbrance_certificate",
+      "property_tax_receipt"
+    ]
+  },
+  "numbers": {
+    "emi": 51759,
+    "nmi": 120000,
+    "foir_pct": 51.5,
+    "tenure_years": 10.0,
+    "age_at_maturity": 50.0,
+    "oldest_earner_age_at_maturity": 50.0,
+    "oldest_earner_type": "salaried",
+    "family_basis": {
+      "age_at_maturity": 50.0,
+      "limit": 65
+    },
+    "ltv_pct": 44.44
+  },
+  "expected": [
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.0.0",
+      "status": "Not Eligible",
+      "pending": [],
+      "checks": {
+        "DB-LAP-001": "pass",
+        "DB-LAP-002": "pass",
+        "DB-LAP-003": "pass",
+        "DB-LAP-004": "pass",
+        "DB-LAP-005": "pass",
+        "DB-LAP-006": "pass",
+        "DB-LAP-007": "pass",
+        "DB-LAP-008": "pass",
+        "DB-LAP-009": "pass",
+        "DB-LAP-015": "fail",
+        "DB-LAP-019": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": [],
+      "confirm": [],
+      "options": []
+    }
+  ]
+}

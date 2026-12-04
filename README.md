@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/anuragthakur73/loan-precheck/actions/workflows/ci.yml/badge.svg)](https://github.com/anuragthakur73/loan-precheck/actions/workflows/ci.yml)
 
-**Before a branch officer submits a home-loan or car-loan file, list what is still pending and which policy checks
+**Before a branch officer submits a home-loan, car-loan or loan-against-property file, list what is still pending and which policy checks
 fail or need deviation approval, each with the bank rule, its version and the RBI clause behind it.**
 
 Status: Week 8 — the checks (Week 7, all 19 golden results pass offline) now run as a **LangGraph workflow**: a
@@ -10,8 +10,11 @@ missing fact pauses the file and asks the officer, and a paused file resumes lat
 from 1A give the same 19/19, and a drift check fails if the saved rules differ from 1A. Each check writes an **officer
 report** (Markdown + HTML: [example](docs/reports/F12.md)), and an eval scores every golden file in CI. Officer's notes
 are read against the two text-only rules (DB-HL-001 purpose, DB-HL-002 excluded property or use) by 1A's `/v1/answer`:
-a clean, cited answer decides; anything else goes back to the officer ("officer to confirm"). Next: car golden
-files, then LAP.
+a clean, cited answer decides; anything else goes back to the officer ("officer to confirm").
+
+Week 9: a Not Eligible or deviation file gets **up to three options** — changes to the loan amount, the tenure or an
+existing loan, each run through the same checks again ([ADR-006](docs/adr/006-options.md), [example](docs/reports/F36.md));
+and **loan against property** is checked end to end ([ADR-007](docs/adr/007-lap.md), [example](docs/reports/F39.md)).
 
 ## Why
 Three branch officers (28 Nov 2026) check documents against the checklist first; two of three check policy from
@@ -42,14 +45,14 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 | `precheck/engine.py` | Code checks (DB-HL-003 … -021, DB-VL-002 … -009) reading only the params of the rules in force; deviations from DB-HL-030 / DB-VL-020; status; fixes that are re-checked before they are shown |
 | `precheck/rules.py`, `rules_snapshot/` | Rules by product and date from 1A's `GET /v1/rules` — saved responses (offline) or the live API |
 | `precheck/judge.py` | Judgement checks: one `/v1/answer` call per rule, only when the notes need reading; never a guess (the model is asked whether the notes show something the rule excludes; a pass needs the rule cited at the version in force and no condition) |
-| `precheck/report.py`, `docs/reports/` | The officer's report, Markdown and a static HTML page from one view: 1. pending, 2. every check with rule, version, date in force and RBI paragraph, 3. deviations (approver, limit, no prediction), 4. re-checked fix. Examples, one per status: [F01](docs/reports/F01.md) · [F04](docs/reports/F04.md) · [F12](docs/reports/F12.md) · [F13](docs/reports/F13.md) · [F08 car](docs/reports/F08.md) · [F17 notes: commercial use](docs/reports/F17.md) · [F19 officer to confirm](docs/reports/F19.md) |
+| `precheck/report.py`, `docs/reports/` | The officer's report, Markdown and a static HTML page from one view: 1. pending, 2. every check with rule, version, date in force and RBI paragraph, 3. deviations (approver, limit, no prediction), 4. options, each re-checked. Examples, one per status: [F01](docs/reports/F01.md) · [F04](docs/reports/F04.md) · [F12](docs/reports/F12.md) · [F13](docs/reports/F13.md) · [F08 car](docs/reports/F08.md) · [F17 notes: commercial use](docs/reports/F17.md) · [F19 officer to confirm](docs/reports/F19.md) · [F36 options](docs/reports/F36.md) · [F39 LAP](docs/reports/F39.md) |
 | `eval/run_eval.py`, `eval/recorded_answers.json` | Scores every golden run (judgement checks: recorded 1A answers offline, live with `--api`, `--record`, `--repeat 3`): **missed pending items** and **wrongly passed files** (target 0, a CI gate), check and status accuracy, citation coverage; says how many golden files a banker has reviewed |
 | `scripts/` | `snapshot_rules.py` saves the rules and, with `--check`, fails on any drift from live 1A; `live_golden.py` runs every golden file on live rules; `build_reports.py` rewrites `docs/reports/` |
-| `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 |
-| `golden/` | 37 golden files (13 car), 42 expected results (F05, F11, F16, F30, F34 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
+| `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 / DB-LAP-021 |
+| `golden/` | 47 golden files (13 car, 10 LAP), 52 expected results (F05, F11, F16, F30, F34 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
 | `banker/` | The banker set: loan files written by Anurag with his expected result before any run, never used for tuning; each disagreement and decision recorded in [banker/README.md](banker/README.md) |
 | `tests/` | Schema, completeness, golden-data, engine, workflow, live-rules, report and eval tests (offline, sockets blocked) |
-| `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status · [003](docs/adr/003-langgraph-workflow.md) LangGraph workflow, pause and resume · [004](docs/adr/004-officer-report-and-eval.md) officer report and eval · [005](docs/adr/005-judgement-checks.md) judgement checks · [006](docs/adr/006-options.md) options, each re-checked |
+| `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status · [003](docs/adr/003-langgraph-workflow.md) LangGraph workflow, pause and resume · [004](docs/adr/004-officer-report-and-eval.md) officer report and eval · [005](docs/adr/005-judgement-checks.md) judgement checks · [006](docs/adr/006-options.md) options, each re-checked · [007](docs/adr/007-lap.md) loan against property |
 
 ## Run (Windows, PowerShell)
 ```powershell
@@ -85,18 +88,18 @@ Bank's choice, 2 Dec 2026). The two deviations on the file are within what DB-HL
 Changes re-checked: a tenure of 30 years → Eligible – Deviation Approval Required (the score and FOIR deviations remain
 for approval).
 
-## Eval (offline, 42 golden runs)
+## Eval (offline, 52 golden runs)
 | Metric | Result | Target |
 |---|---|---|
-| Missed pending items (incl. "officer to confirm") | 0 of 8 | 0 |
-| Wrongly passed files | 0 of 42 | 0 |
-| Check accuracy | 494/494 | – |
-| Status accuracy | 42/42 | – |
-| Results citing rule version | 494/494 | 100% |
-| Options failing re-check (Week 9 S1) | 0 of 28 | 0 |
-| Options as expected (F35–F37) | 3/3 | – |
+| Missed pending items (incl. "officer to confirm") | 0 of 10 | 0 |
+| Wrongly passed files | 0 of 52 | 0 |
+| Check accuracy | 604/604 | – |
+| Status accuracy | 52/52 | – |
+| Results citing rule version | 604/604 | 100% |
+| Options failing re-check (Week 9 S1) | 0 of 31 | 0 |
+| Options as expected (F35–F47) | 13/13 | – |
 
-**Golden files reviewed by a banker: 37 of 37** (Anurag, 2-4 Dec 2026; F35–F37, the options files, on 4 Dec; F27 re-reviewed and F33, F34 reviewed on 4 Dec
+**Golden files reviewed by a banker: 47 of 47** (Anurag, 2-4 Dec 2026; F38–F47, the LAP files, on 4 Dec; F35–F37, the options files, on 4 Dec; F27 re-reviewed and F33, F34 reviewed on 4 Dec
 after his decision on banker file B08). The expected results were written by Claude from the policy text; the review
 changed the policy once (no tenure deviation in home-loan v1.1) and added one required fact (the officer confirms the
 colony). The set still has only 8 pending items to miss. The judgement answers used offline were recorded live (1 Dec
@@ -144,6 +147,16 @@ status, and changed what a Query report says - [banker/README.md](banker/README.
 | F35 | Options: LTV 87.5% and age 70 at maturity both fail | Not Eligible; pairs: 20 years and Rs 64 lakh → Eligible; 22 years and Rs 64 lakh → age deviation |
 | F36 | Options: FOIR 70.1% with a car loan and a personal loan | Not Eligible; close the personal loan → Eligible; close the car loan → FOIR deviation; Rs 46 lakh → Eligible |
 | F37 | Options on a deviation file: FOIR 61.7% | Deviation; close the existing loans, 23 years, or Rs 57.5 lakh → each Eligible |
+| F38 | LAP: salaried, residential flat, everything in order | Eligible |
+| F39 | LAP: Rs 40 lakh on a Rs 55 lakh flat, LTV 72.7% against 65% | Not Eligible; option Rs 35,75,000 → Eligible |
+| F40 | LAP: commercial shop, LTV 57.1% against 55% | Not Eligible; option Rs 38,50,000 → Eligible |
+| F41 | LAP: FOIR 68.1% without rent, 57.4% with 75% of Rs 30,000 rent | Eligible |
+| F42 | LAP: credit score 710 | Eligible (minimum 700, no deviation: Anurag's review, 4 Dec) |
+| F43 | LAP: no credit history | Not Eligible (not eligible for LAP); no option |
+| F44 | LAP: tenure 18 years | Not Eligible (3–15 years, not deviable); option 15 years → Eligible |
+| F45 | LAP: self-employed, 1 year of ITR, second not obtainable | Deviation (ITR), Regional Credit Head |
+| F46 | LAP: vacant plot | Not Eligible (excluded property); no option |
+| F47 | LAP: colony and owners not yet confirmed | Query: officer to confirm both |
 
 **Reviewing a golden file:** open `golden/reviews.csv` (Excel is fine), fill `reviewed_by`, `reviewed_on`
 (YYYY-MM-DD) and an optional `comment` on its row, save as CSV, then run `python -m golden.build`. Do not edit

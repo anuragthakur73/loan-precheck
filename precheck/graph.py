@@ -174,7 +174,7 @@ def build(rules=None, checkpointer=None, onea=None):
         elif f.product == "vehicle_loan":
             checks = engine.car_checks(f, pol)
         else:
-            raise NotImplementedError("LAP checks: Week 9")
+            checks = engine.lap_checks(f, pol)
         gov_id = GOVERNANCE[f.product]
         devs, gov = engine.deviations(checks, pol, gov_id)
         checks[gov_id] = gov

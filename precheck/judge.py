@@ -23,7 +23,15 @@ QUESTION = {
                   "DB-HL-001 is about what the loan pays for; how the property will be used is covered by another rule."),
     "DB-HL-002": ("do the officer's notes show a property or a use that rule DB-HL-002 excludes",
                   "The sanctioned building plan is on file."),
+    # LAP (Week 9 S2): same standard - what the notes SHOW, each rule on its own ground
+    "DB-LAP-001": ("do the officer's notes show that the money would be used for something that rule DB-LAP-001 does "
+                   "not allow",
+                   "DB-LAP-001 is about what the money will be used for; the property itself is covered by another rule."),
+    "DB-LAP-015": ("do the officer's notes show a property that rule DB-LAP-015 excludes",
+                   "The property is completed and the officer has confirmed the colony; DB-LAP-015 is about the "
+                   "property, not what the money will be used for."),
 }
+PRODUCT_WORDS = {"home_loan": "Home loan", "lap": "Loan against property", "vehicle_loan": "Car loan"}
 RULE_ID = re.compile(r"\bDB-[A-Z]{2}-\d{3}\b")
 MAX_Q = 1000                                   # 1A /v1/answer limit on the question
 # conditions only; "may" is left out on purpose: the rules themselves say "a home loan may be used to ..."
@@ -43,7 +51,7 @@ def facts(f) -> str:
 def question(rule_id: str, title: str, f) -> tuple[str, bool]:
     """(question for /v1/answer, notes_cut). Notes are cut to fit 1A's 1000-character limit; a cut is reported."""
     q, scope = QUESTION[rule_id]
-    head = (f"Home loan pre-submission check against Demo Bank rule {rule_id} ({title}). Facts from the loan file: "
+    head = (f"{PRODUCT_WORDS[f.product]} pre-submission check against Demo Bank rule {rule_id} ({title}). Facts from the loan file: "
             f"{facts(f)}. {scope} ")
     tail = (f" Question: {q}? Start your answer with Yes, No or Unclear and answer only about rule {rule_id}. Answer No if "
             "the notes show nothing that the rule excludes; answer Unclear only if the notes mention something the rule "

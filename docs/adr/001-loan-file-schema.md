@@ -63,3 +63,9 @@ New optional field on each applicant: `existing_loans: [{kind, emi}]` (kind: hom
 education, gold, consumer, business, lap, other). It lets the options close one existing loan at a time (Anurag, 4
 Dec). The EMIs must add up to `existing_emis` (else the file is rejected); given alone, they set it. Optional: a file
 with only the total is checked exactly as before.
+
+## 4 Dec 2026 (Week 9 S2, ADR-007): LAP
+LAP purposes are now the policy's own list (DB-LAP-001): `personal`, `own_business`, `takeover` (Anurag, 4 Dec;
+education, medical, a wedding and debt consolidation are personal). New fact `property.all_owners_on_loan`, confirmed
+by the officer (DB-LAP-002); `property.colony_authorised` is confirmed for LAP too (DB-LAP-015). Document codes for
+DB-LAP-021: `end_use_undertaking`, `takeover_loan_statement`, `registered_lease`, `rent_credits_6m`.

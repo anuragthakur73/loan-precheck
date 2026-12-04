@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-submission check F39: Not Eligible</title><style>
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d232b;max-width:1060px;margin:28px auto;padding:0 18px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 8px;border-bottom:1px solid #d9dee5;padding-bottom:4px}
+.sub{color:#56606c;margin:0 0 16px}.status{border-radius:8px;padding:12px 16px;margin:12px 0;border:1px solid}
+.status b{font-size:18px;display:block;margin-bottom:2px}.status ul{margin:6px 0 6px 18px;padding:0}
+.status b.next{font-size:15px;margin-top:4px}
+.s-ok{background:#eaf6ee;border-color:#9fd0ae}.s-dev{background:#fff6e3;border-color:#ecc77a}
+.s-ne{background:#fdecec;border-color:#e6a3a3}.s-q{background:#eaf1fb;border-color:#9dbbe6}
+.note{background:#f4f5f7;border-left:4px solid #8a94a1;padding:6px 10px;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #d9dee5;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f4f6f9;font-weight:600}td.r-pass{color:#1e6b36}td.r-fail{color:#a01d1d;font-weight:600}
+td.r-deviation{color:#8a5a00;font-weight:600}td.r-pending,td.r-needs_judgement{color:#2a5aa0;font-weight:600}
+small{color:#56606c}td.nw,th.nw{white-space:nowrap}a{color:#1f5fbf}footer{margin-top:28px;color:#56606c;font-size:13px}
+@media print{body{margin:0;max-width:none}a{color:inherit}}
+</style></head><body>
+<h1>Pre-submission check: F39 · Loan against property</h1>
+<p class="sub">Checked as on <b>15 Jan 2027</b> against Demo Bank loan against property policy v1.0.0 (draft, in force from 1 Jan 2027).</p>
+<div class="status s-ne"><b>Not Eligible</b>Do not submit as it is, because:<ul><li>Loan-to-value (LTV) limits (DB-LAP-007): 72.73% on the file against at most 65%; no deviation is allowed on this rule.</li></ul><b class="next">Next step: do not submit as it is. Discuss the option in section 4 with the customer: loan amount Rs 35,75,000 instead of Rs 40,00,000 (re-checked: no failure and no deviation).</b></div>
+<div class="note"><b>Note:</b> Policy v1.0.0 is a draft: not yet approved by the bank. Results show what it would require; confirm with credit before relying on them.</div>
+<h2>1. Pending before submission</h2>
+<p>Nothing pending.</p>
+<h2>2. Policy checks</h2><table><tr><th>Rule</th><th>Check</th><th>Result</th><th>On the file</th><th>Policy limit</th><th>Version · in force from</th><th>RBI</th></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/lap_v1.yaml">DB-LAP-001</a></td><td>Purposes and prohibited uses</td><td class="r-pass">Pass</td><td class="nw">personal</td><td class="nw">–</td><td>v1.0.0 · 1 Jan 2027</td><td><a href="https://www.rbi.org.in/ScriptS/BS_ViewMasDirections.aspx?id=13156">RBI (Commercial Banks – Credit Facilities) Directions, 2025, para 36</a></td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/lap_v1.yaml">DB-LAP-002</a></td><td>Eligible applicants and property owners</td><td class="r-pass">Pass</td><td class="nw">individual</td><td class="nw">–</td><td>v1.0.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/lap_v1.yaml">DB-LAP-003</a></td><td>Age at entry and at maturity</td><td class="r-pass">Pass</td><td class="nw">50 years</td><td class="nw">at most 65 years</td><td>v1.0.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/lap_v1.yaml">DB-LAP-004</a></td><td>Minimum income and work history</td><td class="r-pass">Pass</td><td class="nw">Rs 1,20,000 a month</td><td class="nw">at least Rs 25,000 a month</td><td>v1.0.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/lap_v1.yaml">DB-LAP-005</a></td><td>Credit score</td><td class="r-pass">Pass</td><td class="nw">760</td><td class="nw">at least 700</td><td>v1.0.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/lap_v1.yaml">DB-LAP-006</a></td><td>Loan amount limits</td><td class="r-pass">Pass</td><td class="nw">Rs 40,00,000</td><td class="nw">–</td><td>v1.0.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/lap_v1.yaml">DB-LAP-007</a></td><td>Loan-to-value (LTV) limits<br><small>residential property, on the valuer&#x27;s market value</small></td><td class="r-fail">Fails</td><td class="nw">72.73%</td><td class="nw">at most 65%</td><td>v1.0.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/lap_v1.yaml">DB-LAP-008</a></td><td>Repayment capacity (FOIR) and rental income</td><td class="r-pass">Pass</td><td class="nw">51.5%</td><td class="nw">at most 60%</td><td>v1.0.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/lap_v1.yaml">DB-LAP-009</a></td><td>Tenure and repayment form</td><td class="r-pass">Pass</td><td class="nw">10 years</td><td class="nw">at most 15 years</td><td>v1.0.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/lap_v1.yaml">DB-LAP-015</a></td><td>Acceptable and excluded properties<br><small>completed; no notes, so nothing on the file shows an excluded property</small></td><td class="r-pass">Pass</td><td class="nw">–</td><td class="nw">–</td><td>v1.0.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+<tr><td class="nw"><a href="https://github.com/anuragthakur73/bank-policy-qa/blob/main/policy/demo_bank/lap_v1.yaml">DB-LAP-019</a></td><td>Deviations</td><td class="r-pass">Pass</td><td class="nw">0</td><td class="nw">at most 2</td><td>v1.0.0 · 1 Jan 2027</td><td>Bank rule only</td></tr>
+</table><h2>3. Deviations: approval required</h2>
+<p>None.</p>
+<h2>4. Options to discuss with the customer, each re-checked</h2><p>Each option is this file with the changes shown, run again through the same checks; nothing fails on the facts on the file (anything still open in section 1 stays open). Confirm with the customer that the change is possible: the pre-check does not choose for him and does not predict approval.</p><ol><li>Loan amount Rs 35,75,000 instead of Rs 40,00,000 → re-checked: <b>no failure and no deviation</b>.</li></ol>
+<footer>Demo Bank is a fictional bank and this file is synthetic. Limits come from the Demo Bank rule version in force on the date above, via bank-policy-qa <code>/v1/rules</code>. This is a pre-submission check, not a credit decision.</footer></body></html>

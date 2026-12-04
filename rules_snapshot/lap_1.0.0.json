@@ -165,11 +165,10 @@
    "effective_to": null,
    "section": "eligibility",
    "title": "Credit score",
-   "text": "The minimum credit bureau score is 720. Applicants with no credit history are not eligible for LAP. Scores from 700 to 719 need a deviation approval (DB-LAP-019). Scores below 700 are declined.",
+   "text": "The minimum credit bureau score is 700; no deviation approval is needed for any score of 700 or above. Scores below 700 are declined, and no deviation is allowed on the score. Applicants with no credit history are not eligible for LAP.",
    "params": {
-    "min_score": 720,
-    "ntc_allowed": false,
-    "deviation_floor": 700
+    "min_score": 700,
+    "ntc_allowed": false
    },
    "bank_discretion": true,
    "vs_rbi": "not_applicable",
@@ -177,7 +176,7 @@
    "review": "ok",
    "synthetic": true,
    "link": "policy/demo_bank/lap_v1.yaml#DB-LAP-005",
-   "content_hash": "44831c93ad4245192613cc7b20706137b098fc9ebccf57dc44c4f9a8ba3e1086"
+   "content_hash": "736528b0ef18ab7f65dd60412205b2300dd0c936dbe6e87549b944f9202bb469"
   },
   {
    "id": "DEMO-BANK-LAP-POLICY:DB-LAP-006@1.0.0",
@@ -315,7 +314,7 @@
    "effective_to": null,
    "section": "pricing",
    "title": "Interest rate benchmark and spread",
-   "text": "All LAP loans are floating rate, linked to the RBI policy repo rate. The rate is the repo rate plus a spread fixed at sanction by credit score: 800 and above, 3.40%; 750 to 799, 3.65%; 720 to 749, 3.90%. A loan secured by a commercial property pays 0.25% more. The spread is fixed for the life of the loan; only the repo rate moves.",
+   "text": "All LAP loans are floating rate, linked to the RBI policy repo rate. The rate is the repo rate plus a spread fixed at sanction by credit score: 800 and above, 3.40%; 750 to 799, 3.65%; 720 to 749, 3.90%; 700 to 719, 4.15%. A loan secured by a commercial property pays 0.25% more. The spread is fixed for the life of the loan; only the repo rate moves.",
    "params": {
     "benchmark": "repo",
     "spread_by_score": [
@@ -330,6 +329,10 @@
      {
       "min": 720,
       "spread": 0.039
+     },
+     {
+      "min": 700,
+      "spread": 0.0415
      }
     ],
     "commercial_property_add_on": 0.0025
@@ -340,7 +343,7 @@
    "review": "ok",
    "synthetic": true,
    "link": "policy/demo_bank/lap_v1.yaml#DB-LAP-010",
-   "content_hash": "93ec08395504c52d45a674dae00bb1bc9a13c1a4cc358108ed0111e0978eac8b"
+   "content_hash": "b272b3432ce1becc8317e0fc41297367b5443af32edd6b5f11f288d1677f7128"
   },
   {
    "id": "DEMO-BANK-LAP-POLICY:DB-LAP-011@1.0.0",
@@ -569,20 +572,20 @@
    "effective_to": null,
    "section": "governance",
    "title": "Deviations",
-   "text": "The Regional Credit Head may approve these deviations, recording the reason and the mitigating strength: maturity age up to 2 years beyond DB-LAP-003; FOIR up to 5 percentage points above DB-LAP-008; credit score from 700 to 719; income up to 10% below the minimum in DB-LAP-004; loan amount up to 10% above the maximum in DB-LAP-006; for a self-employed applicant, income tax returns for 1 year instead of the 2 in DB-LAP-004, when the customer cannot produce the second year's return. No more than two deviations are allowed in one loan. No deviation is permitted on LTV (DB-LAP-007), the maximum tenure (DB-LAP-009), prohibited purposes (DB-LAP-001), excluded properties (DB-LAP-015), prepayment (DB-LAP-013), penal charges (DB-LAP-014) or the KFS (DB-LAP-018).",
+   "text": "The Regional Credit Head may approve these deviations, recording the reason and the mitigating strength: maturity age up to 2 years beyond DB-LAP-003; FOIR up to 5 percentage points above DB-LAP-008; income up to 10% below the minimum in DB-LAP-004; loan amount up to 10% above the maximum in DB-LAP-006; for a self-employed applicant, income tax returns for 1 year instead of the 2 in DB-LAP-004, when the customer cannot produce the second year's return. No more than two deviations are allowed in one loan. No deviation is permitted on LTV (DB-LAP-007), the maximum tenure (DB-LAP-009), the credit score (DB-LAP-005), prohibited purposes (DB-LAP-001), excluded properties (DB-LAP-015), prepayment (DB-LAP-013), penal charges (DB-LAP-014) or the KFS (DB-LAP-018).",
    "params": {
     "approver": "regional_credit_head",
     "max_deviations": 2,
     "allowed": {
      "age_years": 2,
      "foir_pp": 5,
-     "score_floor": 700,
      "income_below_min_pct": 10,
      "amount_above_max_pct": 10,
      "itr_years_short": 1
     },
     "prohibited_rule_ids": [
      "DB-LAP-001",
+     "DB-LAP-005",
      "DB-LAP-007",
      "DB-LAP-009",
      "DB-LAP-013",
@@ -597,7 +600,7 @@
    "review": "ok",
    "synthetic": true,
    "link": "policy/demo_bank/lap_v1.yaml#DB-LAP-019",
-   "content_hash": "ea1889cce552bb106e94e1f2b65e08263aad6cd826754db4ecba60efada7c3c5"
+   "content_hash": "d4948adcebb58be2cb459f61aa8711967f63580cc6034c434a2eb3e041deb90e"
   },
   {
    "id": "DEMO-BANK-LAP-POLICY:DB-LAP-020@1.0.0",
@@ -621,6 +624,26 @@
    "synthetic": true,
    "link": "policy/demo_bank/lap_v1.yaml#DB-LAP-020",
    "content_hash": "af2b3897cd6db3fe36911b3f3f6220a84304f93ad1ce496586024007393a6206"
+  },
+  {
+   "id": "DEMO-BANK-LAP-POLICY:DB-LAP-021@1.0.0",
+   "rule_id": "DB-LAP-021",
+   "product": "lap",
+   "policy_version": "1.0.0",
+   "policy_status": "draft",
+   "effective_from": "2027-01-01",
+   "effective_to": null,
+   "section": "process",
+   "title": "Documents required",
+   "text": "All applicants: application with photograph, KYC (identity, address, date of birth, PAN), 6 months' bank statements of all accounts, and statements of existing loans. Salaried: last 3 months' salary slips and Form 16 or ITR for 2 years. Self-employed: ITR, balance sheet and profit and loss account for 2 years (CA-certified), business-existence proof, and professional qualification certificate where applicable; where the customer cannot produce the second year's ITR, the deviation in DB-LAP-019 applies instead. Pension-earning applicant who draws a pension: pension proof (pension payment order or employer certificate). Every owner of the property who is not an applicant: KYC, as a co-applicant (DB-LAP-002). Purpose: the signed end-use undertaking (DB-LAP-001); on a takeover, the existing lender's loan statement and its list of the property documents it holds. Property: title chain, sanctioned building plan, occupancy or completion certificate, latest encumbrance certificate (DB-LAP-015), and the latest property tax receipt. Rent counted for eligibility (DB-LAP-008): the registered lease and bank statements showing the rent credited for the last 6 months.",
+   "params": null,
+   "bank_discretion": true,
+   "vs_rbi": "not_applicable",
+   "rbi_ref": null,
+   "review": "ok",
+   "synthetic": true,
+   "link": "policy/demo_bank/lap_v1.yaml#DB-LAP-021",
+   "content_hash": "10beae4ca6ad403228d67f25f90a65e03363c26a9ac964eee02f7f631ad5aa18"
   }
  ]
 }
