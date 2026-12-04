@@ -33,6 +33,6 @@ F31,"Self-employed, ITR for 1 year, officer has not yet asked for the second: Qu
 F32,"Car: score 690 and the bank statements missing: Query; once collected, a score deviation remains",Anurag,2026-12-04,Agree
 F33,"Car: brother co-applicant aged 61 whose income is counted: not a listed relative, 61 + 5 = 66, over 65",Anurag,2026-12-04,"Agree; 'sibling' is fine in the report"
 F34,"Home loan: father 57 (pension) with an earning son 29: 25 years runs the father to 82; v1.1 counts the son",Anurag,2026-12-04,"Agree"
-F35,"Options: LTV 87.5% and age 70 at maturity both fail; no single change works, one pair does",,,
-F36,"Options: FOIR 70.1% with two existing loans; each loan is tried on its own",,,
-F37,"Options on a deviation file: FOIR 61.7% needs approval; three ways to need none",,,
+F35,"Options: LTV 87.5% and age 70 at maturity both fail; no single change works, pairs do",Anurag,2026-12-04,"Agree; also show 22 years + Rs 64 lakh (age deviation) - built"
+F36,"Options: FOIR 70.1% with two existing loans; each loan is tried on its own",Anurag,2026-12-04,"Not Eligible agreed; order 1-3-2 (both closures before the smaller loan) - built"
+F37,"Options on a deviation file: FOIR 61.7% needs approval; three ways to need none",Anurag,2026-12-04,Agree

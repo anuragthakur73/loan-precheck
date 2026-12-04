@@ -1,10 +1,10 @@
 {
   "golden_id": "F35",
-  "title": "Options: LTV 87.5% and age 70 at maturity both fail; no single change works, one pair does",
+  "title": "Options: LTV 87.5% and age 70 at maturity both fail; no single change works, pairs do",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-04",
+  "review_comment": "Agree; also show 22 years + Rs 64 lakh (age deviation) - built",
   "file": {
     "file_id": "F35",
     "product": "home_loan",
@@ -115,6 +115,16 @@
           },
           "result": "Eligible",
           "deviations": []
+        },
+        {
+          "changes": {
+            "loan.tenure_months": 264,
+            "loan.amount": 6400000
+          },
+          "result": "Eligible – Deviation Approval Required",
+          "deviations": [
+            "DB-HL-004"
+          ]
         }
       ]
     }

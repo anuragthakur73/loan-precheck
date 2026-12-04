@@ -93,10 +93,10 @@ for approval).
 | Check accuracy | 494/494 | – |
 | Status accuracy | 42/42 | – |
 | Results citing rule version | 494/494 | 100% |
-| Options failing re-check (Week 9 S1) | 0 of 27 | 0 |
+| Options failing re-check (Week 9 S1) | 0 of 28 | 0 |
 | Options as expected (F35–F37) | 3/3 | – |
 
-**Golden files reviewed by a banker: 34 of 37** (F35–F37, the options files, wait for review; Anurag, 2-4 Dec 2026; F27 re-reviewed and F33, F34 reviewed on 4 Dec
+**Golden files reviewed by a banker: 37 of 37** (Anurag, 2-4 Dec 2026; F35–F37, the options files, on 4 Dec; F27 re-reviewed and F33, F34 reviewed on 4 Dec
 after his decision on banker file B08). The expected results were written by Claude from the policy text; the review
 changed the policy once (no tenure deviation in home-loan v1.1) and added one required fact (the officer confirms the
 colony). The set still has only 8 pending items to miss. The judgement answers used offline were recorded live (1 Dec
@@ -141,8 +141,8 @@ status, and changed what a Query report says - [banker/README.md](banker/README.
 | F32 | Car: score 690, bank statements missing | Query; the status box adds that a credit-score deviation remains once the statements are in (4 Dec) |
 | F33 | Car: brother co-applicant 61, income counted | Not Eligible: not a listed relative, so his age counts (66 > 65); fix 48 months |
 | F34 | Home loan: father 57 (pension) and an earning son 29, 25 years | 15 Jan 2027: Eligible (the son, 54 at maturity); 15 Dec 2026: Not Eligible (v1.0: the applicant, 82); fix 156 months |
-| F35 | Options: LTV 87.5% and age 70 at maturity both fail | Not Eligible; one option, a pair: 20 years and Rs 64 lakh → Eligible |
-| F36 | Options: FOIR 70.1% with a car loan and a personal loan | Not Eligible; close the personal loan → Eligible; Rs 46 lakh → Eligible; close the car loan → FOIR deviation |
+| F35 | Options: LTV 87.5% and age 70 at maturity both fail | Not Eligible; pairs: 20 years and Rs 64 lakh → Eligible; 22 years and Rs 64 lakh → age deviation |
+| F36 | Options: FOIR 70.1% with a car loan and a personal loan | Not Eligible; close the personal loan → Eligible; close the car loan → FOIR deviation; Rs 46 lakh → Eligible |
 | F37 | Options on a deviation file: FOIR 61.7% | Deviation; close the existing loans, 23 years, or Rs 57.5 lakh → each Eligible |
 
 **Reviewing a golden file:** open `golden/reviews.csv` (Excel is fine), fill `reviewed_by`, `reviewed_on`

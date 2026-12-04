@@ -29,12 +29,14 @@ or age failure → the longest tenure allowed. That missed three kinds of file:
    fix names), the tenure (12-month steps, up or down, within the product's tenure limit, plus the rule's exact
    figure), and each existing loan closed alone. Never the profile (age, income, score), never a co-applicant's
    figures, never a deviation the policy forbids (the engine fails those, so they cannot pass rule 2).
-4. **Per lever, the smallest change** for the first outcome that improves on the file, and for the best outcome that
-   lever reaches (F34: 15 years with an age deviation, or 13 years with none).
+4. **Per lever (and per pair of levers), the smallest change** for the first outcome that improves on the file, and for
+   the best outcome it reaches (F34: 15 years with an age deviation, or 13 years with none; F35, Anurag's review 4 Dec:
+   22 years + Rs 64 lakh with an age deviation, as well as 20 years + Rs 64 lakh with none).
 5. **Pairs only if no single change works**: closing a loan + tenure, closing a loan + amount, tenure + amount (the
-   tenure that needs the smallest cut in the amount). F35 is the case: LTV and age both fail.
-6. **Order** (Claude's default, open for Anurag): fewer changes, then fewer deviations left, then the lever that leaves
-   the loan asked for most intact (close a loan, then tenure, then amount), then the size of the change. At most three.
+   first tenure that works at all, and the one leaving fewest deviations). F35 is the case: LTV and age both fail.
+6. **Order** (Anurag, 4 Dec review of F36, "1-3-2", and "keep" the lever order): fewer changes, then the lever that
+   leaves the loan asked for most intact (close a loan, then tenure, then amount), then fewer deviations left, then the
+   size of the change. At most three. So in F36 closing the car loan (FOIR deviation) comes before Rs 46 lakh (none).
 7. **Existing loans loan by loan**: new optional field `existing_loans: [{kind, emi}]` on each applicant (ADR-001). The
    EMIs must add up to `existing_emis`; given alone, they set it. A file with only the total gets one option per
    applicant, worded "the file does not list them one by one".
@@ -50,13 +52,14 @@ or age failure → the longest tenure allowed. That missed three kinds of file:
     the golden files that carry expected options (F35–F37, worked by hand in `golden/build.py`).
 
 ## Evidence (4 Dec 2026)
-- 636 tests (516 before), offline. Eval: 42 golden runs, missed 0, wrongly passed 0, checks 494/494, status 42/42,
-  cited 494/494; **options failing re-check 0 of 27; options as expected 3/3 files.**
+- 637 tests (516 before), offline. Eval: 42 golden runs, missed 0, wrongly passed 0, checks 494/494, status 42/42,
+  cited 494/494; **options failing re-check 0 of 28; options as expected 3/3 files.**
 - Every golden run: each option re-checks with no failure, improves on the file, stays within the tenure limit and
   never relies on a deviation the policy forbids (tests/test_options.py). F12 keeps its 30-year option.
 - Speed: ~0.2 ms per re-check. A file where no lever touches any failing or deviating rule (score, experience) skips
   the search; a test proves the shortcut never changes the result. Whole golden set: about 0.2 s.
-- Planted faults: options not re-checked → metric 6 red; pairs tried before singles → "options as expected" 0 of 1.
+- Planted faults: options not re-checked → metric 6 red; pairs tried before singles → "options as expected" 0 of 1;
+  deviations ranked before the lever → F36 "options as expected" 0 of 1.
 - B03 (banker file, not used in any test): 2 options, Rs 41 lakh (no deviation) and Rs 45.5 lakh (FOIR deviation).
 
 ## Alternatives considered
@@ -68,7 +71,7 @@ or age failure → the longest tenure allowed. That missed three kinds of file:
 - **Figures for an added co-applicant**: his income, age and score are unknown; any figure would be a guess.
 
 ## Consequences / open
-- Order of options (rule 6) and the step sizes (Rs 50,000; 12 months) are Claude's defaults: Anurag to confirm.
-- Card outstanding (5% counted as EMI) is not a lever yet; paying off a card could be one.
-- F35–F37 need Anurag's review before the options numbers are quoted.
+- Step sizes (Rs 50,000; 12 months) and card outstanding not being a lever: Claude's defaults, confirmed by Anurag
+  (4 Dec). Card outstanding (5% counted as EMI) could become a lever later.
+- F35–F37 reviewed by Anurag (4 Dec): F37 agreed; F35 and F36 agreed with the two changes above (rules 4 and 6).
 - LAP (Week 9 S2) gets options as soon as its tenure rule is in `TENURE_RULE` and its rules in `LEVER_RULES`.

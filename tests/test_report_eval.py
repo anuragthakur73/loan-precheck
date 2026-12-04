@@ -200,11 +200,11 @@ def test_eval_cli_and_json_on_the_committed_recording(tmp_path, capsys):
     """Whatever the recording holds (synthetic or live), the CI gate holds: 0 missed, 0 wrongly passed, all cited."""
     assert E.main(["--json", str(tmp_path / "e.json")]) == 0
     out = capsys.readouterr().out
-    assert "1. missed pending items   0 of 8" in out and "golden files reviewed by a banker: 34 of 37" in out
+    assert "1. missed pending items   0 of 8" in out and "golden files reviewed by a banker: 37 of 37" in out
     assert "6. options failing re-check 0 of" in out
     assert "answers: recorded (" in out
     j = json.loads((tmp_path / "e.json").read_text(encoding="utf-8"))
-    assert j["wrongly_passed"] == 0 and j["missed_pending"] == 0 and j["reviewed"] == [34, 37]
+    assert j["wrongly_passed"] == 0 and j["missed_pending"] == 0 and j["reviewed"] == [37, 37]
     assert j["options_failing"] == 0 and j["options_right"] == j["options_expected"] == 3
 
 # ---------------------------------------------------------------- 1 Dec: Anurag's 10-minute read ("next step unclear")

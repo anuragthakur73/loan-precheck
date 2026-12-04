@@ -51,15 +51,19 @@ def test_the_speed_shortcut_never_changes_the_options(g, e):
 
 # ---------------------------------------------------------------- Anurag's four decisions
 def test_pairs_only_when_no_single_change_works():
-    r = run(lf(GOLD["F35"]["file"]), RULES)                 # LTV and age both fail: a pair
-    assert [len(o["changes"]) for o in r.options] == [2]
-    assert {c["change"]: c["to"] for c in r.options[0]["changes"]} == {"loan.tenure_months": 240, "loan.amount": 6400000}
+    r = run(lf(GOLD["F35"]["file"]), RULES)                 # LTV and age both fail: pairs
+    assert [len(o["changes"]) for o in r.options] == [2, 2]
+    # Anurag, 4 Dec: the pair with no deviation, and the smallest tenure change that works (an age deviation)
+    assert [({c["change"]: c["to"] for c in o["changes"]}, o["deviations"]) for o in r.options] == [
+        ({"loan.tenure_months": 240, "loan.amount": 6400000}, []),
+        ({"loan.tenure_months": 264, "loan.amount": 6400000}, ["DB-HL-004"])]
     for gid in ("F36", "F37", "F12", "F28"):                # a single change works: no pair shown
         assert all(len(o["changes"]) == 1 for o in run(lf(GOLD[gid]["file"]), RULES).options), gid
 
 def test_existing_loans_are_closed_one_at_a_time():
     r = run(lf(GOLD["F36"]["file"]), RULES)
     closes = [o for o in r.options if o["changes"][0]["lever"] == "close_loan"]
+    assert r.options[:2] == closes                          # Anurag, 4 Dec ("1-3-2"): closures before the amount
     assert [(o["changes"][0]["change"], o["result"]) for o in closes] == [
         ("applicants[0].existing_loans[1]", OK), ("applicants[0].existing_loans[0]", DEV)]
     assert "personal loan (EMI Rs 20,000 a month)" in closes[0]["changes"][0]["text"]
@@ -114,9 +118,9 @@ def test_existing_loans_must_add_up():
 def test_the_report_leads_with_the_options():
     r = run(lf(GOLD["F35"]["file"]), RULES)
     md = to_markdown(view(r.dict(), RULES.in_force("home_loan", datetime.date(2027, 1, 15))))
-    assert ("Next step: do not submit as it is. Discuss the option in section 4 with the customer: tenure 240 months "
-            "(20 years) instead of 300 months (25 years) and Loan amount Rs 64,00,000") in md
-    assert "## 4. Options to discuss with the customer, each re-checked" in md
+    assert ("Next step: do not submit as it is. Discuss the 2 options in section 4 with the customer; the first: tenure 240 months "
+            "(20 years) instead of 300 months (25 years) and loan amount Rs 64,00,000") in md
+    assert "## 4. Options to discuss with the customer, each re-checked" in md and "and Loan amount" not in md
     assert "## 4. Changes to the file" not in md            # the per-rule fixes give way to the options
 
 def test_a_deviation_file_points_to_options_that_need_none():
@@ -143,3 +147,15 @@ def test_planted_fault_pairs_tried_first_is_caught_by_the_expected_options(monke
     g = GOLD["F37"]; e = g["expected"][0]
     m = E.score([(g, e, run(lf(g["file"]), RULES).dict())], RULES)
     assert m["options_right"] == 0 and m["options_expected"] == 1
+
+def test_planted_fault_deviations_before_lever_is_caught_by_f36(monkeypatch):
+    """Anurag's 4 Dec order: a closure needing a deviation still comes before a smaller loan needing none."""
+    real = O._option
+    def devs_first(changes, rep, n):
+        o = real(changes, rep, n)
+        o["_key"] = (o["_key"][0], n, o["_key"][1], o["_key"][3])
+        return o
+    monkeypatch.setattr(O, "_option", devs_first)
+    g = GOLD["F36"]; e = g["expected"][0]
+    m = E.score([(g, e, run(lf(g["file"]), RULES).dict())], RULES)
+    assert m["options_right"] == 0

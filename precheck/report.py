@@ -187,7 +187,8 @@ def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict]) -> tuple[li
     return reasons, nxt
 
 def _opt_changes(o) -> str:
-    t = " and ".join(c["text"] for c in o["changes"])
+    ts = [c["text"] for c in o["changes"]]
+    t = " and ".join([ts[0]] + [x[0].lower() + x[1:] for x in ts[1:]])     # "…and loan amount", not "…and Loan"
     return t[0].upper() + t[1:]
 
 def _opt_result(o, approver) -> str:

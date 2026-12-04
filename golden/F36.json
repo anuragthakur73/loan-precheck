@@ -2,9 +2,9 @@
   "golden_id": "F36",
   "title": "Options: FOIR 70.1% with two existing loans; each loan is tried on its own",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-04",
+  "review_comment": "Not Eligible agreed; order 1-3-2 (both closures before the smaller loan) - built",
   "file": {
     "file_id": "F36",
     "product": "home_loan",
@@ -118,19 +118,19 @@
         },
         {
           "changes": {
-            "loan.amount": 4600000
-          },
-          "result": "Eligible",
-          "deviations": []
-        },
-        {
-          "changes": {
             "applicants[0].existing_loans[0]": 0
           },
           "result": "Eligible – Deviation Approval Required",
           "deviations": [
             "DB-HL-011"
           ]
+        },
+        {
+          "changes": {
+            "loan.amount": 4600000
+          },
+          "result": "Eligible",
+          "deviations": []
         }
       ]
     }

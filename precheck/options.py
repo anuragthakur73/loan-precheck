@@ -14,10 +14,11 @@
 # never a co-applicant's figures (unknown, so any number would be a guess).
 # Search (small and explainable, ~0.2 ms per re-check): amount down in Rs 50,000 steps (plus the exact figure a rule's
 # own fix names, e.g. the LTV limit); tenure up or down in 12-month steps within the product's tenure limit (plus the
-# rule's exact figure, e.g. the age limit); each existing loan closed alone. Per lever the SMALLEST change is kept for
-# the first outcome that improves on the file and for the best outcome that lever reaches.
-# Order shown (Claude's default, open for Anurag): fewer changes, then fewer deviations left, then the lever that leaves
-# the loan the customer asked for most intact (close a loan, then tenure, then amount), then the size of the change.
+# rule's exact figure, e.g. the age limit); each existing loan closed alone. Per lever (and per pair of levers) the
+# SMALLEST change is kept for the first outcome that improves on the file and for the best outcome it reaches
+# (Anurag, 4 Dec, F35: show 22 years with an age deviation as well as 20 years with none).
+# Order shown (Anurag, 4 Dec, F36 "1-3-2" and "keep"): fewer changes, then the lever that leaves the loan the customer
+# asked for most intact (close a loan, then tenure, then amount), then fewer deviations left, then the size of change.
 import math
 from precheck.schema import LoanFile
 
@@ -149,7 +150,7 @@ def _option(changes, rep, n) -> dict:
             "rechecked": rep.status, "result": "Eligible" if n == 0 else "Eligible – Deviation Approval Required",
             "deviations": list(rep.deviations),
             "open": [k for k, c in rep.checks.items() if c["status"] in ("pending", "needs_judgement")],
-            "_key": (len(changes), n, tuple(LEVER_ORDER[c["lever"]] for c in changes),
+            "_key": (len(changes), tuple(sorted(LEVER_ORDER[c["lever"]] for c in changes)), n,
                      tuple(c["size"] for c in changes))}
 
 def _scan(f, rules, first: list[dict], cands: list[dict], base_n) -> list[dict]:
@@ -198,10 +199,14 @@ def options(f: LoanFile, rules, pol, checks: dict, devs: list, _shortcut=True) -
     if not found:                                          # Anurag, 4 Dec: pairs only if no single change works
         pairs = []
         for c in closes:
-            pairs += _scan(f, rules, [c], tenures, base_n)[:1] + _scan(f, rules, [c], amounts, base_n)[:1]
+            pairs += _scan(f, rules, [c], tenures, base_n) + _scan(f, rules, [c], amounts, base_n)
+        # tenure + amount: for each tenure (smallest change first) the smallest cut in the amount that works; keep the
+        # first tenure that works at all and the one that leaves fewest deviations (then the smallest cut)
         per_tenure = [o for t in tenures for o in _scan(f, rules, [t], amounts, base_n)[:1]]
-        if per_tenure:                                     # the tenure that needs the smallest cut in the amount
-            pairs.append(min(per_tenure, key=lambda o: (o["_key"][1], o["_key"][3][1], o["_key"][3][0])))
+        if per_tenure:
+            first_hit = per_tenure[0]
+            best = min(per_tenure, key=lambda o: (o["_key"][2], o["_key"][3][1], o["_key"][3][0]))
+            pairs += [first_hit] if first_hit is best else [first_hit, best]
         found = pairs
     seen, out = set(), []
     for o in sorted(found, key=lambda o: o["_key"]):
