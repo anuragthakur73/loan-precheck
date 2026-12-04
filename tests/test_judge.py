@@ -58,6 +58,63 @@ def test_rules_may_does_not_count_as_a_condition():
              [{"rule_id": "DB-HL-001", "policy_version": "1.1.0"}])
     assert J.verdict(r, "DB-HL-001", "1.1.0")[0] == "pass"
 
+# 4 Dec, live golden run: F20's answer was right ("No.") but restated DB-HL-002, whose own text has "unless".
+HL002 = next(r for r in json.loads((ROOT / "rules_snapshot" / "home_loan_1.1.0.json").read_text(encoding="utf-8"))["rules"]
+             if r["rule_id"] == "DB-HL-002")["text"]
+F20_LIVE = ("**No.** The officer's notes do not show a property or use that DB-HL-002 excludes. The rule covers three "
+            "cases: property in an unauthorised colony, unless the colony has been regularised and the development and "
+            "other charges have been paid; property without a sanctioned building plan; or a residential property the "
+            "applicant intends to use for commercial purposes.\n\nChecked against the file:\n- **Use:** The notes say "
+            "the buyer will live in the flat with family, which is residential use, so the commercial-use exclusion does "
+            "not apply.\n- **Colony status:** The notes say the housing society is registered. They say nothing about the "
+            "colony being unauthorised, and a registered society is not by itself a sign of one, so there is no trigger.")
+
+def test_the_rule_quoted_is_not_a_condition():
+    assert J.verdict(resp(F20_LIVE), "DB-HL-002", "1.1.0", rule_text=HL002)[0] == "pass"
+    assert J.verdict(resp(F20_LIVE), "DB-HL-002", "1.1.0")[0] == "needs_judgement"     # without the rule's text: as before
+
+@pytest.mark.parametrize("answer", [
+    "No, unless the colony has been regularised and the development and other charges have been paid.",  # the verdict itself
+    "No. The flat is residential, unless the buyer lets the ground floor to a shop.",                      # model's own
+    "No. Unless the colony has been regularised, it is excluded.",                                         # under 8 words of the rule
+    "No. Property in an unauthorised colony is excluded unless the colony has been regularised. If the shop is let, "
+    "it would be commercial use.",                                                                          # quote + own "if"
+    F20_LIVE + " It is fine if the buyer does not let the shop.",
+])
+def test_a_condition_of_the_models_own_still_goes_to_the_officer(answer):
+    assert J.verdict(resp(answer), "DB-HL-002", "1.1.0", rule_text=HL002)[0] == "needs_judgement"
+
+RBI_92 = ("92. The bank shall adhere to the following conditions ... (6) No loan should be given in respect of those "
+          "properties which fall in the category of unauthorized colonies unless and until they have been regularized "
+          "and development and other charges paid.")
+F20_RBI = ("No. The notes show nothing DB-HL-002 excludes: the family will live in the flat. This rule implements RBI "
+           "para 92, including the bar on loan to be given in respect of those properties which fall in the category of "
+           "unauthorized colonies unless and until they have been regularized and development and other charges paid.")
+
+def test_a_cited_rbi_passage_quoted_is_not_a_condition():
+    """4 Dec, live F20 (third of three runs): the model quoted RBI para 92, which it cited."""
+    cites = CITE + [{"rule_id": None, "clause_no": "92", "cited_text": RBI_92}]
+    assert J.verdict(resp(F20_RBI, cites), "DB-HL-002", "1.1.0", rule_text=HL002)[0] == "pass"
+    assert J.verdict(resp(F20_RBI), "DB-HL-002", "1.1.0", rule_text=HL002)[0] == "needs_judgement"  # passage not cited
+
+@pytest.mark.parametrize("answer,want", [
+    # 4 Dec, live F20: the option's name mentioned while rejecting it is not doubt
+    ("No. A registered housing society is not evidence of an unauthorised colony, so this is not a reason to treat the "
+     "case as Unclear.", "pass"),
+    ("No. The notes mention nothing the rule might exclude, so the answer is No rather than Unclear.", "pass"),
+    # doubt still goes to the officer
+    ("No. Caveat: the notes do not say whether the colony is authorised.", "needs_judgement"),
+    ("No. It is unclear whether the ground floor will be let.", "needs_judgement"),        # lower case: doubt
+    ("No. Unclear.", "needs_judgement"),                                                   # stands alone
+    ("Unclear. The notes do not settle the shop.", "needs_judgement"),                     # the verdict itself
+])
+def test_the_option_name_unclear_mentioned_is_not_doubt(answer, want):
+    assert J.verdict(resp(answer), "DB-HL-002", "1.1.0", rule_text=HL002)[0] == want
+
+def test_judge_passes_the_rules_text_in_the_workflow():
+    out = check(GOLD["F20"]["file"], Fake1A({"DB-HL-002": F20_LIVE}))
+    assert out["report"]["checks"]["DB-HL-002"]["status"] == "pass" and out["report"]["status"] == OK
+
 @pytest.mark.parametrize("r,why", [
     (resp("No.", citations=[]), "did not cite DB-HL-002"),
     (resp("No.", citations=[{"rule_id": "DB-HL-001", "policy_version": "1.1.0"}]), "did not cite DB-HL-002"),

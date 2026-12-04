@@ -8,7 +8,9 @@
 # The rule: NEVER A GUESS. The model's answer becomes
 #   fail             - it starts "Yes" (the notes show an exclusion) and cites the rule at the version in force
 #   pass             - it starts "No", cites the rule at the version in force, and states no condition or doubt in any
-#                      sentence about this rule (a sentence that names only ANOTHER rule is not about this one)
+#                      sentence about this rule (a sentence that names only ANOTHER rule is not about this one; the
+#                      rule's text or a passage the answer cites, quoted - 8 words or more, not in the "No" sentence -
+#                      is not a condition, nor is the option's name "Unclear" mentioned after the "No": 4 Dec, F20)
 #   needs_judgement  - anything else: "Unclear", a condition ("if", "unless", "provided"), doubt, a refusal, no
 #                      citation or the wrong version, 1A switched off / down / asking to clarify, or notes cut to fit.
 # needs_judgement makes the file "Query" with an "officer to confirm" item (engine.confirm_of): an undecided check is
@@ -36,6 +38,7 @@ RULE_ID = re.compile(r"\bDB-[A-Z]{2}-\d{3}\b")
 MAX_Q = 1000                                   # 1A /v1/answer limit on the question
 # conditions only; "may" is left out on purpose: the rules themselves say "a home loan may be used to ..."
 HEDGE = re.compile(r"\b(if|unless|provided|subject to|depends|depending|assuming|as long as)\b", re.I)
+QUOTE_WORDS = 8        # a condition word followed by this many words of the rule's own text is the rule quoted, not a hedge
 UNSURE = re.compile(r"\b(unclear|not clear|not enough|insufficient|cannot (tell|determine|say|confirm)|"
                     r"does not say|do not say|not stated|unknown)\b", re.I)
 
@@ -86,8 +89,42 @@ def excerpt(text: str, n: int = 240) -> str:
     cut = t[:n].rsplit(". ", 1)[0]
     return (cut if len(cut) > 40 else t[:n].rsplit(" ", 1)[0]) + " ..."
 
-def verdict(resp: dict, rule_id: str, version: str, notes_cut: bool = False) -> tuple[str, str]:
-    """(status, reason) from a /v1/answer response. See the rule at the top of this file."""
+def _words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+def hedges(about: str, sources=(), verdict_sentence: str = "") -> list[str]:
+    """Condition words that are the model's own. 4 Dec, live F20: the model answered "No." and then restated DB-HL-002
+    ("property in an unauthorised colony, unless the colony has been regularised ...") or quoted RBI para 92 ("unless
+    and until they have been regularized"); that "unless" is the rule's exception, not a doubt about the notes. A
+    condition word counts unless it starts QUOTE_WORDS words copied from one of the sources (the rule's text and the
+    passages the answer cites); one in the verdict sentence ("No, unless the colony has been regularised") always counts."""
+    texts = [" " + " ".join(_words(t)) + " " for t in ([sources] if isinstance(sources, str) else sources) if t]
+    out = []
+    for x in sentences(about):
+        for m in HEDGE.finditer(x):
+            run = _words(x[m.start():])[:QUOTE_WORDS]
+            quoted = (x != verdict_sentence and len(run) == QUOTE_WORDS
+                      and any(f" {' '.join(run)} " in t for t in texts))
+            if not quoted:
+                out.append(m.group(0))
+    return out
+
+def doubts(about: str, verdict_sentence: str = "") -> list[str]:
+    """Words of doubt. 4 Dec, live F20: after "No." the model wrote "... not a reason to treat the case as Unclear" -
+    "Unclear" with a capital is the name of the answer option (the question offers "Yes, No or Unclear"), mentioned, not
+    a doubt. It is skipped outside the verdict sentence unless it stands alone ("Unclear."); "unclear" in lower case,
+    "do not say", "cannot tell" and the rest always count."""
+    out = []
+    for x in sentences(about):
+        for m in UNSURE.finditer(x):
+            if m.group(0) == "Unclear" and x != verdict_sentence and _words(x) != ["unclear"]:
+                continue
+            out.append(m.group(0))
+    return out
+
+def verdict(resp: dict, rule_id: str, version: str, notes_cut: bool = False, rule_text: str = "") -> tuple[str, str]:
+    """(status, reason) from a /v1/answer response. See the rule at the top of this file. rule_text: the rule's own
+    words; with the passages the answer cites, the model quoting them is not taken for a condition (hedges())."""
     if resp.get("mode") != "answer":
         return "needs_judgement", f"1A answered in {resp.get('mode')} mode (no model answer)"
     if resp.get("refused"):
@@ -104,12 +141,14 @@ def verdict(resp: dict, rule_id: str, version: str, notes_cut: bool = False) -> 
     # condition in the next one. A sentence naming only other rules ("the colony is DB-HL-002's question, which
     # excludes it unless regularised") is about them, not this one.
     about = " ".join(x for x in sentences(whole) if rule_id in x or not RULE_ID.search(x))
-    if word == "unclear" or UNSURE.search(about):
+    first = (sentences(whole) or [""])[0]
+    if word == "unclear" or doubts(about, first):
         return "needs_judgement", "the notes do not say enough (model: unclear)"
     if word == "yes":
         return "fail", "model, citing the rule: the notes show an exclusion"
     if word == "no":
-        if HEDGE.search(about):
+        quoted_from = [rule_text] + [c.get("cited_text") or "" for c in resp.get("citations") or []]
+        if hedges(about, quoted_from, first):
             return "needs_judgement", "model said nothing is excluded, with a condition"
         if notes_cut:
             return "needs_judgement", "notes were cut to fit the question; nothing shown in part of the notes is not enough"
@@ -118,7 +157,8 @@ def verdict(resp: dict, rule_id: str, version: str, notes_cut: bool = False) -> 
 
 def judge(rule_id: str, f, pol, onea) -> tuple[str, str, dict]:
     """Ask 1A once; (status, note for the report, record for the audit trail and the cost line)."""
-    title = pol.rule(rule_id)["title"]
+    rule = pol.rule(rule_id)
+    title = rule["title"]
     q, cut = question(rule_id, title, f)
     rec = {"rule_id": rule_id, "question": q, "notes_cut": cut, "request_id": None, "answer": None, "why": None, "cited": [],
            "cost_usd": 0.0, "verdict": "needs_judgement", "reason": ""}
@@ -130,7 +170,7 @@ def judge(rule_id: str, f, pol, onea) -> tuple[str, str, dict]:
     except AnswerUnavailable as e:
         rec["reason"] = str(e)
         return "needs_judgement", "notes not read (1A unavailable): officer to confirm", rec
-    st, why = verdict(resp, rule_id, pol.version, cut)
+    st, why = verdict(resp, rule_id, pol.version, cut, rule.get("text") or "")
     rec.update(request_id=resp.get("request_id"), answer=excerpt(resp.get("answer") or ""),
                why=reasoning(resp.get("answer") or ""),
                cited=[f"{c.get('rule_id') or c.get('clause_no')}@{c.get('policy_version') or ''}".rstrip("@")
