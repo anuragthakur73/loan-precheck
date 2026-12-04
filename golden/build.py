@@ -54,7 +54,8 @@ HL_CHECKS = ["DB-HL-001", "DB-HL-002", "DB-HL-003", "DB-HL-004", "DB-HL-005", "D
 CAR_CHECKS = ["DB-VL-002", "DB-VL-003", "DB-VL-004", "DB-VL-005", "DB-VL-006", "DB-VL-007", "DB-VL-008",
               "DB-VL-009", "DB-VL-020"]
 
-def run(as_on, version, status, checks_over=None, pending=(), deviations=(), fix=(), product="home_loan", confirm=()):
+def run(as_on, version, status, checks_over=None, pending=(), deviations=(), fix=(), product="home_loan", confirm=(),
+        options=None):
     """One expected result. Every check not named in checks_over is expected to PASS (written by hand: the facts were
     set up so they pass; tests/test_golden.py re-checks the numeric ones against the policy text)."""
     names = HL_CHECKS if product == "home_loan" else CAR_CHECKS
@@ -63,7 +64,11 @@ def run(as_on, version, status, checks_over=None, pending=(), deviations=(), fix
     return {"as_on": as_on, "policy_version": version, "status": status, "pending": list(pending), "checks": checks,
             "deviations": list(deviations), "approver": RCH if deviations and status == DEV else None,
             "fix": [{"rule_id": r, "text": t} for r, t in fix],
-            "confirm": [f"confirm:{r}" for r in confirm]}
+            "confirm": [f"confirm:{r}" for r in confirm],
+            # Week 9 S1 (ADR-006): the options expected, in report order, as (changes, result, deviations left). Only
+            # the files written for S1 carry this key; the eval checks every other file's options by re-running them.
+            **({"options": [{"changes": ch, "result": res, "deviations": list(dv)} for ch, res, dv in options]}
+               if options is not None else {})}
 
 # ---- the golden files: (id, title, base, changes, expected runs). Order = report order.
 G = [
@@ -296,6 +301,39 @@ G = [
      [run("2026-12-15", "1.0.0", NE, {"DB-HL-004": "fail"},
           fix=[("DB-HL-004", "Tenure of 156 months or less: repaid by age 70")]),
       run("2027-01-15", "1.1.0", OK)]),
+    # ---- Week 9 S1 (ADR-006): options. Expected figures worked by hand (EMI formula, policy text v1.1):
+    # FOIR cap 60% for take-home Rs 1,00,001-2,00,000 (+5 points deviable); LTV 80% for Rs 30-75 lakh on the lower of
+    # cost and the valuer's value; salaried, no pension: repaid by 65 (+2 years deviable); tenure at most 30 years.
+    ("F35", "Options: LTV 87.5% and age 70 at maturity both fail; no single change works, one pair does", HL_BASE,
+     # age 45 + 25 years = 70 against 65: over by 5, beyond the 2 a deviation allows. LTV Rs 70 lakh / Rs 80 lakh =
+     # 87.5%. A smaller loan alone leaves the age; a shorter tenure alone leaves LTV; so a pair. Tenure 240 months
+     # (age 65) and Rs 64 lakh (80% of Rs 80 lakh): FOIR (Rs 55,540 + Rs 15,000) / Rs 1,20,000 = 58.8%, no deviation.
+     {"loan": {"amount": 7000000, "tenure_months": 300}, "applicants": [{**HL_BASE["applicants"][0], "age": 45}]},
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-004": "fail", "DB-HL-009": "fail"},
+          fix=[("DB-HL-004", "Tenure of 240 months or less: repaid by age 65"),
+               ("DB-HL-009", "Reduce the loan to Rs 64,00,000 (80% of Rs 80,00,000; no deviation on LTV)")],
+          options=[({"loan.tenure_months": 240, "loan.amount": 6400000}, OK, [])])]),
+    ("F36", "Options: FOIR 70.1% with two existing loans; each loan is tried on its own", HL_BASE,
+     # EMI Rs 60 lakh, 240 months, 8.5% = Rs 52,069. Existing: car loan Rs 12,000 + personal loan Rs 20,000.
+     # FOIR (52,069 + 32,000) / 1,20,000 = 70.1%: beyond 60% + 5. Close the personal loan: 53.4% (no deviation).
+     # Close the car loan: 60.06% (FOIR deviation). Smaller loan: Rs 46 lakh 59.9% (Rs 46.5 lakh 60.3%). Tenure
+     # alone: 360 months gives 65.1%, still beyond 65%, so no tenure option. Order: no deviation first; then the
+     # closures before the amount (the loan asked for stays whole).
+     {"applicants": [{**HL_BASE["applicants"][0], "existing_emis": 32000,
+                      "existing_loans": [{"kind": "car", "emi": 12000}, {"kind": "personal", "emi": 20000}]}]},
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-011": "fail"},
+          options=[({"applicants[0].existing_loans[1]": 0}, OK, []),
+                   ({"loan.amount": 4600000}, OK, []),
+                   ({"applicants[0].existing_loans[0]": 0}, DEV, ["DB-HL-011"])])]),
+    ("F37", "Options on a deviation file: FOIR 61.7% needs approval; three ways to need none", HL_BASE,
+     # FOIR (52,069 + 22,000) / 1,20,000 = 61.7%: a deviation (within +5). Without one: close the existing loans
+     # (43.4%); tenure 276 months, 23 years (59.6%; 264 months gives 60.25%); or Rs 57.5 lakh (59.9%; Rs 58 lakh
+     # 60.3%). Age 35 + 23 = 58, within 65.
+     {"applicants": [{**HL_BASE["applicants"][0], "existing_emis": 22000}]},
+     [run("2027-01-15", "1.1.0", DEV, {"DB-HL-011": "deviation"}, deviations=["DB-HL-011"],
+          options=[({"applicants[0].existing_emis": 0}, OK, []),
+                   ({"loan.tenure_months": 276}, OK, []),
+                   ({"loan.amount": 5750000}, OK, [])])]),
 ]
 
 def numbers(f: dict) -> dict:

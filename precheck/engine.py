@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, asdict
 from precheck.schema import LoanFile
 from precheck.completeness import pending
 from precheck.rules import SnapshotRules, Policy
+from precheck.options import options
 
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 GOVERNANCE = {"home_loan": "DB-HL-030", "vehicle_loan": "DB-VL-020"}
@@ -48,6 +49,7 @@ class Report:
     notices: list = field(default_factory=list)
     confirm: list = field(default_factory=list)       # judgement checks the officer must settle (ADR-005)
     judgements: list = field(default_factory=list)    # model calls made for judgement checks: verdict, cites, cost
+    options: list = field(default_factory=list)       # Week 9 S1 (ADR-006): re-checked changes for the officer
 
     def dict(self):
         return asdict(self)
@@ -557,10 +559,12 @@ def run(f: LoanFile, rules=None, as_on: datetime.date | None = None, _fixing=Tru
     fixes = []
     if st == NE and _fixing:
         fixes = _fixes(f, rules, checks, gov, devs)
+    opts = options(f, rules, pol, checks, devs) if _fixing else []
     approver = pol.params(gov_id)["approver"] if st == DEV else None
     return Report(f.file_id, f.product, f.as_on.isoformat(), pol.version, st, [p.dict() for p in pend],
                   {k: asdict(v) for k, v in checks.items()}, devs, approver, fixes,
-                  [f"{f.product} policy v{pol.version} is a {pol.status}"] if pol.status != "approved" else [], conf)
+                  [f"{f.product} policy v{pol.version} is a {pol.status}"] if pol.status != "approved" else [], conf,
+                  options=opts)
 
 def _apply(f: LoanFile, change: str, to) -> LoanFile:
     d = f.model_dump()

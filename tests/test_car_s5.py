@@ -104,9 +104,13 @@ def test_f24_income_multiple_cannot_fail_alone_foir_fails_first():
     assert r.checks["DB-VL-006"]["excess"] == 12.0 and r.fixes == []
 
 def test_no_fix_wording_does_not_overclaim():
-    """F24: a smaller loan may well help - the report must not say 'no change makes this file eligible'."""
+    """F21 (experience: time, not figures): the report must not say 'no change makes this file eligible'. F24 (FOIR far
+    over): from Week 9 S1 a smaller loan IS found and re-checked, as the S5 note expected."""
     pol = RULES.in_force("vehicle_loan", datetime.date(2027, 1, 15))
-    for gid in ("F21", "F24"):
-        v = view(run(LoanFile.model_validate(GOLD[gid]["file"]), RULES).dict(), pol)
-        assert v["next"] == ("Next step: do not submit as it is. The pre-check has no re-checked change to suggest for "
-                             "this file; see the reasons above."), gid
+    v = view(run(LoanFile.model_validate(GOLD["F21"]["file"]), RULES).dict(), pol)
+    assert v["next"] == ("Next step: do not submit as it is. The pre-check has no re-checked change to suggest for "
+                         "this file; see the reasons above.")
+    r = run(LoanFile.model_validate(GOLD["F24"]["file"]), RULES)
+    v = view(r.dict(), pol)
+    assert r.options and {c["change"] for o in r.options for c in o["changes"]} == {"loan.amount"}
+    assert v["next"].startswith("Next step: do not submit as it is. Discuss the 2 options in section 4")

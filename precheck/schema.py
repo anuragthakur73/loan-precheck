@@ -58,6 +58,12 @@ class Loan(_Strict):
     rate_pa: float | None = Field(None, gt=0, lt=30, description="Interest rate offered, % per year")
     purpose: HLPurpose | CarPurpose | LAPPurpose | None = None
 
+LoanKind = Literal["home", "car", "two_wheeler", "personal", "education", "gold", "consumer", "business", "lap", "other"]
+
+class ExistingLoan(_Strict):                            # Week 9 S1 (ADR-006): close existing loans one at a time
+    kind: LoanKind | None = None
+    emi: int = Field(gt=0, description="Rupees per month")
+
 class Applicant(_Strict):
     role: Literal["primary", "co_applicant"]
     relationship: Relationship | None = Field(None, description="Co-applicants: relationship to the primary")
@@ -78,7 +84,20 @@ class Applicant(_Strict):
                           "No -> deviation where DB-HL-030 allows it (Anurag, 3 Dec 2026, banker file B03)")
     credit_score: int | None = Field(None, ge=-1, le=900, description="Bureau score; -1 = no credit history (NTC)")
     existing_emis: int | None = Field(None, ge=0, description="Rupees per month, all existing loans")
+    existing_loans: list[ExistingLoan] | None = Field(
+        None, max_length=10, description="Optional, loan by loan (Week 9 S1): lets the options close one loan at a "
+                                         "time. The EMIs must add up to existing_emis; given alone, they set it")
     card_outstanding: int | None = Field(None, ge=0, description="Total credit-card outstanding, rupees")
+
+    @model_validator(mode="after")
+    def _loans_add_up(self):
+        if self.existing_loans:
+            total = sum(x.emi for x in self.existing_loans)
+            if self.existing_emis is None:
+                self.existing_emis = total
+            elif self.existing_emis != total:
+                raise ValueError(f"existing_loans EMIs add up to {total}, existing_emis says {self.existing_emis}")
+        return self
 
 class Property(_Strict):                                # home loan and LAP
     type: PropertyType | None = None

@@ -18,7 +18,7 @@ RUN_IDS = [f'{g["golden_id"]}@{r["as_on"]}' for g, r in RUNS]
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 
 def test_golden_set_is_complete_and_built_from_source():
-    assert len(FILES) == 34 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
+    assert len(FILES) == 37 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
                                                "F11", "F12", "F13", "F14"}            # the 14 in the Week 7 plan
     assert FILES == build(), "golden/*.json differ from golden/build.py: run python -m golden.build"
 
@@ -132,7 +132,9 @@ def test_status_follows_the_order_of_precedence(gid, run):
     # too many deviations: the only re-checked fix trims a TENURE deviation, which no policy version allows any more
     # (home loan, car, LAP: 2 Dec) - F28
     # DB-HL-005 for a self-employed applicant: ITR years, like vintage, are time, not figures (F30 on v1.0, 3 Dec)
-    no_fix = judged | {"DB-HL-005", "DB-VL-004", "DB-VL-006", "DB-VL-008", "DB-HL-030", "DB-VL-020"}
+    # FOIR far over on a home loan (F36): no per-rule fix either; from Week 9 S1 the whole-file options cover it
+    # (tests/test_options.py), as they do the car FOIR / income multiple cases
+    no_fix = judged | {"DB-HL-005", "DB-HL-011", "DB-VL-004", "DB-VL-006", "DB-VL-008", "DB-HL-030", "DB-VL-020"}
     if want == NE and not any(s == "fail" and k not in no_fix for k, s in c.items()):
         assert not run["fix"]
     else:

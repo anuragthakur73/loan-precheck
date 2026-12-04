@@ -39,8 +39,13 @@ def test_markdown_and_html_say_the_same_things(g, e):
         assert p["label"] in md and p["label"] in page
     for d in v["deviations"]:
         assert d["allowed"] in md and d["allowed"] in page and d["approver"] in md and d["approver"] in page
-    for x in v["fixes"]:
-        assert x["rechecked"] in md and x["rechecked"] in page
+    if v["options"]:                                          # Week 9 S1: options replace the per-rule fixes
+        for o in v["options"]:
+            assert all(s in md and s in page for s in (o["changes"], o["result"], o["open"]))
+    else:
+        for x in v["fixes"]:
+            assert x["rechecked"] in md and x["rechecked"] in page
+    assert v["co_applicant"] in md and v["co_applicant"] in page
 
 @pytest.mark.parametrize("g,e", RUNS, ids=IDS)
 def test_officer_text_has_no_codes(g, e):
@@ -52,7 +57,7 @@ def test_officer_text_has_no_codes(g, e):
 def test_order_is_pending_checks_deviations_fix():
     r, pol = report("F12")
     md = to_markdown(view(r, pol))
-    i = [md.index(h) for h in ("## 1. Pending", "## 2. Policy checks", "## 3. Deviations", "## 4. Changes to the file")]
+    i = [md.index(h) for h in ("## 1. Pending", "## 2. Policy checks", "## 3. Deviations", "## 4. Options")]
     assert i == sorted(i)
 
 def test_f28_too_many_deviations():
@@ -65,7 +70,8 @@ def test_f12_tenure_fail_and_the_rechecked_fix():
     r, pol = report("F12")
     md = to_markdown(view(r, pol))
     assert "Maximum tenure (DB-HL-012): 31 years on the file against at most 30 years; no deviation is allowed" in md
-    assert f"re-checked: **{DEV}**" in md
+    assert "1. Tenure 360 months (30 years) instead of 372 months (31 years) → re-checked: **deviation approval " \
+           "needed for credit score and FOIR from the Regional Credit Head**." in md
 
 def test_f04_deviation_names_the_approver_and_never_predicts():
     r, pol = report("F04")
@@ -158,8 +164,8 @@ def results():
 
 def test_eval_on_the_golden_set(results):
     m = E.score(results)
-    assert (m["runs"], m["missed_pending"], m["wrongly_passed"], m["extra_pending"]) == (39, 0, 0, 0)
-    assert m["checks_right"] == m["checks_expected"] and m["status_right"] == 39
+    assert (m["runs"], m["missed_pending"], m["wrongly_passed"], m["extra_pending"]) == (42, 0, 0, 0)
+    assert m["checks_right"] == m["checks_expected"] and m["status_right"] == 42
     assert m["model_calls"] == 7 and m["pending_expected"] == 8             # 4 notes files x 2 rules, less F18's colony
                                                                             # (settled by code, 2 Dec); 3 pending + 1 confirm
     assert m["results_cited"] == m["results"] > 0 and E.gate(m)
@@ -182,7 +188,7 @@ def test_eval_wrongly_passed_is_only_the_favourable_direction(results, gid, new,
     def setst(r):
         r["status"] = new
     m = _doctor(results, gid, setst)
-    assert m["wrongly_passed"] == wrong and m["status_right"] == 38
+    assert m["wrongly_passed"] == wrong and m["status_right"] == 41
 
 def test_eval_citation_coverage(results):
     def uncite(r):
@@ -194,10 +200,12 @@ def test_eval_cli_and_json_on_the_committed_recording(tmp_path, capsys):
     """Whatever the recording holds (synthetic or live), the CI gate holds: 0 missed, 0 wrongly passed, all cited."""
     assert E.main(["--json", str(tmp_path / "e.json")]) == 0
     out = capsys.readouterr().out
-    assert "1. missed pending items   0 of 8" in out and "golden files reviewed by a banker: 34 of 34" in out
+    assert "1. missed pending items   0 of 8" in out and "golden files reviewed by a banker: 34 of 37" in out
+    assert "6. options failing re-check 0 of" in out
     assert "answers: recorded (" in out
     j = json.loads((tmp_path / "e.json").read_text(encoding="utf-8"))
-    assert j["wrongly_passed"] == 0 and j["missed_pending"] == 0 and j["reviewed"] == [34, 34]
+    assert j["wrongly_passed"] == 0 and j["missed_pending"] == 0 and j["reviewed"] == [34, 37]
+    assert j["options_failing"] == 0 and j["options_right"] == j["options_expected"] == 3
 
 # ---------------------------------------------------------------- 1 Dec: Anurag's 10-minute read ("next step unclear")
 def test_f12_box_names_the_reason_and_the_next_step():
@@ -206,16 +214,20 @@ def test_f12_box_names_the_reason_and_the_next_step():
     assert v["meaning"] == "Do not submit as it is, because:"
     assert v["reasons"] == ["Maximum tenure (DB-HL-012): 31 years on the file against at most 30 years; no deviation "
                             "is allowed on this rule."]
-    assert v["next"] == ("Next step: Tenure of 30 years or less; re-checked, this gives Eligible – Deviation Approval "
-                         "Required (section 4).")
+    assert v["next"] == ("Next step: do not submit as it is. Discuss the option in section 4 with the customer: tenure "
+                         "360 months (30 years) instead of 372 months (31 years) (re-checked: deviation approval needed "
+                         "for credit score and FOIR).")
 
 def test_f28_box_does_not_claim_nothing_can_fix_it():
-    """Only the deviation count fails: a smaller loan or shorter tenure may remove one - no 'no change makes it' claim."""
+    """Only the deviation count fails. Week 9 S1: the options find what the 3 Dec ADR-002 note predicted - a 19-year
+    tenure leaves two deviations - plus closing the existing loans or a smaller loan."""
     r, pol = report("F28")
     v = view(r, pol)
     assert v["reasons"] == ["3 deviations on the file; DB-HL-030 allows at most 2 on one loan."]
-    assert v["next"] == ("Next step: do not submit as it is. The pre-check has no re-checked change to suggest for "
-                         "this file; see the reasons above.")
+    assert v["next"].startswith("Next step: do not submit as it is. Discuss the 3 options in section 4")
+    got = {tuple((c["change"], c["to"]) for c in o["changes"]): sorted(o["deviations"]) for o in r["options"]}
+    assert got[(("loan.tenure_months", 228),)] == ["DB-HL-007", "DB-HL-011"]
+    assert all(len(d) == 2 for d in got.values())
 
 def test_deviation_codes_become_names_in_the_next_step():
     """The deviation-count fix (only if a policy allows a tenure deviation again; none does since 2 Dec) names them."""
@@ -237,4 +249,4 @@ def test_every_not_eligible_says_why_and_what_next(g, e):
     fails = [k for k, c in r["checks"].items() if c["status"] == "fail"]
     assert v["reasons"] and len(v["reasons"]) == len(fails)                   # one reason per failing check
     assert all(k in " ".join(v["reasons"]) for k in fails)
-    assert v["next"].startswith("Next step: ") and (("section 4" in v["next"]) == bool(r["fixes"]))
+    assert v["next"].startswith("Next step: ") and (("section 4" in v["next"]) == bool(r["fixes"] or r["options"]))

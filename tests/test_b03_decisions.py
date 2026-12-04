@@ -41,10 +41,16 @@ def test_a_fix_that_leaves_another_failure_says_so():
     assert r.status == NE and {k for k, c in r.checks.items() if c["status"] == "fail"} == {"DB-HL-009", "DB-HL-011"}
     fix = [x for x in r.fixes if x["rule_id"] == "DB-HL-009"][0]
     assert fix["rechecked"] == NE and fix["still_failing"] == ["DB-HL-011"]
+    # Week 9 S1 (ADR-006): the per-rule fix still says FOIR remains, but a smaller loan clears BOTH failures, so the
+    # report now leads with the re-checked options and no longer claims "no single change makes this file eligible"
     nxt = text.split("**Next step:")[1].split("**")[0]
-    assert "No single change re-checked here makes this file eligible" in nxt
-    assert "clears the LTV failure, but FOIR still fails" in nxt
-    assert "Not Eligible (FOIR still failing)" in text
+    assert "No single change" not in nxt and "options in section 4" in nxt
+    assert r.options and all(o["deviations"] == [] or o["result"].startswith("Eligible") for o in r.options)
+    assert r.options[0]["changes"][0]["change"] == "loan.amount" and r.options[0]["changes"][0]["to"] < fix["to"]
+    # with no option found, the per-rule wording from 3 Dec is still what the officer reads
+    v = view({**r.dict(), "options": []}, RULES.in_force("home_loan", datetime.date.fromisoformat(d["as_on"])))
+    assert "No single change re-checked here makes this file eligible" in v["next"]
+    assert "clears the LTV failure, but FOIR still fails" in v["next"]
 
 def test_a_fix_that_works_is_reported_as_before():
     r, _ = md(GOLD["F03"]["file"])

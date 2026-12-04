@@ -1,0 +1,138 @@
+{
+  "golden_id": "F36",
+  "title": "Options: FOIR 70.1% with two existing loans; each loan is tried on its own",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
+  "file": {
+    "file_id": "F36",
+    "product": "home_loan",
+    "as_on": "2027-01-15",
+    "loan": {
+      "amount": 6000000,
+      "tenure_months": 240,
+      "rate_pa": 8.5,
+      "purpose": "purchase_resale"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 35,
+        "pension_earning": false,
+        "net_monthly_income": 120000,
+        "total_experience_years": 8,
+        "current_employer_months": 36,
+        "credit_score": 760,
+        "existing_emis": 32000,
+        "card_outstanding": 0,
+        "existing_loans": [
+          {
+            "kind": "car",
+            "emi": 12000
+          },
+          {
+            "kind": "personal",
+            "emi": 20000
+          }
+        ]
+      }
+    ],
+    "property": {
+      "type": "residential_flat",
+      "cost": 8000000,
+      "stamp_duty_registration": 560000,
+      "building_age_years": 8,
+      "residual_life_years": 50,
+      "market_value": 8200000,
+      "valuation_report": true,
+      "legal_report": true,
+      "approved_plan_oc": true,
+      "under_construction": false,
+      "colony_authorised": true
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "bank_statement_6m",
+      "existing_loan_statements",
+      "salary_slips_3m",
+      "form16_or_itr_2y",
+      "title_chain",
+      "sanctioned_plan",
+      "encumbrance_certificate",
+      "sale_agreement",
+      "payment_receipts",
+      "occupancy_certificate"
+    ]
+  },
+  "numbers": {
+    "emi": 52069,
+    "nmi": 120000,
+    "foir_pct": 70.1,
+    "tenure_years": 20.0,
+    "age_at_maturity": 55.0,
+    "oldest_earner_age_at_maturity": 55.0,
+    "oldest_earner_type": "salaried",
+    "family_basis": {
+      "age_at_maturity": 55.0,
+      "limit": 65
+    },
+    "ltv_pct": 75.0,
+    "ltv_pct_lower_value": 75.0
+  },
+  "expected": [
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.1.0",
+      "status": "Not Eligible",
+      "pending": [],
+      "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
+        "DB-HL-003": "pass",
+        "DB-HL-004": "pass",
+        "DB-HL-005": "pass",
+        "DB-HL-007": "pass",
+        "DB-HL-008": "pass",
+        "DB-HL-009": "pass",
+        "DB-HL-010": "pass",
+        "DB-HL-011": "fail",
+        "DB-HL-012": "pass",
+        "DB-HL-021": "pass",
+        "DB-HL-030": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": [],
+      "confirm": [],
+      "options": [
+        {
+          "changes": {
+            "applicants[0].existing_loans[1]": 0
+          },
+          "result": "Eligible",
+          "deviations": []
+        },
+        {
+          "changes": {
+            "loan.amount": 4600000
+          },
+          "result": "Eligible",
+          "deviations": []
+        },
+        {
+          "changes": {
+            "applicants[0].existing_loans[0]": 0
+          },
+          "result": "Eligible – Deviation Approval Required",
+          "deviations": [
+            "DB-HL-011"
+          ]
+        }
+      ]
+    }
+  ]
+}

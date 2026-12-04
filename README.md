@@ -46,10 +46,10 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 | `eval/run_eval.py`, `eval/recorded_answers.json` | Scores every golden run (judgement checks: recorded 1A answers offline, live with `--api`, `--record`, `--repeat 3`): **missed pending items** and **wrongly passed files** (target 0, a CI gate), check and status accuracy, citation coverage; says how many golden files a banker has reviewed |
 | `scripts/` | `snapshot_rules.py` saves the rules and, with `--check`, fails on any drift from live 1A; `live_golden.py` runs every golden file on live rules; `build_reports.py` rewrites `docs/reports/` |
 | `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 |
-| `golden/` | 34 golden files (13 car), 39 expected results (F05, F11, F16, F30, F34 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
+| `golden/` | 37 golden files (13 car), 42 expected results (F05, F11, F16, F30, F34 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
 | `banker/` | The banker set: loan files written by Anurag with his expected result before any run, never used for tuning; each disagreement and decision recorded in [banker/README.md](banker/README.md) |
 | `tests/` | Schema, completeness, golden-data, engine, workflow, live-rules, report and eval tests (offline, sockets blocked) |
-| `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status · [003](docs/adr/003-langgraph-workflow.md) LangGraph workflow, pause and resume · [004](docs/adr/004-officer-report-and-eval.md) officer report and eval · [005](docs/adr/005-judgement-checks.md) judgement checks |
+| `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status · [003](docs/adr/003-langgraph-workflow.md) LangGraph workflow, pause and resume · [004](docs/adr/004-officer-report-and-eval.md) officer report and eval · [005](docs/adr/005-judgement-checks.md) judgement checks · [006](docs/adr/006-options.md) options, each re-checked |
 
 ## Run (Windows, PowerShell)
 ```powershell
@@ -85,16 +85,18 @@ Bank's choice, 2 Dec 2026). The two deviations on the file are within what DB-HL
 Changes re-checked: a tenure of 30 years → Eligible – Deviation Approval Required (the score and FOIR deviations remain
 for approval).
 
-## Eval (offline, 39 golden runs)
+## Eval (offline, 42 golden runs)
 | Metric | Result | Target |
 |---|---|---|
 | Missed pending items (incl. "officer to confirm") | 0 of 8 | 0 |
-| Wrongly passed files | 0 of 39 | 0 |
-| Check accuracy | 455/455 | – |
-| Status accuracy | 39/39 | – |
-| Results citing rule version | 455/455 | 100% |
+| Wrongly passed files | 0 of 42 | 0 |
+| Check accuracy | 494/494 | – |
+| Status accuracy | 42/42 | – |
+| Results citing rule version | 494/494 | 100% |
+| Options failing re-check (Week 9 S1) | 0 of 27 | 0 |
+| Options as expected (F35–F37) | 3/3 | – |
 
-**Golden files reviewed by a banker: 34 of 34** (Anurag, 2-4 Dec 2026; F27 re-reviewed and F33, F34 reviewed on 4 Dec
+**Golden files reviewed by a banker: 34 of 37** (F35–F37, the options files, wait for review; Anurag, 2-4 Dec 2026; F27 re-reviewed and F33, F34 reviewed on 4 Dec
 after his decision on banker file B08). The expected results were written by Claude from the policy text; the review
 changed the policy once (no tenure deviation in home-loan v1.1) and added one required fact (the officer confirms the
 colony). The set still has only 8 pending items to miss. The judgement answers used offline were recorded live (1 Dec
@@ -139,6 +141,9 @@ status, and changed what a Query report says - [banker/README.md](banker/README.
 | F32 | Car: score 690, bank statements missing | Query; the status box adds that a credit-score deviation remains once the statements are in (4 Dec) |
 | F33 | Car: brother co-applicant 61, income counted | Not Eligible: not a listed relative, so his age counts (66 > 65); fix 48 months |
 | F34 | Home loan: father 57 (pension) and an earning son 29, 25 years | 15 Jan 2027: Eligible (the son, 54 at maturity); 15 Dec 2026: Not Eligible (v1.0: the applicant, 82); fix 156 months |
+| F35 | Options: LTV 87.5% and age 70 at maturity both fail | Not Eligible; one option, a pair: 20 years and Rs 64 lakh → Eligible |
+| F36 | Options: FOIR 70.1% with a car loan and a personal loan | Not Eligible; close the personal loan → Eligible; Rs 46 lakh → Eligible; close the car loan → FOIR deviation |
+| F37 | Options on a deviation file: FOIR 61.7% | Deviation; close the existing loans, 23 years, or Rs 57.5 lakh → each Eligible |
 
 **Reviewing a golden file:** open `golden/reviews.csv` (Excel is fine), fill `reviewed_by`, `reviewed_on`
 (YYYY-MM-DD) and an optional `comment` on its row, save as CSV, then run `python -m golden.build`. Do not edit

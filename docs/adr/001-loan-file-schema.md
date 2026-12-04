@@ -57,3 +57,9 @@ the conditional ones only when they apply. 1A (`bank-policy-qa`) masks personal 
 - Rule IDs on pending items are for the report; S5 confirms each exists in the version in force via `/v1/rules`.
 - The golden set is written by the builder. Anurag's banker set (10 files, design section 7) stays the independent
   test and is never used for tuning.
+
+## 4 Dec 2026 (Week 9 S1, ADR-006): existing loans, loan by loan
+New optional field on each applicant: `existing_loans: [{kind, emi}]` (kind: home, car, two_wheeler, personal,
+education, gold, consumer, business, lap, other). It lets the options close one existing loan at a time (Anurag, 4
+Dec). The EMIs must add up to `existing_emis` (else the file is rejected); given alone, they set it. Optional: a file
+with only the total is checked exactly as before.

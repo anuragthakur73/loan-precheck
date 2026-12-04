@@ -11,6 +11,9 @@
 #   3. check accuracy         - each expected check status matched
 #   4. status accuracy        - the file's status matched
 #   5. citation coverage      - every check result carries its rule version, effective date and a rule link (100%)
+# Week 9 S1 (ADR-006), also part of the gate: options failing re-check - every option the report shows is applied
+# to the file again HERE and run through the engine; one with any failing check (so one that would re-check Not
+# Eligible) counts (target 0). "Options right" compares the files that carry expected options (F35-F37).
 # Also shown: extra pending items (false alarms), deviations + approver, fixes, and how many golden files Anurag has
 # reviewed - the numbers mean little until the expected results are reviewed by a banker.
 # Exit 1 if metric 1 or 2 is above 0 or citation coverage is below 100% (used as a CI gate).
@@ -19,6 +22,9 @@ from langgraph.checkpoint.memory import InMemorySaver
 from precheck import graph as G
 from precheck.engine import NE, OK, DEV, Q
 from precheck.onea import HttpOneA
+from precheck.engine import run as engine_run
+from precheck.options import apply as apply_option
+from precheck.schema import LoanFile
 from precheck.rules import LiveRules, SnapshotRules
 from eval import recorded
 
@@ -37,11 +43,28 @@ def reviewed() -> tuple[int, int]:
         rows = list(csv.DictReader(fh))
     return sum(bool((r.get("reviewed_by") or "").strip()) for r in rows), len(rows)
 
-def score(results: list[tuple[dict, dict, dict]]) -> dict:
+def _opt_sig(o) -> tuple:
+    ch = o["changes"]
+    ch = {c["change"]: c["to"] for c in ch} if isinstance(ch, list) else ch
+    return tuple(sorted(ch.items())), o["result"], tuple(sorted(o["deviations"]))
+
+def options_failing(g, e, r, rules) -> list[int]:
+    """The options (1-based) that, applied to the file and run again, have a failing check."""
+    f = LoanFile.model_validate({**g["file"], "as_on": e["as_on"]})
+    bad = []
+    for i, o in enumerate(r.get("options") or [], 1):
+        after = engine_run(apply_option(f, o["changes"]), rules, _fixing=False)
+        if after.status == NE or any(c["status"] == "fail" for c in after.checks.values()):
+            bad.append(i)
+    return bad
+
+def score(results: list[tuple[dict, dict, dict]], rules=None) -> dict:
     """results: (golden, expected, report). Returns the metrics and the per-run detail."""
+    rules = rules or SnapshotRules()
     m = {"runs": len(results), "pending_expected": 0, "missed_pending": 0, "extra_pending": 0, "wrongly_passed": 0,
          "checks_expected": 0, "checks_right": 0, "status_right": 0, "results": 0, "results_cited": 0,
-         "deviations_right": 0, "fixes_right": 0, "detail": []}
+         "deviations_right": 0, "fixes_right": 0, "options_shown": 0, "options_failing": 0, "options_expected": 0,
+         "options_right": 0, "detail": []}
     for g, e, r in results:
         got = [p["id"] for p in r["pending"] if p["stage"] == "pre_submission"] + [c["id"] for c in r.get("confirm", [])]
         want = e["pending"] + e.get("confirm", [])
@@ -54,6 +77,14 @@ def score(results: list[tuple[dict, dict, dict]]) -> dict:
                    if not (c.get("policy_version") and c.get("effective_from") and c.get("link"))]
         devs_ok = sorted(r["deviations"]) == sorted(e["deviations"]) and r["approver"] == e["approver"]
         fixes_ok = sorted(x["rule_id"] for x in r["fixes"]) == sorted(x["rule_id"] for x in e["fix"])
+        opt_bad = options_failing(g, e, r, rules)
+        m["options_shown"] += len(r.get("options") or [])
+        m["options_failing"] += len(opt_bad)
+        opts_ok = True
+        if "options" in e:
+            opts_ok = [_opt_sig(o) for o in r.get("options") or []] == [_opt_sig(o) for o in e["options"]]
+            m["options_expected"] += 1
+            m["options_right"] += opts_ok
         m["pending_expected"] += len(want)
         m["model_calls"] = m.get("model_calls", 0) + len(r.get("judgements", []))
         m["model_cost"] = round(m.get("model_cost", 0.0) + sum(j["cost_usd"] for j in r.get("judgements", [])), 6)
@@ -70,7 +101,7 @@ def score(results: list[tuple[dict, dict, dict]]) -> dict:
         m["detail"].append({"run": f'{g["golden_id"]}@{e["as_on"]}', "status": r["status"], "expected": e["status"],
                             "missed_pending": missed, "extra_pending": extra, "wrongly_passed": wrong_pass,
                             "wrong_checks": bad_checks, "uncited": uncited, "deviations_ok": devs_ok,
-                            "fixes_ok": fixes_ok})
+                            "fixes_ok": fixes_ok, "options_failing": opt_bad, "options_ok": opts_ok})
     return m
 
 def run_all(rules, onea=None) -> list:
@@ -101,12 +132,15 @@ def render(m: dict, source: str, answers: str = "", repeat: dict | None = None) 
          "",
          f"  also: extra pending items {m['extra_pending']}; deviations + approver right {m['deviations_right']}/{m['runs']}; "
          f"fixes right {m['fixes_right']}/{m['runs']}",
+         f"  6. options failing re-check {m['options_failing']} of {m['options_shown']}   (target 0); "
+         f"options as expected {m['options_right']}/{m['options_expected']} files",
          *([f"  judgement verdicts the same in all {repeat['n']} runs: {repeat['same']} of {repeat['checks']}"
             + (f"  (differed: {', '.join(repeat['differed'])})" if repeat["differed"] else "")] if repeat else []),
          f"  golden files reviewed by a banker: {rv} of {n}"
          + ("  <- the expected results are Claude's until reviewed; do not quote these numbers yet" if rv < n else "")]
     bad = [d for d in m["detail"] if d["missed_pending"] or d["extra_pending"] or d["wrongly_passed"] or d["wrong_checks"]
-           or d["uncited"] or d["status"] != d["expected"] or not d["deviations_ok"] or not d["fixes_ok"]]
+           or d["uncited"] or d["status"] != d["expected"] or not d["deviations_ok"] or not d["fixes_ok"]
+           or d["options_failing"] or not d["options_ok"]]
     if bad:
         L += ["", "Runs that differ:"]
         for d in bad:
@@ -115,11 +149,14 @@ def render(m: dict, source: str, answers: str = "", repeat: dict | None = None) 
                      + (f"; extra {d['extra_pending']}" if d["extra_pending"] else "")
                      + ("; WRONGLY PASSED" if d["wrongly_passed"] else "")
                      + (f"; checks {d['wrong_checks']}" if d["wrong_checks"] else "")
-                     + (f"; uncited {d['uncited']}" if d["uncited"] else ""))
+                     + (f"; uncited {d['uncited']}" if d["uncited"] else "")
+                     + (f"; OPTIONS FAILING RE-CHECK {d['options_failing']}" if d["options_failing"] else "")
+                     + ("; options differ" if not d["options_ok"] else ""))
     return "\n".join(L)
 
 def gate(m: dict) -> bool:
-    return m["missed_pending"] == 0 and m["wrongly_passed"] == 0 and m["results_cited"] == m["results"]
+    return (m["missed_pending"] == 0 and m["wrongly_passed"] == 0 and m["results_cited"] == m["results"]
+            and m.get("options_failing", 0) == 0)
 
 def consistency(runs: list[list]) -> dict:
     """Did every judgement check get the same verdict in every repeat?"""
@@ -142,10 +179,10 @@ def main(argv) -> int:
         onea = recorded.RecordedOneA()
         answers = f"recorded ({onea.source.split(':')[0]})"
     runs = [run_all(rules, onea) for _ in range(n)]
-    m = score(runs[0])
+    m = score(runs[0], rules)
     if n > 1:                                         # every run is scored; the worst one sets the gate
-        ms = [score(x) for x in runs]
-        m = max(ms, key=lambda x: (x["wrongly_passed"], x["missed_pending"], -x["checks_right"]))
+        ms = [score(x, rules) for x in runs]
+        m = max(ms, key=lambda x: (x["wrongly_passed"], x["options_failing"], x["missed_pending"], -x["checks_right"]))
         m["model_calls"] = sum(x.get("model_calls", 0) for x in ms)
         m["model_cost"] = round(sum(x.get("model_cost", 0) for x in ms), 6)
     rep_ = consistency(runs) if n > 1 else None

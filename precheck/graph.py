@@ -25,6 +25,7 @@ from precheck import judge as J
 from precheck.rules import SnapshotRules
 from precheck.schema import LoanFile
 from precheck.onea import MaskUnavailable
+from precheck.options import options
 
 class State(TypedDict, total=False):
     file: dict                 # the loan file (notes already masked), JSON mode
@@ -209,11 +210,12 @@ def build(rules=None, checkpointer=None, onea=None):
             conf = engine.confirm_of(f.product, checks)
             st = engine.status_of(pend, checks, conf)
             fixes = engine._fixes(f, rules, checks, Check(**state["gov"]), state["deviations"]) if st == NE else []
+            opts = options(f, rules, pol, checks, state["deviations"])     # Week 9 S1: after the judgement checks
             gov_id = GOVERNANCE[f.product]
             r = Report(f.file_id, f.product, f.as_on.isoformat(), pol.version, st, [p.dict() for p in pend],
                        state["checks"], state["deviations"], pol.params(gov_id)["approver"] if st == DEV else None,
                        fixes, [f"{f.product} policy v{pol.version} is a {pol.status}"] if pol.status != "approved" else [],
-                       conf, state.get("judgements", []))
+                       conf, state.get("judgements", []), opts)
         return {"report": r.dict(), "trace": _t(state, "report")}
 
     g = StateGraph(State)

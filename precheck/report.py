@@ -1,10 +1,12 @@
 # The officer's report (Week 8 S4, ADR-004): Markdown and a static HTML page, both rendered from ONE view so they
 # can never say different things. Order is the officers' (branch interviews, 28 Nov): what is pending first, then
 # every policy check with its rule, version, effective date and RBI reference, then deviations as "approval
-# required" (approver, limit; never a prediction), then the change that would fix a Not Eligible file.
+# required" (approver, limit; never a prediction), then the options: changes to the file, each re-checked (Week 9 S1,
+# ADR-006), or, when there is none, the change that would fix one failing rule.
 # Deterministic: no timestamps, so the example reports in docs/reports/ can be checked in CI against this code.
 import html, re
 from precheck.engine import GOVERNANCE, NE, OK, DEV, Q
+from precheck.options import co_applicant_hint
 
 PRODUCT = {"home_loan": "Home loan", "vehicle_loan": "Car loan", "lap": "Loan against property"}
 REPO_1A = "https://github.com/anuragthakur73/bank-policy-qa/blob/main/"
@@ -25,6 +27,9 @@ MEANING = {
          "whether it will be approved.",
     OK: "Ready to submit: nothing pending and every policy check passes.",
 }
+OPTIONS_INTRO = ("Each option is this file with the changes shown, run again through the same checks; nothing fails "
+                 "on the facts on the file (anything still open in section 1 stays open). Confirm with the customer that the change is possible: the pre-check "
+                 "does not choose for him and does not predict approval.")
 RESULT = {"pass": "Pass", "fail": "Fails", "deviation": "Deviation – approval required", "pending": "Pending (data missing)",
           "needs_judgement": "Needs officer / credit judgement"}
 # what each check's observed value is, and its unit (rs, pct, yrs, months, n, text)
@@ -162,7 +167,12 @@ def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict]) -> tuple[li
             return (f"{t.rstrip('.')}; re-checked, this clears the {_names([x['rule_id']])} failure, but "
                     f"{_names(x['still_failing'])} still {'fails' if len(x['still_failing']) == 1 else 'fail'} (section 4).")
         return f"{t.rstrip('.')}; re-checked, this gives {x['rechecked']} (section 4)."
-    if r["fixes"] and all(x["rechecked"] == NE for x in r["fixes"]):
+    if r.get("options"):                                # Week 9 S1: whole-file options, each re-checked (ADR-006)
+        o, n = r["options"][0], len(r["options"])
+        nxt = (f"Next step: do not submit as it is. Discuss the {'option' if n == 1 else f'{n} options'} in section 4 "
+               f"with the customer{'' if n == 1 else '; the first'}: {_opt_changes(o)[0].lower()}{_opt_changes(o)[1:]}"
+               f" (re-checked: {_opt_result(o, None)}).")
+    elif r["fixes"] and all(x["rechecked"] == NE for x in r["fixes"]):
         nxt = ("Next step: do not submit as it is. No single change re-checked here makes this file eligible. "
                + " Or: ".join(act(x) for x in r["fixes"]))
     elif r["fixes"]:
@@ -175,6 +185,23 @@ def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict]) -> tuple[li
     if [p for p in r.get("pending") or [] if p["stage"] == "pre_submission"]:   # B03: failures first, missing items still due
         nxt += " Also collect the items in section 1."
     return reasons, nxt
+
+def _opt_changes(o) -> str:
+    t = " and ".join(c["text"] for c in o["changes"])
+    return t[0].upper() + t[1:]
+
+def _opt_result(o, approver) -> str:
+    """'no failure and no deviation' / 'deviation needed for FOIR (approval: Regional Credit Head)'."""
+    if not o["deviations"]:
+        return "no failure and no deviation"
+    return (f"deviation approval needed for {_names(o['deviations'])}"
+            + (f" from the {approver}" if approver else ""))
+
+def _opt_open(o, r) -> str:
+    """Checks open on the option but decided on the file as it is (the file's own open checks are in section 1)."""
+    base = {k for k, c in r["checks"].items() if c["status"] in ("pending", "needs_judgement")}
+    new = [k for k in o["open"] if k not in base]
+    return f"Still open on this option: {_names(new)}." if new else ""
 
 def _names(rids) -> str:
     """Rule ids in words for the next step: 'LTV', 'FOIR and credit score'."""
@@ -217,6 +244,7 @@ def view(r: dict, pol, answers=()) -> dict:
                      "limit": ("at least " if rid in MINIMUM else "at most ") + value(c["limit"], unit),
                      "allowed": ALLOWED.get(k, k).format(v=allowed.get(k)) if k else "–", "approver": approver})
     gov_c = r["checks"].get(gov)
+    hint = co_applicant_hint(r["checks"]) if r["status"] in (NE, DEV) or r.get("deviations") else []
     reasons, nxt = _not_eligible(r, pol, gov, checks) if r["status"] == NE else ([], "")
     js = _judged(r)
     return {
@@ -231,7 +259,9 @@ def view(r: dict, pol, answers=()) -> dict:
                     else MEANING[r["status"]]).format(approver=approver or "approver")
                    + (f" Once they are in, the file still needs a deviation approval for {_names(r['deviations'])} "
                       f"from the {approver or 'approver'} (section 3)."      # 4 Dec, Anurag (banker file B04)
-                      if r["status"] == Q and r.get("deviations") else ""),
+                      if r["status"] == Q and r.get("deviations") else "")
+                   + (" Or, with fewer deviations: see the options in section 4."
+                      if r["status"] != NE and r.get("options") else ""),
         "notices": [_notice(n) for n in r["notices"]],
         "pending": [p for p in r["pending"] if p["stage"] == "pre_submission"],
         "later": [p for p in r["pending"] if p["stage"] != "pre_submission"],
@@ -241,6 +271,10 @@ def view(r: dict, pol, answers=()) -> dict:
         "fixes": [{"rule_id": x["rule_id"], "text": x["text"], "rechecked": x["rechecked"]
                    + (f" ({_names(x['still_failing'])} still failing)" if x.get("still_failing") else "")}
                   for x in r["fixes"]],
+        "options": [{"changes": _opt_changes(o), "result": _opt_result(o, approver), "open": _opt_open(o, r)}
+                    for o in r.get("options") or []],
+        "co_applicant": (f"Adding an earning co-applicant may also help with {_names(hint)}. The pre-check cannot "
+                         "re-check this until the co-applicant's details are on the file." if hint else ""),
         "answers": list(answers),
         "confirm": [{"rule_id": c["rule_id"], "title": pol.rule(c["rule_id"])["title"] if pol else c["rule_id"],
                      "what": CONFIRM.get(c["rule_id"], "the officer's notes against this rule"),
@@ -301,9 +335,16 @@ def to_markdown(v: dict) -> str:
         L += ["", "The pre-check does not predict whether a deviation will be approved."]
     else:
         L.append("None.")
-    if v["fixes"]:
+    if v["options"]:
+        L += ["", "## 4. Options to discuss with the customer, each re-checked", "", OPTIONS_INTRO, ""]
+        L += [f"{i}. {o['changes']} → re-checked: **{o['result']}**." + (f" {o['open']}" if o["open"] else "")
+              for i, o in enumerate(v["options"], 1)]
+    elif v["fixes"]:
         L += ["", "## 4. Changes to the file, each re-checked", ""]
         L += [f"- {x['rule_id']}: {x['text']} → re-checked: **{x['rechecked']}**" for x in v["fixes"]]
+    if v["co_applicant"]:
+        L += ([] if v["options"] or v["fixes"] else ["", "## 4. Options to discuss with the customer", ""])
+        L += ["", v["co_applicant"]]
     if v["judgements"]:
         L += ["", "## Notes read by the model (1A /v1/answer, masked notes)", "",
               "| Rule | Result | Model's reasoning about the notes | Cited | Cost (USD) |", "|---|---|---|---|---|"]
@@ -389,10 +430,18 @@ def to_html(v: dict) -> str:
         H.append("<p><small>The pre-check does not predict whether a deviation will be approved.</small></p>")
     else:
         H.append("<p>None.</p>")
-    if v["fixes"]:
+    if v["options"]:
+        H.append(f"<h2>4. Options to discuss with the customer, each re-checked</h2><p>{e(OPTIONS_INTRO)}</p><ol>" +
+                 "".join(f"<li>{e(o['changes'])} → re-checked: <b>{e(o['result'])}</b>."
+                         + (f" <small>{e(o['open'])}</small>" if o["open"] else "") + "</li>" for o in v["options"])
+                 + "</ol>")
+    elif v["fixes"]:
         H.append("<h2>4. Changes to the file, each re-checked</h2><ul>" +
                  "".join(f"<li>{e(x['rule_id'])}: {e(x['text'])} → re-checked: <b>{e(x['rechecked'])}</b></li>"
                          for x in v["fixes"]) + "</ul>")
+    if v["co_applicant"]:
+        H.append(("" if v["options"] or v["fixes"] else "<h2>4. Options to discuss with the customer</h2>")
+                 + f"<p>{e(v['co_applicant'])}</p>")
     if v["judgements"]:
         H.append("<h2>Notes read by the model (1A /v1/answer, masked notes)</h2><table><tr><th>Rule</th><th>Result</th>"
                  "<th>Model's reasoning about the notes</th><th>Cited</th><th>Cost (USD)</th></tr>" +

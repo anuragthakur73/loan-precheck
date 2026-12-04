@@ -1,0 +1,122 @@
+{
+  "golden_id": "F35",
+  "title": "Options: LTV 87.5% and age 70 at maturity both fail; no single change works, one pair does",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
+  "file": {
+    "file_id": "F35",
+    "product": "home_loan",
+    "as_on": "2027-01-15",
+    "loan": {
+      "amount": 7000000,
+      "tenure_months": 300,
+      "rate_pa": 8.5,
+      "purpose": "purchase_resale"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 45,
+        "pension_earning": false,
+        "net_monthly_income": 120000,
+        "total_experience_years": 8,
+        "current_employer_months": 36,
+        "credit_score": 760,
+        "existing_emis": 15000,
+        "card_outstanding": 0
+      }
+    ],
+    "property": {
+      "type": "residential_flat",
+      "cost": 8000000,
+      "stamp_duty_registration": 560000,
+      "building_age_years": 8,
+      "residual_life_years": 50,
+      "market_value": 8200000,
+      "valuation_report": true,
+      "legal_report": true,
+      "approved_plan_oc": true,
+      "under_construction": false,
+      "colony_authorised": true
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "bank_statement_6m",
+      "existing_loan_statements",
+      "salary_slips_3m",
+      "form16_or_itr_2y",
+      "title_chain",
+      "sanctioned_plan",
+      "encumbrance_certificate",
+      "sale_agreement",
+      "payment_receipts",
+      "occupancy_certificate"
+    ]
+  },
+  "numbers": {
+    "emi": 56366,
+    "nmi": 120000,
+    "foir_pct": 59.5,
+    "tenure_years": 25.0,
+    "age_at_maturity": 70.0,
+    "oldest_earner_age_at_maturity": 70.0,
+    "oldest_earner_type": "salaried",
+    "family_basis": {
+      "age_at_maturity": 70.0,
+      "limit": 65
+    },
+    "ltv_pct": 87.5,
+    "ltv_pct_lower_value": 87.5
+  },
+  "expected": [
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.1.0",
+      "status": "Not Eligible",
+      "pending": [],
+      "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
+        "DB-HL-003": "pass",
+        "DB-HL-004": "fail",
+        "DB-HL-005": "pass",
+        "DB-HL-007": "pass",
+        "DB-HL-008": "pass",
+        "DB-HL-009": "fail",
+        "DB-HL-010": "pass",
+        "DB-HL-011": "pass",
+        "DB-HL-012": "pass",
+        "DB-HL-021": "pass",
+        "DB-HL-030": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": [
+        {
+          "rule_id": "DB-HL-004",
+          "text": "Tenure of 240 months or less: repaid by age 65"
+        },
+        {
+          "rule_id": "DB-HL-009",
+          "text": "Reduce the loan to Rs 64,00,000 (80% of Rs 80,00,000; no deviation on LTV)"
+        }
+      ],
+      "confirm": [],
+      "options": [
+        {
+          "changes": {
+            "loan.tenure_months": 240,
+            "loan.amount": 6400000
+          },
+          "result": "Eligible",
+          "deviations": []
+        }
+      ]
+    }
+  ]
+}

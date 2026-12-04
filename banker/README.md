@@ -66,6 +66,11 @@ notes not run (no model key in Claude's workspace): officer to confirm.
 **What B03 changed:** the status order and the ITR rule (ADR-002, 3 Dec), and what a re-checked change says when
 other failures remain. Each decision has its own golden file (F29–F31); B03 is not used in any test.
 
+**Week 9 S1 (4 Dec, ADR-006, options):** the 3 Dec next step ("No single change re-checked here makes this file
+eligible") was wrong: the fix step only tried the LTV figure. With options, the report shows **Rs 41,00,000 (no
+deviation)** and **Rs 45,50,000 (FOIR deviation, Regional Credit Head)**, each re-checked; the second year's ITR, the
+colony and the notes stay open. Closer to Anurag's "revise the parameters" than before. Not used in any test.
+
 ## B04 (written and run 4 Dec 2026)
 **What it tests (Anurag):** "pending documents check". Car loan Rs 15,00,000 · 60 months · 9.0% · new electric car,
 checked as on 15 Jan 2027. Salaried, 42, take-home Rs 80,000, 17 years' experience, 48 months with the employer, score

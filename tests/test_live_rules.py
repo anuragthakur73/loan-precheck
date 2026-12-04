@@ -159,7 +159,7 @@ def test_compare_finds_no_difference_on_the_snapshot_rules():
         assert L.compare(L.run_graph(app, g["file"], D(e["as_on"]), one if g["file"].get("notes") else None)["report"],
                          e) == []
         n += 1
-    assert n == 39
+    assert n == 42                                      # Week 9 S1: F35-F37
 
 def test_compare_reports_each_difference():
     g, e = next((g, e) for g, e in L.golden_runs() if g["golden_id"] == "F12")
