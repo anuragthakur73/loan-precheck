@@ -12,22 +12,22 @@ the reason. B01–B04 are fully his; for B05–B08 Claude suggested the situatio
 Banker set: 9 files written by Anurag, scored against his result written before any run
 Rules from rules_snapshot/ (offline); judgement answers: recorded (live). Not a CI gate; never used for tuning.
 
-  status agrees                     7 of 9   (files with nothing left to the officer: 6 of 8)
+  status agrees                     6 of 9   (files with nothing left to the officer: 5 of 7)
   missing items found               14 of 14   (extra pending items: 7)
   rules named and flagged           5 of 7   (flagged, not named: 4)
   passed where the banker did not   0
   stricter than the banker          0
-  notes left to the officer         1  (B03)
+  notes left to the officer         2  (B03, B06)
 ```
 
 | File | Written by | Banker expected | Engine | Missing found | Rules named / flagged | Why they differ |
 |---|---|---|---|---|---|---|
 | B01 | banker | Query – Pending Documents | Query – Pending Documents | 2/2 | 0/0 | - |
 | B02 | banker | Query – Pending Documents | Query – Pending Documents | 2/2 | 0/0 | - |
-| B03 | banker | Not Eligible | Not Eligible | 4/4 (+3 extra) | 2/3 (+DB-HL-011) | DB-HL-004: Decision 2 (3 Dec): self-employed maturity age stays 70; age 68.6 passes; DB-HL-009: LTV is RBI's cap for home loans: never deviable; the options revise the loan amount instead; DB-HL-011: FOIR 70.7% found by the engine; not in the expected result (decision 4: ITR income / 12, no add-backs); notes left to the officer (DB-HL-001): the notes do not say enough (model: unclear) |
+| B03 | banker | Not Eligible | Not Eligible | 4/4 (+3 extra) | 2/3 (+DB-HL-011) | DB-HL-004: Decision 2 (3 Dec): self-employed maturity age stays 70; age 68.6 passes; DB-HL-009: LTV is RBI's cap for home loans: never deviable; the options revise the loan amount instead; DB-HL-011: FOIR 70.7% found by the engine; not in the expected result (decision 4: ITR income / 12, no add-backs); notes left to the officer (DB-HL-001): the notes are longer than 1A's question allows and were cut; a check on cut notes is never passed |
 | B04 | banker | Eligible | Query – Pending Documents ✗ | 2/2 | 0/0 (+DB-VL-005) | Anurag's decision 2 (4 Dec): keep the 3 Dec status rule - items missing make the file Query; DB-VL-005: Anurag's decision 1 (4 Dec): keep the car minimum score of 700; 695 needs a deviation |
 | B05 | situation by Claude, verdict by Anurag | Not Eligible | Not Eligible | 0/0 | 1/1 | - |
-| B06 | situation by Claude, verdict by Anurag | Eligible | Eligible | 0/0 | 0/0 | - |
+| B06 | situation by Claude, verdict by Anurag | Eligible | Query – Pending Documents ✗ | 0/0 | 0/0 | Live 4 Dec (ec98508): Eligible once, Query twice - the engine read a condition into the model's 'nothing excluded'; 46683f2 (4 Dec) changed how conditions are read: re-run live; notes left to the officer (DB-HL-002): the notes do not say enough (model: unclear) |
 | B07 | situation by Claude, verdict by Anurag | Eligible – Deviation Approval Required | Eligible – Deviation Approval Required | 0/0 | 1/1 | - |
 | B08 | situation by Claude, verdict by Anurag | Eligible – Deviation Approval Required | Eligible ✗ | 0/0 | 0/1 | Anurag's decision (4 Dec, option b): maturity age on the youngest earning family member - the son, 61 against 70 - so no deviation is needed; DB-HL-004: Same decision: passes on the son's age |
 | B09 | banker | Not Eligible | Not Eligible | 4/4 (+4 extra) | 1/1 (+DB-LAP-005, DB-LAP-008) | DB-LAP-005: no reason recorded - for Anurag; DB-LAP-008: no reason recorded - for Anurag |
