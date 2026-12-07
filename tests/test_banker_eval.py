@@ -61,3 +61,14 @@ def test_notes_not_read_are_not_scored_as_a_rule_disagreement():
     assert x["kind_differs"] == {} and x["rules_found"] == ["DB-HL-002"]
     assert B._why(x).startswith("status depends on the officer's notes")
     assert B.score([x])["decided"] == 0
+
+def test_why_the_notes_were_left_gives_the_judges_reason():
+    """7 Dec: B03 said "run live (--api)" after a live run; its notes had been cut to fit 1A's question."""
+    cut = ('officer to confirm: notes were cut to fit the question; nothing shown in part of the notes is not enough '
+           '("The notes cover the income documents.")')
+    assert "longer than 1A's question allows and were cut" in B._left("DB-HL-001", cut)
+    assert "run live (--api)" not in B._left("DB-HL-001", cut) and "income documents" not in B._left("DB-HL-001", cut)
+    assert "run live (--api)" in B._left("DB-HL-002", "notes not read (no 1A connection): officer to confirm")
+    assert "run live (--api)" in B._left("DB-HL-002", "")
+    other = 'officer to confirm: the notes do not say enough (model: unclear) ("The shop is undecided.")'
+    assert B._left("DB-HL-002", other) == "notes left to the officer (DB-HL-002): the notes do not say enough (model: unclear)"

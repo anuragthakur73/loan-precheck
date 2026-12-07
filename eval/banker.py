@@ -71,7 +71,8 @@ def score_one(bid: str, e: dict, r: dict) -> dict:
             "kind_differs": {k: [named[k]["kind"], flagged[k]] for k in kind_differs}, "rules_unnamed": unnamed,
             "passed_where_banker_did_not": r["status"] in PASSING and e["status"] not in PASSING,
             "stricter_than_banker": r["status"] == NE and e["status"] != NE,
-            "officer_to_confirm": left, "options": len(r.get("options") or []),
+            "officer_to_confirm": left, "confirm_notes": {c["rule_id"]: c.get("note") or "" for c in r.get("confirm", [])},
+            "options": len(r.get("options") or []),
             "independence": e["independence"], "reasons": e.get("reasons", {})}
 
 def score(rows: list[dict]) -> dict:
@@ -90,6 +91,16 @@ def run_all(rules, onea) -> list[dict]:
     app = G.build(rules, InMemorySaver(), onea)
     return [score_one(bid, e, run_one(app, onea, bid, f)) for bid, f, e in files()]
 
+def _left(rule_id: str, note: str) -> str:
+    """Why the notes were left to the officer, from the judge's own reason (7 Dec: B03 said "run live" after a live run;
+    its notes were cut to fit 1A's question, and cut notes never pass)."""
+    if not note or note.startswith("notes not read"):
+        return f"notes not read here ({rule_id}): run live (--api) or record answers"
+    why = note.removeprefix("officer to confirm: ").split(' ("')[0]
+    if why.startswith("notes were cut"):
+        why = "the notes are longer than 1A's question allows and were cut; a check on cut notes is never passed"
+    return f"notes left to the officer ({rule_id}): {why}"
+
 def _why(x: dict) -> str:
     """The recorded reason for each difference, else 'no reason recorded - for Anurag'."""
     out = []
@@ -101,7 +112,7 @@ def _why(x: dict) -> str:
     for w in x["missing_missed"]:
         out.append(f"missing item not found: {w} - for Anurag")
     if x["officer_to_confirm"]:
-        out.append(f"notes not decided here ({', '.join(x['officer_to_confirm'])}): run live (--api) or record answers")
+        out += [_left(k, x.get("confirm_notes", {}).get(k, "")) for k in x["officer_to_confirm"]]
     return "; ".join(dict.fromkeys(out)) or "-"
 
 def render(rows: list[dict], m: dict, source: str, answers: str) -> str:

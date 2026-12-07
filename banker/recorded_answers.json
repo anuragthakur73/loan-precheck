@@ -1,0 +1,142 @@
+{
+ "source": "live: bank-policy-qa http://127.0.0.1:8000 /v1/answer, banker set, recorded 2026-12-07 (5 answers)",
+ "masks": {
+  "3e63d714de784f410a27deeb72ccd607f543d1dc307523360ba8c20bb0c5cfbd": [
+   "There are two applicants: one salaried and one non-salaried. Till that it is fine, but there are many deviations here. The non-salaried person has only one ITR, so the second ITR is to be collected. The LTV norms are not followed, so the person needs to be convinced that we can fund till the LTV norms. Also the exit age of the first applicant goes beyond the limit if the loan is given for 235 months, so the tenure needs to be brought down.",
+   []
+  ],
+  "657f1a11228adb2510c141c40dea619ed230e86212290ee941977136cecef6af": [
+   "the file is eligible but lacks documents which is to be submitted",
+   []
+  ],
+  "cd381e9ca221efa94b74e9679b9e8b88c84c94d8862b5c873a810626e80158c0": [
+   "Customer is a doctor. He plans to run a small clinic from one room of the flat. The end use is commercial, so it cannot be funded under the home loan scheme.",
+   []
+  ],
+  "02d2509d8431126ecddf7affaa06ff67a8c491c066b4aafdf1cdeec1b50c12ef": [
+   "Customer will let out the flat to tenants for the first few years after buying it and live in <ADDRESS>.",
+   [
+    "ADDRESS"
+   ]
+  ]
+ },
+ "answers": {
+  "Home loan pre-submission check against Demo Bank rule DB-HL-001 (Eligible purposes). Facts from the loan file: purpose: purchase new; property: residential flat; under construction. DB-HL-001 is about what the loan pays for; how the property will be used is covered by another rule. Branch officer's notes: \"There are two applicants: one salaried and one non-salaried. Till that it is fine, but there are many deviations here. The non-salaried person has only one ITR, so the second ITR is to be collected. The LTV norms are not followed, so the person needs to be convinced that we can fund till the LTV norms. Also the exit age of...\". Question: do the officer's notes show that the loan would pay for something that rule DB-HL-001 does not allow? Start your answer with Yes, No or Unclear and answer only about rule DB-HL-001. Answer No if the notes show nothing that the rule excludes; answer Unclear only if the notes mention something the rule might exclude but do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "**No.** DB-HL-001 permits purchase of a new or resale house or flat. The loan file's purpose, a purchase of a new residential flat, falls within that list. The officer's notes cover the two applicants' income documents, the LTV position and the exit age. They do not mention any use of funds beyond the purchase, so they show nothing the rule excludes. The rule's purpose list does not address properties under construction, so the notes do not trigger an exclusion under DB-HL-001.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-001@1.1.0",
+     "rule_id": "DB-HL-001",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-001",
+     "cited_text": "A Demo Bank home loan may be used to purchase a new or resale house or flat, to construct a house on a plot the borrower owns, to purchase a plot together with construction (composite loan), to extend, repair or renovate an existing house, or to take over a home loan from another lender. For plot purchase, the borrower must give a declaration to complete construction within 3 years of first disbursement. Finance to extend, repair or renovate a house already financed by Demo Bank must stay within the overall loan ceiling for that house and needs a cost estimate certified by an engineer or architect.",
+     "link": "policy/demo_bank/home_loan_v1_1.yaml#DB-HL-001"
+    }
+   ],
+   "cost_usd": 0.001248,
+   "request_id": "b27d4111-9b86-48ad-b70c-6dd4d59c8fef"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-001 (Eligible purposes). Facts from the loan file: purpose: purchase resale; property: residential flat; ready. DB-HL-001 is about what the loan pays for; how the property will be used is covered by another rule. Branch officer's notes: \"Customer is a doctor. He plans to run a small clinic from one room of the flat. The end use is commercial, so it cannot be funded under the home loan scheme.\". Question: do the officer's notes show that the loan would pay for something that rule DB-HL-001 does not allow? Start your answer with Yes, No or Unclear and answer only about rule DB-HL-001. Answer No if the notes show nothing that the rule excludes; answer Unclear only if the notes mention something the rule might exclude but do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "**No.** Under DB-HL-001, the purchase of a resale flat is a permitted purpose. A Demo Bank home loan may be used to purchase a new or resale house or flat, and the file records a purchase of a resale residential flat.\n\nThe clinic is a separate question. The officer's notes concern how the flat will be used, not what the loan pays for. DB-HL-001 does not address end use, so it does not show that the loan would fund something this rule excludes. The end-use concern falls under DB-HL-002, which I have not assessed here, as you asked me to answer only about DB-HL-001.\n\nAlso named in this answer (linked by the system, not quoted): DB-HL-002 (policy/demo_bank/home_loan_v1_1.yaml#DB-HL-002)",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-001@1.1.0",
+     "rule_id": "DB-HL-001",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-001",
+     "cited_text": "A Demo Bank home loan may be used to purchase a new or resale house or flat, to construct a house on a plot the borrower owns, to purchase a plot together with construction (composite loan), to extend, repair or renovate an existing house, or to take over a home loan from another lender. For plot purchase, the borrower must give a declaration to complete construction within 3 years of first disbursement. Finance to extend, repair or renovate a house already financed by Demo Bank must stay within the overall loan ceiling for that house and needs a cost estimate certified by an engineer or architect.",
+     "link": "policy/demo_bank/home_loan_v1_1.yaml#DB-HL-001"
+    }
+   ],
+   "cost_usd": 0.001097,
+   "request_id": "5b6f18db-76bd-469b-9c06-b78c4ecb5c9f"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-002 (Ineligible properties and uses). Facts from the loan file: purpose: purchase resale; property: residential flat; ready. The sanctioned building plan is on file. Branch officer's notes: \"Customer is a doctor. He plans to run a small clinic from one room of the flat. The end use is commercial, so it cannot be funded under the home loan scheme.\". Question: do the officer's notes show a property or a use that rule DB-HL-002 excludes? Start your answer with Yes, No or Unclear and answer only about rule DB-HL-002. Answer No if the notes show nothing that the rule excludes; answer Unclear only if the notes mention something the rule might exclude but do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "**Yes.** The notes show a use that DB-HL-002 excludes. Demo Bank declines residential property that the applicant plans to put to commercial use. The applicant is buying a residential flat and plans to run a clinic from one room, which is a commercial use of that flat.\n\nThis rule implements RBI para 92(7), which says no loan should be given for residential-use properties that the applicant intends to use for commercial purposes and declares so while applying for loan.\n\nCaveat: the Demo Bank rule is marked as a draft (policy v1.1.0, synthetic), so confirm it is the approved version before acting on it.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-002@1.1.0",
+     "rule_id": "DB-HL-002",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-002",
+     "cited_text": "Demo Bank does not finance: property in an unauthorised colony, unless the colony has been regularised and the development and other charges have been paid; property without a sanctioned building plan; or a residential property the applicant intends to use for commercial purposes.",
+     "link": "policy/demo_bank/home_loan_v1_1.yaml#DB-HL-002"
+    },
+    {
+     "chunk_id": "RBI-CB-CREDIT-FAC-2025:92",
+     "rule_id": null,
+     "policy_version": null,
+     "doc_id": "RBI-CB-CREDIT-FAC-2025",
+     "clause_no": "92",
+     "cited_text": "92. The bank shall adhere to the following conditions, in the light of the observations of Delhi High Court on unauthorized construction: (1) In cases where the applicant owns a plot / land and approaches the bank for a credit facility to construct a house, a copy of the sanctioned plan by competent authority in the name of a person applying for such credit facility shall be obtained by the bank before sanctioning the home loan. (2) An affidavit-cum-undertaking shall be obtained from the persons applying for such credit facility that they shall not violate the sanctioned plan, construction shall be strictly as per the sanctioned plan and it shall be the sole responsibility of the executants to obtain completion certificate within 3 months of completion of construction, failing which the bank shall have the power and the authority to recall the entire loan with interest, costs and other usual bank charges. (3) An Architect appointed / empanelled by the bank shall also certify at various stages of construction of building that the construction of the building is strictly as per sanctioned plan and shall also certify at a particular point of time that the completion certificate of the building issued by the competent authority has been obtained. (4) In cases where the applicant approaches the bank for a credit facility to purchase a built-up house / flat, it shall be mandatory for them to declare by way of an affidavit-cum-undertaking that the built up property has been constructed as per the sanctioned plan and /or building bye-laws and as far as possible has a completion certificate also. (5) An Architect appointed / empanelled by the bank shall also certify before disbursement of the loan that the built-up property is strictly as per sanctioned plan and / or building byelaws. (6) No loan should be given in respect of those properties which fall in the category of unauthorized colonies unless and until they have been regularized and development and other charges paid. (7) No loan should also be given in respect of properties meant for residential use but which the applicant intends to use for commercial purposes and declares so while applying for loan.",
+     "link": "https://www.rbi.org.in/ScriptS/BS_ViewMasDirections.aspx?id=13156#:~:text=The%20bank%20shall%20adhere%20to%20the%20following%20conditions%2C"
+    }
+   ],
+   "cost_usd": 0.00108,
+   "request_id": "3f01b526-c316-47b8-9a8c-2804c84fcf77"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-001 (Eligible purposes). Facts from the loan file: purpose: purchase resale; property: residential flat; ready. DB-HL-001 is about what the loan pays for; how the property will be used is covered by another rule. Branch officer's notes: \"Customer will let out the flat to tenants for the first few years after buying it and live in <ADDRESS>.\". Question: do the officer's notes show that the loan would pay for something that rule DB-HL-001 does not allow? Start your answer with Yes, No or Unclear and answer only about rule DB-HL-001. Answer No if the notes show nothing that the rule excludes; answer Unclear only if the notes mention something the rule might exclude but do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "No. The loan file's stated purpose is a resale flat purchase, which a Demo Bank home loan may be used to purchase under DB-HL-001. The officer's note about letting the flat to tenants concerns how the property will be used after purchase, not what the loan pays for, so it does not show a purpose that DB-HL-001 excludes. Use after purchase falls under another rule, which is outside these results.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-001@1.1.0",
+     "rule_id": "DB-HL-001",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-001",
+     "cited_text": "A Demo Bank home loan may be used to purchase a new or resale house or flat, to construct a house on a plot the borrower owns, to purchase a plot together with construction (composite loan), to extend, repair or renovate an existing house, or to take over a home loan from another lender. For plot purchase, the borrower must give a declaration to complete construction within 3 years of first disbursement. Finance to extend, repair or renovate a house already financed by Demo Bank must stay within the overall loan ceiling for that house and needs a cost estimate certified by an engineer or architect.",
+     "link": "policy/demo_bank/home_loan_v1_1.yaml#DB-HL-001"
+    }
+   ],
+   "cost_usd": 0.001037,
+   "request_id": "25469f0e-6798-45e0-943c-be8f046a2d9e"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-002 (Ineligible properties and uses). Facts from the loan file: purpose: purchase resale; property: residential flat; ready. The sanctioned building plan is on file. Branch officer's notes: \"Customer will let out the flat to tenants for the first few years after buying it and live in <ADDRESS>.\". Question: do the officer's notes show a property or a use that rule DB-HL-002 excludes? Start your answer with Yes, No or Unclear and answer only about rule DB-HL-002. Answer No if the notes show nothing that the rule excludes; answer Unclear only if the notes mention something the rule might exclude but do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "No. The officer's notes do not show a property or use that DB-HL-002 excludes. The rule bars financing where the flat is residential but the borrower plans commercial use, and the notes describe letting the flat to tenants before the customer lives in it. Demo Bank does not finance: property in an unauthorised colony, unless the colony has been regularised and the development and other charges have been paid; property without a sanctioned building plan; or a residential property the applicant intends to use for commercial purposes. Renting a residential flat to tenants is not described as commercial use in the notes. The RBI clause this rule implements also declares that no loan should be given in respect of properties meant for residential use but which the applicant intends to use for commercial purposes and declares so while applying for loan. The notes do not record such a declaration. The RBI directions also expressly allow finance for purchase of a house by a person who proposes to let it out on rental basis in certain circumstances, which supports reading the letting plan as residential rather than commercial.\n\nThe other exclusions in DB-HL-002 do not apply on the facts given: the sanctioned building plan is on file, and the notes say nothing about an unauthorised colony.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": "DEMO-BANK-HOME-LOAN-POLICY:DB-HL-002@1.1.0",
+     "rule_id": "DB-HL-002",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-002",
+     "cited_text": "Demo Bank does not finance: property in an unauthorised colony, unless the colony has been regularised and the development and other charges have been paid; property without a sanctioned building plan; or a residential property the applicant intends to use for commercial purposes.",
+     "link": "policy/demo_bank/home_loan_v1_1.yaml#DB-HL-002"
+    },
+    {
+     "chunk_id": "RBI-CB-CREDIT-FAC-2025:92",
+     "rule_id": null,
+     "policy_version": null,
+     "doc_id": "RBI-CB-CREDIT-FAC-2025",
+     "clause_no": "92",
+     "cited_text": "92. The bank shall adhere to the following conditions, in the light of the observations of Delhi High Court on unauthorized construction: (1) In cases where the applicant owns a plot / land and approaches the bank for a credit facility to construct a house, a copy of the sanctioned plan by competent authority in the name of a person applying for such credit facility shall be obtained by the bank before sanctioning the home loan. (2) An affidavit-cum-undertaking shall be obtained from the persons applying for such credit facility that they shall not violate the sanctioned plan, construction shall be strictly as per the sanctioned plan and it shall be the sole responsibility of the executants to obtain completion certificate within 3 months of completion of construction, failing which the bank shall have the power and the authority to recall the entire loan with interest, costs and other usual bank charges. (3) An Architect appointed / empanelled by the bank shall also certify at various stages of construction of building that the construction of the building is strictly as per sanctioned plan and shall also certify at a particular point of time that the completion certificate of the building issued by the competent authority has been obtained. (4) In cases where the applicant approaches the bank for a credit facility to purchase a built-up house / flat, it shall be mandatory for them to declare by way of an affidavit-cum-undertaking that the built up property has been constructed as per the sanctioned plan and /or building bye-laws and as far as possible has a completion certificate also. (5) An Architect appointed / empanelled by the bank shall also certify before disbursement of the loan that the built-up property is strictly as per sanctioned plan and / or building byelaws. (6) No loan should be given in respect of those properties which fall in the category of unauthorized colonies unless and until they have been regularized and development and other charges paid. (7) No loan should also be given in respect of properties meant for residential use but which the applicant intends to use for commercial purposes and declares so while applying for loan.",
+     "link": "https://www.rbi.org.in/ScriptS/BS_ViewMasDirections.aspx?id=13156#:~:text=The%20bank%20shall%20adhere%20to%20the%20following%20conditions%2C"
+    },
+    {
+     "chunk_id": "RBI-CB-CREDIT-FAC-2025:91",
+     "rule_id": null,
+     "policy_version": null,
+     "doc_id": "RBI-CB-CREDIT-FAC-2025",
+     "clause_no": "91",
+     "cited_text": "91. The bank granting loans / financing for construction of building or ready built house shall be guided by the following: (1) The bank may grant loans to individuals for purchase / construction of dwelling unit per family and loans for repairs to the damaged dwelling units of families. (2) The bank may extend finance to a person who already owns a house in town / village where they reside, for buying / constructing a second house in the same or other town / village for the purpose of self-occupation. (3) The bank may extend finance for purchase of a house by a person who proposes to let it out on rental basis on account of their posting outside the headquarters or because they have been provided accommodation by their employer. (4) The bank may extend finance to a person who proposes to buy the house where they are presently residing as a tenant. (5) The bank may finance for construction meant for improving the conditions in slum areas for which credit may be extended directly to the slum-dwellers on the guarantee of the Government, or indirectly to them through the State Governments. (6) The bank may provide credit for slum improvement schemes to be implemented by Slum Clearance Boards and other public agencies.",
+     "link": "https://www.rbi.org.in/ScriptS/BS_ViewMasDirections.aspx?id=13156#:~:text=The%20bank%20granting%20loans%20%2F%20financing%20for%20construction"
+    }
+   ],
+   "cost_usd": 0.001261,
+   "request_id": "b73473dc-3634-42ae-b54a-27c1c04f1666"
+  }
+ }
+}
