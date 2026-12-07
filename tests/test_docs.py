@@ -1,0 +1,51 @@
+# Week 9 S5: the README is what a stranger reads first, so its numbers and links are tested like code.
+# Every relative link in the READMEs resolves; the README's eval and banker figures are the ones the code produces
+# today; the example-report index lists every example and nothing else.
+import pathlib, re
+import pytest
+from eval import run_eval as E, banker as B, recorded
+from precheck.rules import SnapshotRules
+from scripts import build_reports
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+README = (ROOT / "README.md").read_text(encoding="utf-8")
+DOCS = ["README.md", "golden/README.md", "banker/README.md", "docs/reports/index.md"]
+
+@pytest.mark.parametrize("doc", DOCS)
+def test_relative_links_resolve(doc):
+    path = ROOT / doc
+    text = path.read_text(encoding="utf-8")
+    links = [u for u in re.findall(r"\]\(([^)\s]+)\)", text) if not re.match(r"[a-z]+:", u) and not u.startswith("#")]
+    missing = [u for u in links if not (path.parent / u.split("#")[0]).exists()]
+    assert not missing, (doc, missing)
+
+def test_readme_golden_figures_are_the_evals():
+    rules = SnapshotRules()
+    m = E.score(E.run_all(rules, recorded.RecordedOneA()), rules)
+    rv, n = E.reviewed()
+    for figure in (f"| Missed pending items (incl. \"officer to confirm\") | {m['missed_pending']} of {m['pending_expected']} |",
+                   f"| Wrongly passed files | {m['wrongly_passed']} of {m['runs']} |",
+                   f"| Check accuracy | {m['checks_right']} / {m['checks_expected']} |",
+                   f"| Status accuracy | {m['status_right']} / {m['runs']} |",
+                   f"| Results citing the rule version | {m['results_cited']} / {m['results']} |",
+                   f"| Options that fail when re-checked | {m['options_failing']} of {m['options_shown']} |",
+                   f"reviewed one by one by a banker ({rv} of {n})",
+                   f"{n} files and {m['runs']} expected results"):
+        assert figure in README, figure
+
+def test_readme_banker_figures_are_the_banker_scores():
+    s = B.score(B.run_all(SnapshotRules(), recorded.RecordedOneA(B.RECORDING)))
+    for figure in (f"{s['files']} files written by a banker",
+                   f"| Status agrees | {s['status_ok']} of {s['files']} |",
+                   f"| Missing items found | {s['missing_found']} of {s['missing_expected']} |",
+                   f"| Passed where the banker did not | {len(s['passed_where_banker_did_not'])} |",
+                   f"| Stricter than the banker | {len(s['stricter'])} |"):
+        assert figure in README, figure
+
+def test_report_index_lists_every_example_and_only_those():
+    files = build_reports.build()
+    for name in ("index.md", "index.html"):
+        listed = set(re.findall(r"(F\d+b?)\.html", files[name]))
+        assert listed == set(build_reports.EXAMPLES), (name, listed)
+    on_disk = {p.name for p in (ROOT / "docs" / "reports").iterdir()}
+    assert on_disk == set(files), on_disk ^ set(files)      # nothing stale is published
