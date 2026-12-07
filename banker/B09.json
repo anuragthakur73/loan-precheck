@@ -1,0 +1,57 @@
+{
+ "file_id": "B09",
+ "product": "lap",
+ "as_on": "2027-01-15",
+ "loan": {
+  "amount": 6000000,
+  "tenure_months": 180,
+  "rate_pa": 12.05,
+  "purpose": "personal"
+ },
+ "applicants": [
+  {
+   "role": "primary",
+   "type": "self_employed_non_professional",
+   "constitution": "individual",
+   "age": 42,
+   "pension_earning": false,
+   "annual_income_itr": 1050000,
+   "business_vintage_years": 12,
+   "itr_years": 2,
+   "credit_score": -1,
+   "existing_emis": 0,
+   "card_outstanding": 0
+  },
+  {
+   "role": "co_applicant",
+   "relationship": "spouse",
+   "co_owner": false,
+   "income_counted": false,
+   "constitution": "individual",
+   "age": 39,
+   "credit_score": -1,
+   "existing_emis": 0,
+   "card_outstanding": 0
+  }
+ ],
+ "property": {
+  "type": "independent_house",
+  "use": "residential",
+  "valuation_report": false,
+  "legal_report": true,
+  "under_construction": false,
+  "colony_authorised": true,
+  "all_owners_on_loan": true,
+  "rental_income_counted": false
+ },
+ "documents": [
+  "application_photo",
+  "kyc",
+  "bank_statement_6m",
+  "itr_2y",
+  "financials_2y_ca",
+  "business_proof",
+  "title_chain"
+ ],
+ "notes": "Raju has applied for a lap against his residential house, his individual documents such as KYC and income documents are alright and also the title documents but the house is on agricultural land and have no sanction plan, property tax, occupancy and other related docs."
+}

@@ -136,5 +136,20 @@ car loans. The result differs from Anurag's written expectation in one way: opti
 deviation, where he expected one. **What B08 changed:** the age rule for home loans (v1.1) and car loans (ADR-002, 4
 Dec); golden F27 (changed), F33, F34. B08 is not used in any test.
 
+## B09 (written 7 Dec 2026): the first LAP banker file, notes read by the model
+**What it tests (Anurag):** "whether all necessary documents related to property are present". LAP Rs 60,00,000 ·
+180 months · 12.05% · personal, checked as on 15 Jan 2027. Applicant self-employed non-professional, 42, ITR income
+Rs 10,50,000, 12 years in business, 2 years of ITR, new to credit, no EMIs; spouse co-applicant, 39, not a co-owner,
+income not counted, new to credit. Independent house, residential, completed, colony confirmed, all owners on the
+loan, legal report yes, **no valuation report yet**. Missing: sanctioned plan, end-use undertaking, occupancy
+certificate, encumbrance certificate, property tax receipt. Officer's notes (Anurag's words, unedited): the house is
+on agricultural land. Written in a Claude Doc (form, part 2 before any run); transcribed by Claude, confirmed by
+Anurag (7 Dec). Three transcription answers from Anurag: no valuation report yet; non-professional; sanctioned plan
+missing. Recorded as written: the spouse's occupation "n/a" (the pre-check asks for it: every applicant's type).
+
+**Expected (Anurag):** Not Eligible; missing sanction plan, occupancy, encumbrance, tax document; DB-LAP-015
+(agricultural land, land documents missing); no approver; next: ask for conversion of the land and the documents,
+else reject. Scored in [RESULTS.md](RESULTS.md); the notes need the live run (`--api … --record`).
+
 **Where things are:** loan files `banker/B*.json`; Anurag's filled-in forms `banker/forms/` (B01-B02, B03, B04 and a blank
 template); live-run officer reports `banker/reports/` (B05, B06, run on Anurag's machine with 1A live, 4 Dec).
