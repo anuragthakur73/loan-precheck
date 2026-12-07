@@ -315,6 +315,45 @@ def test_masks_are_recorded_by_hash_and_replayed(tmp_path):
     assert RecordedOneA(tmp_path / "r.json").mask(notes) == ("<PERSON> will live there.", ["PERSON"])
     assert RecordedOneA(tmp_path / "r.json").mask("other text") == ("other text", [])
 
+def test_recording_keeps_answers_to_questions_not_asked_this_time(tmp_path):
+    """8 Dec: F18's DB-HL-002 is decided by code and never asked; a re-record dropped its answer and broke the replay."""
+    from eval.recorded import Recorder
+    class Live:
+        def mask(self, t):
+            return t, []
+        def answer(self, q, p, d):
+            return {**resp("No. Nothing excluded."), "request_id": q}
+    path = tmp_path / "r.json"
+    first = Recorder(Live()); first.answer("old?", "home_loan", "2027-01-15"); first.answer("both?", "home_loan", "x")
+    first.save("first", path)
+    again = Recorder(Live()); again.answer("both?", "home_loan", "2027-01-15"); again.answer("new?", "home_loan", "x")
+    again.save("second", path)
+    got = RecordedOneA(path)
+    assert set(got.answers) == {"old?", "both?", "new?"} and again.kept == 1 and "1 earlier answer" in got.source
+
+def test_recording_keeps_the_majority_verdict_not_the_last_run():
+    """8 Dec, live F48: pass, pass, then the model added "If the bank's wider policy ..." - the last run is not the record."""
+    from eval.recorded import Recorder, majority
+    assert majority([("a", "pass"), ("b", "pass"), ("c", "needs_judgement")]) == "b"
+    assert majority([("a", "needs_judgement"), ("b", "fail"), ("c", "fail")]) == "c"
+    assert majority([("a", "pass"), ("b", "needs_judgement")]) == "b"                 # a tie goes to the officer
+    assert majority([("a", "pass"), ("b", "fail")]) == "b"                            # then to a fail
+    assert majority([]) is None
+    answers = iter(["No. Nothing excluded.", "No. Nothing excluded.", "No. If letting is commercial, check it."])
+    class Live:
+        n = 0
+        def answer(self, q, p, d):
+            Live.n += 1
+            return {**resp(next(answers)), "request_id": f"r{Live.n}"}
+    rec = Recorder(Live())
+    for _ in range(3):
+        rec.answer("q?", "home_loan", "2027-01-15")
+    assert rec.answers["q?"]["request_id"] == "r3"                                    # without a choice: the last
+    rec.choose("q?", majority([("r1", "pass"), ("r2", "pass"), ("r3", "needs_judgement")]))
+    assert rec.answers["q?"]["request_id"] == "r2"
+    rec.choose("q?", "unknown")                                                       # an unknown id changes nothing
+    assert rec.answers["q?"]["request_id"] == "r2"
+
 def test_golden_notes_hold_no_personal_data():
     """RecordedOneA's mask falls back to identity: safe only because golden notes carry no names, IDs, phones or emails."""
     for gid in NOTES:
@@ -358,3 +397,12 @@ def test_f17_not_eligible_says_why_and_that_no_change_fixes_it():
     assert v["next"] == "Next step: do not submit. No change to the loan figures makes this file eligible."
     md = to_markdown(v)
     assert "Section 4" not in md and "## 4." not in md                         # the old box pointed to a missing section
+
+def test_planted_fault_undoing_1b3f636_sends_f48_to_the_officer(monkeypatch):
+    """7 Dec (Anurag, option a): F48 is the judge change's own golden file. With the old "do not say" rule back, the
+    synthetic answer ("the notes do not say the flat will be used for a business") reads as doubt again."""
+    import re
+    monkeypatch.setattr(J, "UNSURE", re.compile(r"\b(unclear|not clear|not enough|insufficient|cannot (tell|determine|"
+                                                r"say|confirm)|does not say|do not say|not stated|unknown)\b", re.I))
+    r = check(GOLD["F48"]["file"], RecordedOneA(FIXTURE))["report"]
+    assert r["status"] == Q and r["checks"]["DB-HL-002"]["status"] == "needs_judgement"

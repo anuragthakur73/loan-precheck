@@ -61,7 +61,7 @@
    "reasons": {}
   },
   "B06": {
-   "written": "2026-12-04", "independence": "situation by Claude, verdict by Anurag", "source": "banker/README.md B05-B08 table",
+   "written": "2026-12-04", "independence": "situation by Claude, verdict by Anurag; judge changed after its live result (1b3f636) - not an independent test of the judge", "source": "banker/README.md B05-B08 table",
    "status": "Eligible",
    "missing": [], "rules": [], "approver": null, "next": "Proceed",
    "reasons": {
@@ -98,7 +98,10 @@
    "rules": [{"words": "the land is classified agricultural and land related documents are not there", "rule_id": "DB-LAP-015", "kind": "fail"}],
    "approver": null,
    "next": "Ask the customer for conversion of the land and the related documents; if he cannot, reject the case",
-   "reasons": {}
+   "reasons": {
+    "DB-LAP-005": "Not checked when the expected result was written (Anurag, 7 Dec): the agricultural property already rejects the proposal; it should have been in the expected result",
+    "DB-LAP-008": "Not checked when the expected result was written (Anurag, 7 Dec): the agricultural property already rejects the proposal; it should have been in the expected result"
+   }
   }
  }
 }

@@ -26,6 +26,10 @@ ANSWERS = {
     ("F20", "DB-HL-001"): ("No. The loan pays for the purchase of a resale flat, which DB-HL-001 allows.", ["DB-HL-001"]),
     ("F20", "DB-HL-002"): ("No. The notes say the family will live in the flat and mention no unauthorised colony or "
                            "commercial use, so nothing DB-HL-002 excludes is shown.", ["DB-HL-002"]),
+    # 7 Dec (F48, judge change 1b3f636): "do not say" + a statement is the notes showing nothing, not doubt
+    ("F48", "DB-HL-001"): ("No. The loan pays for the purchase of a resale flat, which DB-HL-001 allows.", ["DB-HL-001"]),
+    ("F48", "DB-HL-002"): ("No. Letting the flat to a tenant before the family moves in is not commercial use, and the "
+                           "notes do not say the flat will be used for a business.", ["DB-HL-002"]),
 }
 SOURCE = ("SYNTHETIC: answers written by Claude in 1A's style to exercise the plumbing; not model output. "
           "Live: python -m eval.run_eval --api http://127.0.0.1:8000 --record --repeat 3")

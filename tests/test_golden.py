@@ -18,7 +18,7 @@ RUN_IDS = [f'{g["golden_id"]}@{r["as_on"]}' for g, r in RUNS]
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 
 def test_golden_set_is_complete_and_built_from_source():
-    assert len(FILES) == 47 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
+    assert len(FILES) == 48 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
                                                "F11", "F12", "F13", "F14"}            # the 14 in the Week 7 plan
     assert FILES == build(), "golden/*.json differ from golden/build.py: run python -m golden.build"
 

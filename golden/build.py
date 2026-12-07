@@ -409,6 +409,15 @@ G = [
      {"property": {"colony_authorised": None, "all_owners_on_loan": None}},
      [run("2027-01-15", "1.0.0", Q, {"DB-LAP-002": "pending", "DB-LAP-015": "pending"}, product="lap",
           pending=["property.colony_authorised", "property.all_owners_on_loan"], options=[])]),
+    # ---- 7 Dec 2026 (Anurag, option a): the judge change 1b3f636 was made after banker file B06 went to the officer
+    # live, so it gets its own golden file - B06's situation in Claude's words, on the golden base figures. Letting the
+    # flat out for a few years before living in it is not commercial use (Anurag's B06 verdict, 4 Dec): both
+    # judgement checks pass, Eligible. Needs a live recorded answer (eval/recorded_answers.json) like F17-F20.
+    ("F48", "Notes: flat let to a tenant for the first years, the family moves in later (not commercial use)",
+     HL_BASE,
+     {"notes": "Buyer plans to let the flat to a tenant for about three years after the purchase and then move in "
+               "with the family when his posting brings him back to the city."},
+     [run("2027-01-15", "1.1.0", OK)]),
 ]
 
 def numbers(f: dict) -> dict:

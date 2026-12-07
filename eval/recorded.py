@@ -37,10 +37,27 @@ class RecordedOneA:
             raise AnswerUnavailable("no recorded answer for this question (re-record with --api ... --record)")
         return self.answers[query]
 
+SAFE_FIRST = {"needs_judgement": 0, "fail": 1, "pass": 2}     # a tied vote goes to the officer, then to a fail
+
+def majority(verdicts: list[tuple[str, str]]) -> str | None:
+    """verdicts: (request_id, verdict) in the order asked. The request id of the LAST answer whose verdict is the most
+    common one; on a tie the safer verdict wins (needs_judgement, then fail, then pass)."""
+    if not verdicts:
+        return None
+    count = {}
+    for _, v in verdicts:
+        count[v] = count.get(v, 0) + 1
+    best = min(count, key=lambda v: (-count[v], SAFE_FIRST.get(v, -1)))
+    return [rid for rid, v in verdicts if v == best][-1]
+
 class Recorder:
-    """Wraps a live client; keeps every /v1/answer response by question (masked question, model's answer, cost)."""
+    """Wraps a live client; keeps every /v1/answer response by question (masked question, model's answer, cost).
+    8 Dec (F48, F18): with --repeat the same question is asked several times. Every response is kept; choose() picks the
+    one to save (run_eval: an answer with the majority verdict, so one odd run does not become the recording). save()
+    merges with the file already there: answers to questions NOT asked this time are kept (F18's DB-HL-002 is decided by
+    code and never asked, but the recording must still answer it), and the source line says how many were kept."""
     def __init__(self, live):
-        self.live, self.answers, self.masks = live, {}, {}
+        self.live, self.answers, self.masks, self.history, self.kept = live, {}, {}, {}, 0
 
     def mask(self, text):
         masked, ents = self.live.mask(text)
@@ -49,10 +66,25 @@ class Recorder:
 
     def answer(self, query, product, as_on):
         r = self.live.answer(query, product, as_on)
-        self.answers[query] = {k: r.get(k) for k in ("mode", "answer", "refused", "citations", "cost_usd", "request_id")}
+        rec = {k: r.get(k) for k in ("mode", "answer", "refused", "citations", "cost_usd", "request_id")}
+        self.answers[query] = rec                                     # default: the last answer
+        self.history.setdefault(query, []).append(rec)
         return r
 
+    def choose(self, query: str, request_id: str | None) -> None:
+        """Save the response with this request id for this question (if it was recorded)."""
+        for rec in self.history.get(query, []):
+            if request_id is not None and rec.get("request_id") == request_id:
+                self.answers[query] = rec
+
     def save(self, source: str, path: pathlib.Path = PATH):
+        old = load(path)
+        answers = {q: a for q, a in old.get("answers", {}).items() if q not in self.answers}
+        self.kept = len(answers)
+        answers.update(self.answers)
+        masks = {**old.get("masks", {}), **self.masks}
+        if self.kept:
+            source += f"; {self.kept} earlier answer(s) kept for questions not asked this time"
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(json.dumps({"source": source, "masks": self.masks, "answers": self.answers}, indent=1,
+            fh.write(json.dumps({"source": source, "masks": masks, "answers": answers}, indent=1,
                                 ensure_ascii=False) + "\n")

@@ -115,6 +115,11 @@ independent than B01-B04 (Claude chose the situation), still scored as written.
 
 B07 is the same situation as golden file F30 (agreed 3 Dec): it confirms the verdict but adds little new.
 
+**B06 is no longer an independent test of the judge (7 Dec, Anurag: option a).** B06 went to the officer again on the
+7 Dec live run; the judge was then changed for it (1b3f636: "do not say" + a statement, and "provided" the verb, are
+not doubt). Its "agrees 3 of 3" since then is the change working on the file that motivated it. The change has its own
+golden file, **F48** (the same situation in Claude's words), and B06 stays in the set as a record.
+
 ### B08 in detail (written and run 4 Dec 2026)
 Figures: father's from Anurag (58, take-home Rs 1,10,000, retires at 60, pension Rs 55,000 a month = half), son's
 from Anurag (31, ITR income Rs 5,50,000, 3 years in business, 2 years of ITR), loan Rs 35 lakh over 30 years at 8.5%,

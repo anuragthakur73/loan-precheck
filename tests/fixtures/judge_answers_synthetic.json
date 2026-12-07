@@ -163,6 +163,42 @@
    ],
    "cost_usd": 0.0011,
    "request_id": "synthetic-F20-DB-HL-002"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-001 (Eligible purposes). Facts from the loan file: purpose: purchase resale; property: residential flat; ready. DB-HL-001 is about what the loan pays for; how the property will be used is covered by another rule. Branch officer's notes: \"Buyer plans to let the flat to a tenant for about three years after the purchase and then move in with the family when his posting brings him back to the city.\". Question: do the officer's notes show that the loan would pay for something that rule DB-HL-001 does not allow? Start your answer with Yes, No or Unclear and answer only about rule DB-HL-001. Answer No if the notes show nothing that the rule excludes; answer Unclear only if the notes mention something the rule might exclude but do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "No. The loan pays for the purchase of a resale flat, which DB-HL-001 allows.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": null,
+     "rule_id": "DB-HL-001",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-001",
+     "cited_text": "",
+     "link": ""
+    }
+   ],
+   "cost_usd": 0.0011,
+   "request_id": "synthetic-F48-DB-HL-001"
+  },
+  "Home loan pre-submission check against Demo Bank rule DB-HL-002 (Ineligible properties and uses). Facts from the loan file: purpose: purchase resale; property: residential flat; ready. The sanctioned building plan is on file. Branch officer's notes: \"Buyer plans to let the flat to a tenant for about three years after the purchase and then move in with the family when his posting brings him back to the city.\". Question: do the officer's notes show a property or a use that rule DB-HL-002 excludes? Start your answer with Yes, No or Unclear and answer only about rule DB-HL-002. Answer No if the notes show nothing that the rule excludes; answer Unclear only if the notes mention something the rule might exclude but do not say enough to decide.": {
+   "mode": "answer",
+   "answer": "No. Letting the flat to a tenant before the family moves in is not commercial use, and the notes do not say the flat will be used for a business.",
+   "refused": false,
+   "citations": [
+    {
+     "chunk_id": null,
+     "rule_id": "DB-HL-002",
+     "policy_version": "1.1.0",
+     "doc_id": "DEMO-BANK-HOME-LOAN-POLICY",
+     "clause_no": "DB-HL-002",
+     "cited_text": "",
+     "link": ""
+    }
+   ],
+   "cost_usd": 0.0011,
+   "request_id": "synthetic-F48-DB-HL-002"
   }
  }
 }

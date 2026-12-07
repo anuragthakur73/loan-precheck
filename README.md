@@ -49,7 +49,7 @@ through its `/v1` API: `GET /v1/rules` (the version in force on the file's date,
 | `eval/run_eval.py`, `eval/recorded_answers.json` | Scores every golden run (judgement checks: recorded 1A answers offline, live with `--api`, `--record`, `--repeat 3`): **missed pending items** and **wrongly passed files** (target 0, a CI gate), check and status accuracy, citation coverage; says how many golden files a banker has reviewed |
 | `scripts/` | `snapshot_rules.py` saves the rules and, with `--check`, fails on any drift from live 1A; `live_golden.py` runs every golden file on live rules; `build_reports.py` rewrites `docs/reports/` |
 | `precheck/completeness.py` | What is missing: 23 field groups (16 home loan, 3 car, 4 LAP), conditional ones only when they apply, and the documents in DB-HL-024 / DB-VL-017 / DB-LAP-021 |
-| `golden/` | 47 golden files (13 car, 10 LAP), 52 expected results (F05, F11, F16, F30, F34 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
+| `golden/` | 48 golden files (13 car, 10 LAP), 53 expected results (F05, F11, F16, F30, F34 on two dates; F17–F20 with officer's notes) — written by hand in `golden/build.py`; reviews in `golden/reviews.csv` |
 | `banker/` | The banker set: loan files written by Anurag with his expected result before any run, never used for tuning; each disagreement and decision recorded in [banker/README.md](banker/README.md) |
 | `tests/` | Schema, completeness, golden-data, engine, workflow, live-rules, report and eval tests (offline, sockets blocked) |
 | `docs/adr/` | [001](docs/adr/001-loan-file-schema.md) loan-file schema and golden files · [002](docs/adr/002-checks-deviations-status.md) checks, deviations, status · [003](docs/adr/003-langgraph-workflow.md) LangGraph workflow, pause and resume · [004](docs/adr/004-officer-report-and-eval.md) officer report and eval · [005](docs/adr/005-judgement-checks.md) judgement checks · [006](docs/adr/006-options.md) options, each re-checked · [007](docs/adr/007-lap.md) loan against property |
@@ -90,18 +90,18 @@ Bank's choice, 2 Dec 2026). The two deviations on the file are within what DB-HL
 Changes re-checked: a tenure of 30 years → Eligible – Deviation Approval Required (the score and FOIR deviations remain
 for approval).
 
-## Eval (offline, 52 golden runs)
+## Eval (offline, 53 golden runs)
 | Metric | Result | Target |
 |---|---|---|
 | Missed pending items (incl. "officer to confirm") | 0 of 10 | 0 |
-| Wrongly passed files | 0 of 52 | 0 |
-| Check accuracy | 604/604 | – |
-| Status accuracy | 52/52 | – |
-| Results citing rule version | 604/604 | 100% |
+| Wrongly passed files | 0 of 53 | 0 |
+| Check accuracy | 617/617 | – |
+| Status accuracy | 53/53 | – |
+| Results citing rule version | 617/617 | 100% |
 | Options failing re-check (Week 9 S1) | 0 of 31 | 0 |
 | Options as expected (F35–F47) | 13/13 | – |
 
-**Golden files reviewed by a banker: 47 of 47** (Anurag, 2-4 Dec 2026; F38–F47, the LAP files, on 4 Dec; F35–F37, the options files, on 4 Dec; F27 re-reviewed and F33, F34 reviewed on 4 Dec
+**Golden files reviewed by a banker: 48 of 48** (Anurag, 2-4 Dec 2026, F48 on 8 Dec; F38–F47, the LAP files, on 4 Dec; F35–F37, the options files, on 4 Dec; F27 re-reviewed and F33, F34 reviewed on 4 Dec
 after his decision on banker file B08). The expected results were written by Claude from the policy text; the review
 changed the policy once (no tenure deviation in home-loan v1.1) and added one required fact (the officer confirms the
 colony). The set still has only 8 pending items to miss. The judgement answers used offline were recorded live (1 Dec
@@ -159,6 +159,7 @@ status, and changed what a Query report says - [banker/README.md](banker/README.
 | F45 | LAP: self-employed, 1 year of ITR, second not obtainable | Deviation (ITR), Regional Credit Head |
 | F46 | LAP: vacant plot | Not Eligible (excluded property); no option |
 | F47 | LAP: colony and owners not yet confirmed | Query: officer to confirm both |
+| F48 | Notes: flat let to a tenant for the first years, family moves in later | Eligible (not commercial use; judge change 1b3f636's own golden file) |
 
 **Reviewing a golden file:** open `golden/reviews.csv` (Excel is fine), fill `reviewed_by`, `reviewed_on`
 (YYYY-MM-DD) and an optional `comment` on its row, save as CSV, then run `python -m golden.build`. Do not edit
