@@ -73,6 +73,8 @@ python -m scripts.build_reports                    # rewrite docs/reports/ after
 python -m scripts.snapshot_rules                   # refresh rules_snapshot/ from bank-policy-qa (uvicorn app.api:app)
 python -m scripts.snapshot_rules --check           # drift check: saved snapshots == live 1A? exit 1 names each difference
 python -m scripts.live_golden                      # all golden files on LIVE rules + 1A masking; must match offline
+python -m eval.banker                              # banker set (Anurag's files): his expected result vs the engine; not a gate
+python -m eval.banker --api http://127.0.0.1:8000 --record --repeat 3   # live answers for banker files with notes
 ```
 
 ## Example: F12 (tenure fails, two deviations)

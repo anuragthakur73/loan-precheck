@@ -56,3 +56,9 @@ jobs:
       # the run's summary page.
       - name: Eval on the golden files
         run: .venv/bin/python -m eval.run_eval
+
+      # Week 9 S3: the banker set's own score (Anurag's files, his expected results) - NOT a gate on the score. This step
+      # only checks banker/RESULTS.md is current, so any change to a banker result shows in the diff; the score itself
+      # goes to the run's summary page.
+      - name: Banker set results are current (not a score gate)
+        run: .venv/bin/python -m eval.banker --write && git diff --exit-code banker/RESULTS.md

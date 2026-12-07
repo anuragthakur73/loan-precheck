@@ -8,6 +8,15 @@ Anurag and gets its own golden file.
 
 Claude transcribes the facts into the loan-file format; Anurag confirms the transcription before the run.
 
+**Score (Week 9 S3):** [RESULTS.md](RESULTS.md), written by `python -m eval.banker --write` from the expected results in
+[expected.json](expected.json) (Anurag's words, as written before any run, with Claude's mapping to item and rule ids).
+Not a CI gate; CI only checks RESULTS.md is current. Files with officer's notes need the model: run
+`python -m eval.banker --api http://127.0.0.1:8000 --record --repeat 3` with 1A running (answers saved in
+`recorded_answers.json`, separate from the golden recording), then `python -m eval.banker --write`.
+
+**Adding a file:** copy `forms/template.md` (home loan, car or LAP), fill part 1 and part 2 before any run; Claude
+transcribes part 1 into `B__.json` and part 2 into `expected.json`; Anurag confirms both; then record and write.
+
 ## B01 and B02 (written 3 Dec 2026, run 3 Dec 2026)
 One applicant, two files: B01 home loan, B02 car loan. Each file stands alone (B02's existing EMIs do not include
 B01's loan). Checked as on 15 Jan 2027.

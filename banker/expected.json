@@ -1,0 +1,91 @@
+{
+ "about": "Anurag's expected results for the banker set, transcribed by Claude (Week 9 S3, 7 Dec 2026) from his filled-in forms (banker/forms/) and the B05-B08 table he wrote on 4 Dec (banker/README.md), exactly as written BEFORE any run - never updated to match the engine or a later decision. 'words' is Anurag's text; 'ids' / 'rule_ids' are Claude's mapping to the engine's names (any one of 'ids' counts as found). 'reasons' records the decisions and policy facts behind a known disagreement, so the scorer can name them; they do not change the score.",
+ "files": {
+  "B01": {
+   "written": "2026-12-03", "independence": "banker", "source": "banker/forms/B01-B02.md part 2",
+   "status": "Query – Pending Documents",
+   "missing": [{"words": "application form", "ids": ["doc:application_photo"]},
+               {"words": "statements of existing loans", "ids": ["doc:existing_loan_statements"]}],
+   "rules": [], "approver": null,
+   "next": "Collect the application form and the statements of existing loans",
+   "reasons": {}
+  },
+  "B02": {
+   "written": "2026-12-03", "independence": "banker", "source": "banker/forms/B01-B02.md part 2",
+   "status": "Query – Pending Documents",
+   "missing": [{"words": "application form", "ids": ["doc:application_photo"]},
+               {"words": "car quotation", "ids": ["doc:proforma_invoice"]}],
+   "rules": [], "approver": null,
+   "next": "Collect the application form and a verified quotation",
+   "reasons": {}
+  },
+  "B03": {
+   "written": "2026-12-03", "independence": "banker",
+   "source": "banker/forms/B03.md part 2 (three missing items) + part 1 (builder's demand letter: no)",
+   "status": "Not Eligible",
+   "missing": [{"words": "2 year ITR, only one is there", "ids": ["doc:itr_2y", "applicants[0].second_itr_obtainable"]},
+               {"words": "statement of existing loans", "ids": ["doc:existing_loan_statements"]},
+               {"words": "photograph", "ids": ["doc:application_photo"]},
+               {"words": "builder's demand letter (part 1: not on file)", "ids": ["property.builder_demand_letter"]}],
+   "rules": [{"words": "235 months tenure exceeds exit age: deviation approval or tenure revised", "rule_id": "DB-HL-004", "kind": "deviation"},
+             {"words": "one year ITR submitted: deviation approval required", "rule_id": "DB-HL-005", "kind": "deviation"},
+             {"words": "property margin LTV violation: deviation approval or loan amount revised", "rule_id": "DB-HL-009", "kind": "deviation"}],
+   "approver": "regional_credit_head",
+   "next": "Revise the parameters and convince the customer; if not, send for two deviation approvals; if not, reject",
+   "reasons": {
+    "status": "Agrees since Anurag's decision 1 (3 Dec): a failure makes a file Not Eligible even with items missing (ADR-002)",
+    "DB-HL-004": "Decision 2 (3 Dec): self-employed maturity age stays 70; age 68.6 passes",
+    "DB-HL-005": "Decision 3 (3 Dec): 1 year of ITR deviable only after the officer asks for the second year; the engine asks first",
+    "DB-HL-009": "LTV is RBI's cap for home loans: never deviable; the options revise the loan amount instead",
+    "DB-HL-011": "FOIR 70.7% found by the engine; not in the expected result (decision 4: ITR income / 12, no add-backs)"
+   }
+  },
+  "B04": {
+   "written": "2026-12-04", "independence": "banker", "source": "banker/forms/B04.md part 2",
+   "status": "Eligible",
+   "missing": [{"words": "salary slip for 3 months", "ids": ["doc:income_proof"]},
+               {"words": "bank statements for six months", "ids": ["doc:bank_statement_6m"]}],
+   "rules": [], "approver": null,
+   "next": "Collect the pending documents and proceed",
+   "reasons": {
+    "status": "Anurag's decision 2 (4 Dec): keep the 3 Dec status rule - items missing make the file Query",
+    "DB-VL-005": "Anurag's decision 1 (4 Dec): keep the car minimum score of 700; 695 needs a deviation"
+   }
+  },
+  "B05": {
+   "written": "2026-12-04", "independence": "situation by Claude, verdict by Anurag", "source": "banker/README.md B05-B08 table",
+   "status": "Not Eligible",
+   "missing": [],
+   "rules": [{"words": "commercial end use: stop the file", "rule_id": "DB-HL-002", "kind": "fail"}],
+   "approver": null, "next": "Stop the file",
+   "reasons": {}
+  },
+  "B06": {
+   "written": "2026-12-04", "independence": "situation by Claude, verdict by Anurag", "source": "banker/README.md B05-B08 table",
+   "status": "Eligible",
+   "missing": [], "rules": [], "approver": null, "next": "Proceed",
+   "reasons": {
+    "status": "Live 4 Dec (ec98508): Eligible once, Query twice - the engine read a condition into the model's 'nothing excluded'; 46683f2 (4 Dec) changed how conditions are read: re-run live"
+   }
+  },
+  "B07": {
+   "written": "2026-12-04", "independence": "situation by Claude, verdict by Anurag", "source": "banker/README.md B05-B08 table",
+   "status": "Eligible – Deviation Approval Required",
+   "missing": [],
+   "rules": [{"words": "ITR deviation", "rule_id": "DB-HL-005", "kind": "deviation"}],
+   "approver": "regional_credit_head", "next": "Send for deviation approval",
+   "reasons": {}
+  },
+  "B08": {
+   "written": "2026-12-04", "independence": "situation by Claude, verdict by Anurag", "source": "banker/README.md B05-B08 table",
+   "status": "Eligible – Deviation Approval Required",
+   "missing": [],
+   "rules": [{"words": "exit-age deviation, accepted because the son's income is counted", "rule_id": "DB-HL-004", "kind": "deviation"}],
+   "approver": "regional_credit_head", "next": "Send for deviation approval",
+   "reasons": {
+    "status": "Anurag's decision (4 Dec, option b): maturity age on the youngest earning family member - the son, 61 against 70 - so no deviation is needed",
+    "DB-HL-004": "Same decision: passes on the son's age"
+   }
+  }
+ }
+}

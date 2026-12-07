@@ -78,3 +78,14 @@ All four statuses right; words, limits, deviations and fixes fine; nothing to cu
 Tests: one reason per failing check on every Not Eligible golden run; "section 4" named only when a fix exists.
 Anurag re-read the three rebuilt reports: next step clear in all three; rule codes in the next step replaced by names
 ("leaves 2 (credit score and FOIR)"), his choice.
+
+## 7 Dec 2026 (Week 9 S3): the banker set's own score
+`python -m eval.banker` scores the banker files (written by Anurag, design section 7) against the result he wrote
+**before any run** (`banker/expected.json`, transcribed from his forms; a later decision that changed the policy is
+named as the reason for a disagreement, never folded into the expectation). Measures: status agreement (also counted
+over the files with nothing left to the officer), missing items found and extra, rules named and flagged and rules
+flagged but not named, **passed where the banker did not** (the costly direction), stricter than the banker, notes
+left to the officer. **Not a gate**: always exit 0; CI only checks `banker/RESULTS.md` is current, so any change to a
+banker result shows in the diff. Live answers for files with notes go to `banker/recorded_answers.json`, separate from
+the golden recording. First result (offline, no recorded answers): status 4 of 8 (3 of 5 decided), missing items 10 of
+10, passed where the banker did not 0.
