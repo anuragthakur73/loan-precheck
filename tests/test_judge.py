@@ -111,6 +111,33 @@ def test_a_cited_rbi_passage_quoted_is_not_a_condition():
 def test_the_option_name_unclear_mentioned_is_not_doubt(answer, want):
     assert J.verdict(resp(answer), "DB-HL-002", "1.1.0", rule_text=HL002)[0] == want
 
+@pytest.mark.parametrize("answer,want", [
+    # 7 Dec, live B06: "do not say" + a statement is the notes showing nothing, not doubt
+    ("No. Letting is not commercial use under the rule's wording. The notes do not say the flat will be used "
+     "commercially.", "pass"),
+    ("No. The notes do not say anything about the colony.", "pass"),
+    # an open question after it, or nothing after it, is still doubt
+    ("No. The notes do not say whether the colony is authorised.", "needs_judgement"),
+    ("No. The notes do not say if the charges were paid.", "needs_judgement"),
+    ("No. The notes do not say how the ground floor will be used.", "needs_judgement"),
+    ("No. The notes do not say enough to rule out a shop.", "needs_judgement"),
+    ("No, though the officer's notes do not say.", "needs_judgement"),
+    ("No. The notes does not say; the officer should check.", "needs_judgement"),
+])
+def test_do_not_say_is_doubt_only_before_an_open_question(answer, want):
+    assert J.verdict(resp(answer), "DB-HL-002", "1.1.0", rule_text=HL002)[0] == want
+
+@pytest.mark.parametrize("answer,want", [
+    # 7 Dec, live B06: "provided" the verb is not "provided that"
+    ("No. RBI allows finance to a person who lets the house because they have been provided accommodation by their "
+     "employer.", "pass"),
+    ("No. The plan was provided by the builder.", "pass"),
+    ("No, provided the colony has been regularised.", "needs_judgement"),
+    ("No. The flat is residential, provided that the buyer lives there.", "needs_judgement"),
+])
+def test_provided_the_verb_is_not_a_condition(answer, want):
+    assert J.verdict(resp(answer), "DB-HL-002", "1.1.0", rule_text=HL002)[0] == want
+
 def test_judge_passes_the_rules_text_in_the_workflow():
     out = check(GOLD["F20"]["file"], Fake1A({"DB-HL-002": F20_LIVE}))
     assert out["report"]["checks"]["DB-HL-002"]["status"] == "pass" and out["report"]["status"] == OK

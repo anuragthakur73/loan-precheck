@@ -38,9 +38,13 @@ RULE_ID = re.compile(r"\bDB-[A-Z]{2}-\d{3}\b")
 MAX_Q = 1000                                   # 1A /v1/answer limit on the question
 # conditions only; "may" is left out on purpose: the rules themselves say "a home loan may be used to ..."
 HEDGE = re.compile(r"\b(if|unless|provided|subject to|depends|depending|assuming|as long as)\b", re.I)
-QUOTE_WORDS = 8        # a condition word followed by this many words of the rule's own text is the rule quoted, not a hedge
+PASSIVE = {"be", "been", "being", "is", "are", "was", "were", "has", "have", "had", "get", "got", "gets", "not"}
+QUOTE_WORDS = 8       # a condition word followed by this many words of the rule's own text is the rule quoted, not a hedge
+# "do not say" is doubt only when an open question follows ("do not say whether the colony is authorised") or nothing
+# does; "the notes do not say the flat will be used commercially" states that nothing is shown (7 Dec, live B06)
 UNSURE = re.compile(r"\b(unclear|not clear|not enough|insufficient|cannot (tell|determine|say|confirm)|"
-                    r"does not say|do not say|not stated|unknown)\b", re.I)
+                    r"(?:does|do) not say(?=\s+(?:whether|if|how|what|when|where|who|whom|which|why|enough)\b"
+                    r"|\s*[.;:,!?]|\s*$)|not stated|unknown)\b", re.I)
 
 def facts(f) -> str:
     pr = f.property
@@ -102,6 +106,9 @@ def hedges(about: str, sources=(), verdict_sentence: str = "") -> list[str]:
     out = []
     for x in sentences(about):
         for m in HEDGE.finditer(x):
+            # "they have been provided accommodation" is the verb, not "provided that" (7 Dec, live B06)
+            if m.group(0).lower() == "provided" and (_words(x[:m.start()])[-1:] or [""])[0] in PASSIVE:
+                continue
             run = _words(x[m.start():])[:QUOTE_WORDS]
             quoted = (x != verdict_sentence and len(run) == QUOTE_WORDS
                       and any(f" {' '.join(run)} " in t for t in texts))
