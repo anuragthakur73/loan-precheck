@@ -58,6 +58,7 @@ def score_one(bid: str, e: dict, r: dict) -> dict:
     mapped = {i for m in e["missing"] for i in m["ids"]}
     extra = [p for p in pend if p not in mapped]
     flagged = {k: c["status"] for k, c in r["checks"].items() if c["status"] != "pass"}
+    judged = r.get("judgements", [])                 # S4: kept so a live --record can save every repeat
     named = {x["rule_id"]: x for x in e["rules"]}
     rules_found = [k for k in named if k in flagged]
     rules_missed = [k for k in named if k not in flagged]
@@ -73,7 +74,7 @@ def score_one(bid: str, e: dict, r: dict) -> dict:
             "stricter_than_banker": r["status"] == NE and e["status"] != NE,
             "officer_to_confirm": left, "confirm_notes": {c["rule_id"]: c.get("note") or "" for c in r.get("confirm", [])},
             "options": len(r.get("options") or []),
-            "independence": e["independence"], "reasons": e.get("reasons", {})}
+            "independence": e["independence"], "reasons": e.get("reasons", {}), "judgements": judged}
 
 def score(rows: list[dict]) -> dict:
     s = lambda k: sum(len(x[k]) for x in rows)
@@ -160,6 +161,11 @@ def results_md(rows, m, source, answers) -> str:
         table(rows), "",
     ])
 
+def offline_label(onea) -> str:
+    """What RESULTS.md says about the recorded answers: their source and how often the live repeats agreed (S4)."""
+    return (f"recorded ({onea.source.split(':')[0]}); {recorded.agreement_line(onea.repeats)}"
+            if RECORDING.is_file() else "none recorded")
+
 def main(argv) -> int:
     api = argv[argv.index("--api") + 1] if "--api" in argv else None
     if api and "--write" in argv:
@@ -172,7 +178,7 @@ def main(argv) -> int:
         answers = f"live 1A {api}" + (f", {n} runs" if n > 1 else "")
     else:
         onea = recorded.RecordedOneA(RECORDING)
-        answers = f"recorded ({onea.source.split(':')[0]})" if RECORDING.is_file() else "none recorded"
+        answers = offline_label(onea)
     runs = [run_all(rules, onea) for _ in range(n)]
     rows = runs[-1]
     text = render(rows, score(rows), api or "rules_snapshot/ (offline)", answers)
@@ -180,9 +186,13 @@ def main(argv) -> int:
         per = {x["file"]: [r[i]["status"] for r in runs] for i, x in enumerate(rows)}
         text += "\n\n  status in each run:\n" + "\n".join(
             f"    {k}: {' / '.join(v)}" + ("" if len(set(v)) == 1 else "   <- varied") for k, v in per.items())
-    if "--record" in argv and api:
+    if "--record" in argv and api:                  # S4 (8 Dec): as the golden recording - replay the majority
+        tallied = recorded.tally([[(x["file"], {"judgements": x["judgements"]}) for x in res] for res in runs])
+        for q, t in tallied.items():                 # verdict, keep every repeat with its verdict
+            onea.choose(q, recorded.majority(list(zip(t["request_ids"], t["verdicts"]))))
         onea.save(f"live: bank-policy-qa {api} /v1/answer, banker set, recorded {datetime.date.today().isoformat()} "
-                  f"({len(onea.answers)} answers)", RECORDING)
+                  f"({len(onea.answers)} answers" + (f", majority verdict of {n} runs" if n > 1 else "") + ")",
+                  RECORDING, tallied=tallied)
         text += f"\nrecorded {len(onea.answers)} answers to {RECORDING.relative_to(ROOT)}"
     print(text)
     print("\n" + table(rows))

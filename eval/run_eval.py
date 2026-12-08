@@ -4,7 +4,8 @@
 # with --api they ask the live 1A; --record saves those answers as the new recording; --repeat N asks N times and
 # reports whether the verdicts agreed (the model's labels drifted between runs in Week 7). With --repeat, the answer
 # saved for each question is one with the MAJORITY verdict (a tie goes to the officer); answers already recorded for
-# questions not asked this time are kept (8 Dec, eval/recorded.py).
+# questions not asked this time are kept (8 Dec, eval/recorded.py). Every repeat is kept too, with its verdict, under
+# "repeats"; offline, the eval prints how often the live verdicts agreed (Week 9 S4).
 # Every golden run through the LangGraph workflow (officer: "not yet" to every question), scored against the
 # hand-written expected results. Five metrics (Week 8 plan), the first two are the ones that hurt a branch:
 #   1. missed pending items   - an item the file still needs, or an "officer to confirm" question, not listed (target 0)
@@ -179,7 +180,7 @@ def main(argv) -> int:
         answers = f"live 1A {api}"
     else:
         onea = recorded.RecordedOneA()
-        answers = f"recorded ({onea.source.split(':')[0]})"
+        answers = f"recorded ({onea.source.split(':')[0]}); {recorded.agreement_line(onea.repeats)}"
     runs = [run_all(rules, onea) for _ in range(n)]
     m = score(runs[0], rules)
     if n > 1:                                         # every run is scored; the worst one sets the gate
@@ -190,16 +191,12 @@ def main(argv) -> int:
     rep_ = consistency(runs) if n > 1 else None
     text = render(m, api or "rules_snapshot/ (offline)", answers, rep_)
     if "--record" in argv and api:
-        votes = {}                                    # question -> [(request_id, verdict)] across the runs, in order
-        for res in runs:
-            for _, _, r in res:
-                for j in r.get("judgements", []):
-                    if j.get("question"):
-                        votes.setdefault(j["question"], []).append((j.get("request_id"), j.get("verdict")))
-        for q, v in votes.items():                    # 8 Dec (F48): save an answer with the majority verdict
-            onea.choose(q, recorded.majority(v))
+        tallied = recorded.tally([[(g["golden_id"], r) for g, _, r in res] for res in runs])
+        for q, t in tallied.items():                  # 8 Dec (F48): replay an answer with the majority verdict;
+            onea.choose(q, recorded.majority(list(zip(t["request_ids"], t["verdicts"]))))   # S4: keep them all
         onea.save(f"live: bank-policy-qa {api} /v1/answer, recorded {datetime.date.today().isoformat()} "
-                  f"({len(onea.answers)} answers" + (f", majority verdict of {n} runs" if n > 1 else "") + ")")
+                  f"({len(onea.answers)} answers" + (f", majority verdict of {n} runs" if n > 1 else "") + ")",
+                  tallied=tallied)
         text += (f"\nrecorded {len(onea.answers)} answers to {recorded.PATH.relative_to(ROOT)}"
                  + (f" (majority verdict of {n} runs)" if n > 1 else "")
                  + (f"; kept {onea.kept} earlier answer(s) for questions not asked this time" if onea.kept else ""))

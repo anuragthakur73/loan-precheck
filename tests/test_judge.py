@@ -406,3 +406,55 @@ def test_planted_fault_undoing_1b3f636_sends_f48_to_the_officer(monkeypatch):
                                                 r"say|confirm)|does not say|do not say|not stated|unknown)\b", re.I))
     r = check(GOLD["F48"]["file"], RecordedOneA(FIXTURE))["report"]
     assert r["status"] == Q and r["checks"]["DB-HL-002"]["status"] == "needs_judgement"
+
+def test_recording_keeps_every_repeat_with_its_verdict(tmp_path):
+    """Week 9 S4 (8 Dec): --repeat 3 keeps all three live answers and the verdict 1B read from each, not only the
+    majority one the replay uses; repeats of questions not asked again are kept, like their answers."""
+    from eval.recorded import Recorder, tally, majority, agreement, agreement_line
+    texts = iter(["No. Nothing excluded.", "No. Nothing excluded.", "No. If letting is commercial, check it.",
+                  "No. Clinic use is not shown.", "No. Clinic use is not shown.", "No. Clinic use is not shown."])
+    class Live:
+        n = 0
+        def mask(self, t):
+            return t, []
+        def answer(self, q, p, d):
+            Live.n += 1
+            return {**resp(next(texts)), "request_id": f"r{Live.n}"}
+    rec = Recorder(Live())
+    runs = []
+    for v in ("pass", "pass", "needs_judgement"):            # three runs; the verdicts 1B read from each answer
+        a = rec.answer("let?", "home_loan", "2027-01-15")
+        runs.append([("F48", {"judgements": [{"rule_id": "DB-HL-002", "question": "let?", "verdict": v,
+                                              "request_id": a["request_id"]}]})])
+    for i, run_ in enumerate(runs):                          # a second question, same verdict every time
+        a = rec.answer("clinic?", "home_loan", "2027-01-15")
+        run_.append(("F20", {"judgements": [{"rule_id": "DB-HL-002", "question": "clinic?", "verdict": "pass",
+                                              "request_id": a["request_id"]}]}))
+    t = tally(runs)
+    assert t["let?"]["verdicts"] == ["pass", "pass", "needs_judgement"] and t["let?"]["file"] == "F48"
+    for q, x in t.items():
+        rec.choose(q, majority(list(zip(x["request_ids"], x["verdicts"]))))
+    path = tmp_path / "r.json"
+    rec.save("live", path, tallied=t)
+    got = RecordedOneA(path)
+    assert got.answers["let?"]["request_id"] == "r2"                                  # replay: the majority
+    assert [r["request_id"] for r in got.repeats["let?"]["responses"]] == ["r1", "r2", "r3"]
+    assert got.repeats["let?"]["responses"][2]["answer"] == "No. If letting is commercial, check it."
+    assert agreement(got.repeats) == {"questions": 2, "same": 1, "runs": [3],
+                                      "differed": ["F48 DB-HL-002: pass / pass / needs_judgement"]}
+    assert agreement_line(got.repeats) == ("live repeats (3 runs each): the same verdict every time on 1 of 2 "
+                                           "questions; differed: F48 DB-HL-002: pass / pass / needs_judgement")
+    again = Recorder(Live.__new__(Live))                     # a later record that asks only "clinic?" keeps "let?"
+    again.answers["clinic?"] = got.answers["clinic?"]
+    again.save("later", path)
+    assert set(RecordedOneA(path).repeats) == {"let?"}       # "clinic?" was asked again but not repeated: replaced
+    assert agreement_line({}).startswith("live repeats: none recorded")
+
+def test_banker_rows_carry_their_judgements_for_a_live_record():
+    """S4: eval.banker --record tallies the judgements of every run, so each scored row keeps them."""
+    from eval import banker as B
+    from eval.recorded import tally
+    from precheck.rules import SnapshotRules
+    rows = B.run_all(SnapshotRules(), RecordedOneA(B.RECORDING))
+    t = tally([[(x["file"], {"judgements": x["judgements"]}) for x in rows]])
+    assert {x["file"] for x in t.values()} == {x["file"] for x in rows if x["judgements"]} and t

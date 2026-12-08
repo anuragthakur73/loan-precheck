@@ -104,3 +104,14 @@ DB-HL-002 Unclear; F18 DB-HL-001 Unclear; F20 DB-HL-002 Unclear; "Buyer" masked)
 279/283 and 22/23 as information. A dangerous one (F17 DB-HL-002 "No" → Eligible) → 2 tests red, eval exit 1.
 Planted faults: other-rule conditions counted → 4 red; masks keyed by raw notes → 1; replay ignoring masks → 1.
 **Not yet seen: the model's answers to the new question** — the next live run (1A at b947f80, restarted) is the test.
+
+## Addendum (Week 9 S4, 8 Dec 2026): every live repeat kept
+Live F48 read pass, pass, then the model added an "If …" condition (→ officer); B05 and B06 each went to the officer
+once in 3 runs. d7ea015 made the replay keep the **majority** answer. From S4, `--record --repeat N` (golden and banker
+set) also saves **every** answer under `"repeats"`, with the file, the rule and the verdict 1B read from it. The replay
+is unchanged (one answer per question, the majority). Offline, the eval and `banker/RESULTS.md` print how often the live
+verdicts agreed ("the same verdict every time on X of Y questions; differed: F48 DB-HL-002: pass / pass /
+needs_judgement"), so the README's "about 1 time in 3" can be checked against the recording, not a commit message.
+Repeats of questions not asked again are kept, like their answers. The recordings made before S4 have no repeats: the
+next live `--record --repeat 3` fills them. 1B also keeps 1A's reason when `/v1/answer` answers 503 (1A: a key or the
+index missing) in the judgement record; the check still goes to the officer.

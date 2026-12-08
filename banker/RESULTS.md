@@ -10,7 +10,7 @@ the reason. B01–B04 are fully his; for B05–B08 Claude suggested the situatio
 
 ```
 Banker set: 9 files written by Anurag, scored against his result written before any run
-Rules from rules_snapshot/ (offline); judgement answers: recorded (live). Not a CI gate; never used for tuning.
+Rules from rules_snapshot/ (offline); judgement answers: recorded (live); live repeats: none recorded (record with --api ... --record --repeat 3). Not a CI gate; never used for tuning.
 
   status agrees                     7 of 9   (files with nothing left to the officer: 6 of 8)
   missing items found               14 of 14   (extra pending items: 7)

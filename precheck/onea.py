@@ -12,6 +12,14 @@ class MaskUnavailable(RuntimeError):
 class AnswerUnavailable(RuntimeError):
     """1A could not answer (down, error, bad reply); the judgement check stays with the officer."""
 
+def _detail(e: urllib.error.HTTPError) -> str:
+    """': <1A's reason>' from an error reply's JSON detail (capped), or '' - never more than 1A chose to say."""
+    try:
+        d = json.loads(e.read().decode("utf-8")).get("detail")
+    except Exception:
+        return ""
+    return f": {d[:300]}" if isinstance(d, str) and d else ""
+
 class HttpOneA:
     def __init__(self, base_url: str = "http://127.0.0.1:8000", timeout: float = 30):
         self.base, self.timeout = base_url.rstrip("/"), timeout
@@ -37,6 +45,8 @@ class HttpOneA:
         try:
             b = self._post("/v1/answer", {"query": query, "product": product, "as_on": str(as_on)},
                            timeout=90)                    # a model call; 1A itself retries its network for ~30 s
+        except urllib.error.HTTPError as e:            # 8 Dec (S4): 1A says why on a 503 (key or index missing)
+            raise AnswerUnavailable(f"1A /v1/answer failed (HTTP {e.code}){_detail(e)}") from None
         except (urllib.error.URLError, OSError, ValueError) as e:
             raise AnswerUnavailable(f"1A /v1/answer failed ({type(e).__name__})") from None
         if not isinstance(b, dict) or "mode" not in b:

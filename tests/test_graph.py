@@ -250,3 +250,21 @@ def test_an_answer_can_raise_a_new_question():
     assert [x["id"] for x in G.paused(a, t)["questions"]] == ["applicants[0].pension_earning"]
     out = G.resume(a, t, {"applicants[0].pension_earning": True})
     assert [x["round"] for x in out["answers"]] == [1, 2] and out["report"]["checks"]["DB-HL-004"]["status"] == "pass"
+
+def test_answer_503_carries_1as_reason_and_still_fails_closed(monkeypatch):
+    """Week 9 S4 (8 Dec): 1A now says why /v1/answer cannot run (a key or the index missing); 1B keeps the reason so
+    the person running it knows what to fix - and the judgement check still goes to the officer."""
+    import urllib.request
+    from precheck.onea import AnswerUnavailable
+    why = "Answer generation is not set up: missing setting(s) OPENAI_API_KEY (question embeddings (OpenAI))."
+    def http_503(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, 503, "x", {}, io.BytesIO(json.dumps({"detail": why}).encode()))
+    monkeypatch.setattr(urllib.request, "urlopen", http_503)
+    with pytest.raises(AnswerUnavailable) as e:
+        HttpOneA().answer("q?", "home_loan", "2027-01-15")
+    assert str(e.value) == f"1A /v1/answer failed (HTTP 503): {why}"
+    def http_500(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, 500, "x", {}, io.BytesIO(b"Internal Server Error"))
+    monkeypatch.setattr(urllib.request, "urlopen", http_500)
+    with pytest.raises(AnswerUnavailable, match=r"^1A /v1/answer failed \(HTTP 500\)$"):   # no JSON: no reason
+        HttpOneA().answer("q?", "home_loan", "2027-01-15")

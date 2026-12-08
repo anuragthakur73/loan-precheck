@@ -29,8 +29,7 @@ def test_the_script_never_fails_a_build_and_results_md_is_current(capsys):
     assert B.main([]) == 0
     rows = B.run_all(B.SnapshotRules(), B.recorded.RecordedOneA(B.RECORDING))
     text = B.results_md(rows, B.score(rows), "rules_snapshot/ (offline)",
-                        f"recorded ({B.recorded.RecordedOneA(B.RECORDING).source.split(':')[0]})"
-                        if B.RECORDING.is_file() else "none recorded")
+                        B.offline_label(B.recorded.RecordedOneA(B.RECORDING)))
     assert B.RESULTS.read_text(encoding="utf-8") == text, "run: python -m eval.banker --write"
 
 def test_write_is_offline_only():
