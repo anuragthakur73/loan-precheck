@@ -95,8 +95,7 @@ Design decisions are in [docs/adr](docs/adr/): [001](docs/adr/001-loan-file-sche
 Two test sets, kept apart on purpose.
 
 **Golden files** — 54 files and 59 expected results (13 car, 10 LAP; 5 files run on two policy dates), written by
-hand from the policy and **reviewed one by one by a banker (48 of 54)** — F49–F54, added on 8 Dec, await review. They gate
-every push in CI.
+hand from the policy and **reviewed one by one by a banker (54 of 54)**. They gate every push in CI.
 
 | Metric (offline, CI) | Result | Target |
 |---|---|---|
@@ -108,7 +107,8 @@ every push in CI.
 | Options that fail when re-checked | 0 of 33 | 0 |
 
 The gate is the two metrics that hurt a branch: a missed pending item and a wrongly passed file. Live, against the
-running 1A and the model, the golden set gave the expected status on all 53 runs it then had (8 Dec 2026).
+running 1A and the model, 3 runs on 8 Dec 2026: 0 missed, 0 wrongly passed, status right on 59 of 59 in two runs and 58
+of 59 in one (F48 went to the officer; see the limits).
 
 **Banker set** — 9 files written by a banker with 14 years in retail lending, each with his expected result written
 **before any run**, and never used for tuning ([results](banker/RESULTS.md), [notes](banker/README.md)):
@@ -167,10 +167,13 @@ after a change to `golden/build.py` ([list of golden files and how to review one
   they are drafts no bank has approved. No real loan file has been through the tool.
 - **The golden expectations are a reading of the policy written for this project**, checked by one banker. The banker
   set has 9 files; for 5 of them the situation was suggested to the banker and he gave the verdict.
-- **The model's reading of notes varies.** In 3 live runs, the "let the flat first, move in later" cases (F48, B06)
-  and B05 each went to the officer once. That is the safe direction — nothing was wrongly passed — but an officer
-  would see "officer to confirm" on such a file some of the time. The recording keeps the majority answer, so the
-  offline results are steadier than live use.
+- **The model's reading of notes varies.** In 3 live runs (8 Dec 2026), the model gave the same verdict every time
+  on 11 of 16 questions about officer's notes. The "let the flat first, move in later" cases (golden F48, banker B06)
+  went to the officer once in 3: both of their questions came back uncertain in the same run. For B05, the purpose
+  question was uncertain once, but the file was Not Eligible every time (a commercial use the model found in every
+  run). Going to the officer is the safe direction — nothing was wrongly passed — but an officer would see "officer to
+  confirm" on such a file some of the time. Every live answer is kept in the recordings; offline runs replay the
+  majority answer, so they are steadier than live use.
 - **Masking has known blind spots:** a name in lowercase, or a name with no verb after it.
 - **One property per LAP file.** Options mention a co-applicant but compute no figures for one; credit-card
   outstanding is not used as a lever.

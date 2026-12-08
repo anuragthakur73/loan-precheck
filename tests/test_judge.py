@@ -139,6 +139,10 @@ def test_do_not_say_is_doubt_only_before_an_open_question(answer, want):
     ("No. Provided the colony is regularised, nothing is excluded.", "needs_judgement"),
     ("No. Nothing is excluded (provided the plan is genuine).", "needs_judgement"),
     ("No. It is fine provided that he lives there.", "needs_judgement"),
+    # 8 Dec, Claude's review of 49ca5dd: a mid-sentence "provided" with no comma is still a condition
+    ("No. The flat stays residential provided the tenant does not run a business from it.", "needs_judgement"),
+    ("No. Nothing is excluded provided the colony is regularised.", "needs_judgement"),
+    ("No. The documents provided show a residential purchase.", "pass"),
 ])
 def test_provided_the_verb_is_not_a_condition(answer, want):
     assert J.verdict(resp(answer), "DB-HL-002", "1.1.0", rule_text=HL002)[0] == want

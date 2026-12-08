@@ -2,7 +2,7 @@
 
 54 loan files and 59 expected results (F05, F11, F16, F30, F34 are run on two policy dates; F17–F20 and F48 carry
 officer's notes, read by the model). The expected results were written by hand from the policy in [`build.py`](build.py), before
-the engine ran on them, and **reviewed one by one by a banker (48 of 54 - F49-F54 await review; reviews in [`reviews.csv`](reviews.csv))**. The eval
+the engine ran on them, and **reviewed one by one by a banker (54 of 54; reviews in [`reviews.csv`](reviews.csv))**. The eval
 (`python -m eval.run_eval`) scores every run in CI: 0 missed pending items and 0 wrongly passed files are the gate.
 
 | File | Case | Expected |

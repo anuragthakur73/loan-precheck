@@ -38,11 +38,20 @@ RULE_ID = re.compile(r"\bDB-[A-Z]{2}-\d{3}\b")
 MAX_Q = 1000                                   # 1A /v1/answer limit on the question
 # conditions only; "may" is left out on purpose: the rules themselves say "a home loan may be used to ..."
 HEDGE = re.compile(r"\b(if|unless|provided|subject to|depends|depending|assuming|as long as)\b", re.I)
-# "provided" is a condition only as a conjunction: first in the sentence, after , ; - ( or followed by "that"
-# ("No, provided the colony ..."); "the results provided do not include" / "have been provided accommodation" are not
+# "provided" is a condition unless it is the verb or a participle: after be / have ("they have been provided
+# accommodation", 7 Dec, live B06) or before a verb or "by" ("the results provided do not include", 8 Dec, live F48).
+# 8 Dec, Claude's review of 49ca5dd: counting it ONLY first in a sentence, after punctuation or before "that" let a real
+# condition pass - "The flat stays residential provided the tenant does not run a business from it" was read as no
+# doubt. Mid-sentence "provided" with no comma is ordinary English for a condition, so it counts.
+PASSIVE = {"be", "been", "being", "is", "are", "was", "were", "has", "have", "had", "get", "got", "gets", "not"}
+NOT_CONDITION_NEXT = {"do", "does", "did", "is", "are", "was", "were", "has", "have", "had", "can", "cannot", "could",
+                      "will", "would", "may", "might", "should", "must", "show", "shows", "showed", "include",
+                      "includes", "included", "contain", "contains", "say", "says", "state", "states", "mention",
+                      "mentions", "cover", "covers", "by", "above", "below", "here", "earlier", "only"}
 def _provided_as_condition(x: str, m) -> bool:
-    before, after = x[:m.start()].rstrip(), x[m.end():].lstrip().lower()
-    return not before or before[-1] in ",;:(-\u2013\u2014" or after.startswith("that ")
+    prev = (_words(x[:m.start()])[-1:] or [""])[0]
+    nxt = (_words(x[m.end():])[:1] or [""])[0]
+    return prev not in PASSIVE and nxt not in NOT_CONDITION_NEXT
 # a sentence that describes the rule (8 Dec: "Demo Bank does not finance ... unless regularised and charges paid")
 RULE_CUE = re.compile(r"\b(rule|excludes|exclude|does not finance|bars|covers|lists)\b|\bDB-[A-Z]{2}-\d{3}\b", re.I)
 STOP = {"the", "a", "an", "and", "or", "of", "in", "to", "it", "its", "has", "have", "had", "been", "be", "is", "are",

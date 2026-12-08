@@ -2,9 +2,9 @@
   "golden_id": "F54",
   "title": "Second house on land mortgaged to another lender: that loan must be taken over first",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-08",
+  "review_comment": "Agree",
   "file": {
     "file_id": "F54",
     "product": "home_loan",

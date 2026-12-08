@@ -2,9 +2,9 @@
   "golden_id": "F53",
   "title": "Second house on land mortgaged to Demo Bank: both loans Rs 58 lakh on Rs 70 lakh (82.9%; cap 80%)",
   "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "review_comment": null,
+  "reviewed_by": "Anurag",
+  "reviewed_on": "2026-12-08",
+  "review_comment": "Agree",
   "file": {
     "file_id": "F53",
     "product": "home_loan",
