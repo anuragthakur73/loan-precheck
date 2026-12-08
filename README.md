@@ -73,7 +73,8 @@ flowchart LR
   machine-readable limits. The checks read only those limits, so a policy change in 1A changes the result here without
   a code change. A **drift check** fails if this repo's saved copy of the rules differs from what 1A serves; 1A runs it
   on every push and daily.
-- **Code decides anything a number can decide** — LTV, FOIR, age at maturity, credit score, tenure, documents.
+- **Code decides anything a number can decide** — LTV, FOIR, age at maturity, credit score, tenure, documents —
+  and the officer's own yes/no confirmations (colony, a floor's title and access, a mortgage on the land).
   Deviation limits and approvers come from the policy's deviation rule.
 - **The model is used only where the policy is text and the file is free text**: does the officer's note show an
   excluded property or use (e.g. "the buyer will run her clinic from this flat")? 1A answers with citations; a clean,
@@ -93,20 +94,21 @@ Design decisions are in [docs/adr](docs/adr/): [001](docs/adr/001-loan-file-sche
 
 Two test sets, kept apart on purpose.
 
-**Golden files** — 48 files and 53 expected results (13 car, 10 LAP; 5 files run on two policy dates), written by
-hand from the policy and **reviewed one by one by a banker (48 of 48)**. They gate every push in CI.
+**Golden files** — 54 files and 59 expected results (13 car, 10 LAP; 5 files run on two policy dates), written by
+hand from the policy and **reviewed one by one by a banker (48 of 54)** — F49–F54, added on 8 Dec, await review. They gate
+every push in CI.
 
 | Metric (offline, CI) | Result | Target |
 |---|---|---|
 | Missed pending items (incl. "officer to confirm") | 0 of 10 | 0 |
-| Wrongly passed files | 0 of 53 | 0 |
-| Check accuracy | 617 / 617 | – |
-| Status accuracy | 53 / 53 | – |
-| Results citing the rule version | 617 / 617 | 100% |
-| Options that fail when re-checked | 0 of 31 | 0 |
+| Wrongly passed files | 0 of 59 | 0 |
+| Check accuracy | 701 / 701 | – |
+| Status accuracy | 59 / 59 | – |
+| Results citing the rule version | 701 / 701 | 100% |
+| Options that fail when re-checked | 0 of 33 | 0 |
 
 The gate is the two metrics that hurt a branch: a missed pending item and a wrongly passed file. Live, against the
-running 1A and the model, the golden set gave the expected status on all 53 runs (8 Dec 2026).
+running 1A and the model, the golden set gave the expected status on all 53 runs it then had (8 Dec 2026).
 
 **Banker set** — 9 files written by a banker with 14 years in retail lending, each with his expected result written
 **before any run**, and never used for tuning ([results](banker/RESULTS.md), [notes](banker/README.md)):
@@ -184,7 +186,7 @@ after a change to `golden/build.py` ([list of golden files and how to review one
 | `precheck/judge.py`, `onea.py` | Judgement checks via 1A `/v1/answer`; the 1A client (fails closed) |
 | `precheck/rules.py`, `rules_snapshot/` | Rules by product and date: saved from 1A, or live |
 | `precheck/report.py`, `docs/reports/` | The officer's report (Markdown + HTML); example reports, rebuilt and checked in CI |
-| `golden/` | 48 golden files built from `golden/build.py`; [list and review guide](golden/README.md) |
+| `golden/` | 54 golden files built from `golden/build.py`; [list and review guide](golden/README.md) |
 | `banker/` | The banker set: files, expected results, live answers, results |
 | `eval/` | Golden eval (CI gate), banker scoring, recorded model answers |
 | `scripts/` | Rule snapshots and drift check, live golden run, report builder |

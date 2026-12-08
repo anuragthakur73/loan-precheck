@@ -164,8 +164,8 @@ def results():
 
 def test_eval_on_the_golden_set(results):
     m = E.score(results)
-    assert (m["runs"], m["missed_pending"], m["wrongly_passed"], m["extra_pending"]) == (53, 0, 0, 0)
-    assert m["checks_right"] == m["checks_expected"] and m["status_right"] == 53
+    assert (m["runs"], m["missed_pending"], m["wrongly_passed"], m["extra_pending"]) == (59, 0, 0, 0)
+    assert m["checks_right"] == m["checks_expected"] and m["status_right"] == 59
     assert m["model_calls"] == 9 and m["pending_expected"] == 10            # 5 notes files x 2 rules, less F18's colony (F48: 7 Dec)
                                                                             # (settled by code, 2 Dec); 3 pending + 1 confirm;
                                                                             # + F47's 2 LAP officer-to-confirm facts (S2)
@@ -189,7 +189,7 @@ def test_eval_wrongly_passed_is_only_the_favourable_direction(results, gid, new,
     def setst(r):
         r["status"] = new
     m = _doctor(results, gid, setst)
-    assert m["wrongly_passed"] == wrong and m["status_right"] == 52
+    assert m["wrongly_passed"] == wrong and m["status_right"] == 58
 
 def test_eval_citation_coverage(results):
     def uncite(r):
@@ -201,11 +201,11 @@ def test_eval_cli_and_json_on_the_committed_recording(tmp_path, capsys):
     """Whatever the recording holds (synthetic or live), the CI gate holds: 0 missed, 0 wrongly passed, all cited."""
     assert E.main(["--json", str(tmp_path / "e.json")]) == 0
     out = capsys.readouterr().out
-    assert "1. missed pending items   0 of 10" in out and "golden files reviewed by a banker: 48 of 48" in out
+    assert "1. missed pending items   0 of 10" in out and "golden files reviewed by a banker: 48 of 54" in out
     assert "6. options failing re-check 0 of" in out
     assert "answers: recorded (" in out
     j = json.loads((tmp_path / "e.json").read_text(encoding="utf-8"))
-    assert j["wrongly_passed"] == 0 and j["missed_pending"] == 0 and j["reviewed"] == [48, 48]
+    assert j["wrongly_passed"] == 0 and j["missed_pending"] == 0 and j["reviewed"] == [48, 54]
     assert j["options_failing"] == 0 and j["options_right"] == j["options_expected"] == 13
 
 # ---------------------------------------------------------------- 1 Dec: Anurag's 10-minute read ("next step unclear")

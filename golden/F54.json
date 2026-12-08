@@ -1,0 +1,110 @@
+{
+  "golden_id": "F54",
+  "title": "Second house on land mortgaged to another lender: that loan must be taken over first",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
+  "file": {
+    "file_id": "F54",
+    "product": "home_loan",
+    "as_on": "2027-01-15",
+    "loan": {
+      "amount": 2800000,
+      "tenure_months": 240,
+      "rate_pa": 8.5,
+      "purpose": "construction"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 35,
+        "pension_earning": false,
+        "net_monthly_income": 120000,
+        "total_experience_years": 8,
+        "current_employer_months": 36,
+        "credit_score": 760,
+        "existing_emis": 15000,
+        "card_outstanding": 0
+      }
+    ],
+    "property": {
+      "type": "independent_house",
+      "cost": 3500000,
+      "stamp_duty_registration": 0,
+      "building_age_years": 0,
+      "residual_life_years": null,
+      "market_value": 3500000,
+      "valuation_report": true,
+      "legal_report": true,
+      "approved_plan_oc": null,
+      "under_construction": true,
+      "colony_authorised": true,
+      "construction_stage": "foundation",
+      "builder_demand_letter": true,
+      "existing_house_on_land": true,
+      "land_charge": "other_lender",
+      "existing_loan_outstanding": null,
+      "combined_value": null
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "bank_statement_6m",
+      "existing_loan_statements",
+      "salary_slips_3m",
+      "form16_or_itr_2y",
+      "title_chain",
+      "sanctioned_plan",
+      "encumbrance_certificate",
+      "sale_agreement",
+      "payment_receipts",
+      "occupancy_certificate"
+    ]
+  },
+  "numbers": {
+    "emi": 24299,
+    "nmi": 120000,
+    "foir_pct": 32.7,
+    "tenure_years": 20.0,
+    "age_at_maturity": 55.0,
+    "oldest_earner_age_at_maturity": 55.0,
+    "oldest_earner_type": "salaried",
+    "family_basis": {
+      "age_at_maturity": 55.0,
+      "limit": 65
+    },
+    "ltv_pct": 80.0,
+    "ltv_pct_lower_value": 80.0
+  },
+  "expected": [
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.1.0",
+      "status": "Not Eligible",
+      "pending": [],
+      "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
+        "DB-HL-003": "pass",
+        "DB-HL-004": "pass",
+        "DB-HL-005": "pass",
+        "DB-HL-007": "pass",
+        "DB-HL-008": "pass",
+        "DB-HL-009": "pass",
+        "DB-HL-010": "pass",
+        "DB-HL-011": "pass",
+        "DB-HL-012": "pass",
+        "DB-HL-021": "pass",
+        "DB-HL-030": "pass",
+        "DB-HL-034": "fail"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": [],
+      "confirm": []
+    }
+  ]
+}

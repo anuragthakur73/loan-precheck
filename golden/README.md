@@ -1,8 +1,8 @@
 # Golden files
 
-48 loan files and 53 expected results (F05, F11, F16, F30, F34 are run on two policy dates; F17–F20 and F48 carry
+54 loan files and 59 expected results (F05, F11, F16, F30, F34 are run on two policy dates; F17–F20 and F48 carry
 officer's notes, read by the model). The expected results were written by hand from the policy in [`build.py`](build.py), before
-the engine ran on them, and **reviewed one by one by a banker (48 of 48; reviews in [`reviews.csv`](reviews.csv))**. The eval
+the engine ran on them, and **reviewed one by one by a banker (48 of 54 - F49-F54 await review; reviews in [`reviews.csv`](reviews.csv))**. The eval
 (`python -m eval.run_eval`) scores every run in CI: 0 missed pending items and 0 wrongly passed files are the gate.
 
 | File | Case | Expected |
@@ -54,6 +54,12 @@ the engine ran on them, and **reviewed one by one by a banker (48 of 48; reviews
 | F46 | LAP: vacant plot | Not Eligible (excluded property); no option |
 | F47 | LAP: colony and owners not yet confirmed | Query: officer to confirm both |
 | F48 | Notes: flat let to a tenant for the first years, family moves in later | Eligible (not commercial use; judge change 1b3f636's own golden file) |
+| F49 | Plot plus construction: plot Rs 20 lakh + valuer's estimate Rs 35 lakh, loan Rs 44 lakh (80%) | Eligible; report shows at most Rs 16 lakh against the plot (DB-HL-032) |
+| F50 | Plot plus construction: Rs 48 lakh on Rs 55 lakh (87.3%; cap 80%) | Not Eligible (DB-HL-009 on the combined cost); option Rs 44 lakh |
+| F51 | Builder floor: own sale deed with land share, independent access | Eligible (DB-HL-033) |
+| F52 | Builder floor with no separate sale deed (an unpartitioned share of a family house) | Not Eligible (DB-HL-033; no deviation, no option) |
+| F53 | Second house on land mortgaged to Demo Bank: both loans Rs 58 lakh on Rs 70 lakh (82.9%; cap 80%) | Not Eligible (DB-HL-034); option: new loan Rs 26 lakh |
+| F54 | Second house on land mortgaged to another lender | Not Eligible (DB-HL-034); next step: take over that loan first |
 
 **Reviewing a golden file:** open `golden/reviews.csv` (Excel is fine), fill `reviewed_by`, `reviewed_on`
 (YYYY-MM-DD) and an optional `comment` on its row, save as CSV, then run `python -m golden.build`. Do not edit

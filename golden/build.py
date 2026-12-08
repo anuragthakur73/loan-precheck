@@ -65,6 +65,23 @@ LAP_BASE = {  # F38 (Week 9 S2): every LAP check passes. EMI Rs 40 lakh, 120 mon
                  "all_owners_on_loan": True, "valuation_report": True, "legal_report": True},
     "documents": LAP_DOCS}
 
+# Week 9 S4: the facts the three new home-loan rules need, on the golden base (salaried, Rs 1.2 lakh a month)
+COMPOSITE = {   # DB-HL-032's own example: plot Rs 20 lakh + valuer's estimate Rs 35 lakh = Rs 55 lakh; 80% = Rs 44 lakh
+    "loan": {"amount": 4400000, "purpose": "plot_plus_construction"},
+    "property": {"type": "independent_house", "cost": None, "stamp_duty_registration": None, "plot_price": 2000000,
+                 "construction_estimate": 3500000, "market_value": 5500000, "building_age_years": 0,
+                 "residual_life_years": None, "under_construction": True, "approved_plan_oc": None,
+                 "construction_stage": "plot bought; construction not started", "builder_demand_letter": True}}
+SECOND_HOUSE = {  # a second house built on land that already carries a Demo Bank home loan: Rs 28 lakh new, Rs 30
+    # lakh outstanding; valuer: land and both buildings Rs 70 lakh. Alone, Rs 28 lakh on the Rs 35 lakh construction
+    # cost is 80% (90% band up to Rs 30 lakh): DB-HL-009 passes; together 58 / 70 = 82.9% in the 80% band: fails.
+    "loan": {"amount": 2800000, "purpose": "construction"},
+    "property": {"type": "independent_house", "cost": 3500000, "stamp_duty_registration": 0, "market_value": 3500000,
+                 "building_age_years": 0, "residual_life_years": None, "under_construction": True,
+                 "approved_plan_oc": None, "construction_stage": "foundation", "builder_demand_letter": True,
+                 "existing_house_on_land": True, "land_charge": "demo_bank", "existing_loan_outstanding": 3000000,
+                 "combined_value": 7000000}}
+
 HL_CHECKS = ["DB-HL-001", "DB-HL-002", "DB-HL-003", "DB-HL-004", "DB-HL-005", "DB-HL-007", "DB-HL-008", "DB-HL-009", "DB-HL-010",
              "DB-HL-011", "DB-HL-012", "DB-HL-021", "DB-HL-030"]
 LAP_CHECKS = ["DB-LAP-001", "DB-LAP-002", "DB-LAP-003", "DB-LAP-004", "DB-LAP-005", "DB-LAP-006", "DB-LAP-007",
@@ -418,6 +435,32 @@ G = [
      {"notes": "Buyer plans to let the flat to a tenant for about three years after the purchase and then move in "
                "with the family when his posting brings him back to the city."},
      [run("2027-01-15", "1.1.0", OK)]),
+    # ---- Week 9 S4 (8 Dec 2026): home-loan v1.1 rules DB-HL-032 ... 034, as Anurag decided them on 8 Dec: 032 - 1B
+    # works out the plot part's cap and shows it (no new figure to enter); 033 - a 'builder floor' type and two officer
+    # confirms (own sale deed with land share; independent access); 034 - land mortgaged to another lender: Not
+    # Eligible, with the takeover as advice; land mortgaged to Demo Bank: the officer enters the existing loan's
+    # outstanding and the valuer's value of the land and both buildings.
+    ("F49", "Plot plus construction: LTV 80% on plot Rs 20 lakh + valuer's estimate Rs 35 lakh (the rule's example)",
+     HL_BASE, COMPOSITE, [run("2027-01-15", "1.1.0", OK, {"DB-HL-032": "pass"})]),
+    ("F50", "Plot plus construction: Rs 48 lakh on a combined cost of Rs 55 lakh (87.3%; cap 80%)",
+     HL_BASE, merge(COMPOSITE, {"loan": {"amount": 4800000}}),
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-009": "fail", "DB-HL-032": "pass"},
+          fix=[("DB-HL-009", "Reduce the loan to Rs 44,00,000 (80% of the combined cost Rs 55,00,000; no deviation)")])]),
+    ("F51", "One floor of a building (builder floor): own sale deed with land share, independent access", HL_BASE,
+     {"property": {"type": "builder_floor", "own_title_with_land_share": True, "independent_access": True}},
+     [run("2027-01-15", "1.1.0", OK, {"DB-HL-033": "pass"})]),
+    ("F52", "One floor of a family house with no separate sale deed (an unpartitioned share)", HL_BASE,
+     {"property": {"type": "builder_floor", "own_title_with_land_share": False, "independent_access": True}},
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-033": "fail"})]),
+    ("F53", "Second house on land mortgaged to Demo Bank: both loans Rs 58 lakh on Rs 70 lakh (82.9%; cap 80%)",
+     HL_BASE, SECOND_HOUSE,
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-034": "fail"},
+          fix=[("DB-HL-034", "Reduce the new loan to Rs 26,00,000 (both loans at most 80% of Rs 70,00,000 = Rs "
+                             "56,00,000, less the Rs 30,00,000 outstanding; no deviation)")])]),
+    ("F54", "Second house on land mortgaged to another lender: that loan must be taken over first", HL_BASE,
+     merge(SECOND_HOUSE, {"property": {"land_charge": "other_lender", "existing_loan_outstanding": None,
+                                        "combined_value": None}}),
+     [run("2027-01-15", "1.1.0", NE, {"DB-HL-034": "fail"})]),
 ]
 
 def numbers(f: dict) -> dict:
@@ -455,8 +498,16 @@ def numbers(f: dict) -> dict:
         out["family_basis"] = {"age_at_maturity": round(w["age"] + yrs, 2), "limit": lim(w)}
     if f["product"] == "lap":                                  # DB-LAP-007: on the bank valuer's market value
         out["ltv_pct"] = round(100 * loan["amount"] / f["property"]["market_value"], 2)
+    elif f["product"] == "home_loan" and loan.get("purpose") == "plot_plus_construction":   # DB-HL-032 (S4)
+        pr = f["property"]
+        cost = pr["plot_price"] + pr["construction_estimate"]
+        out.update(combined_cost=cost, ltv_pct=round(100 * loan["amount"] / cost, 2))
+        out["ltv_pct_lower_value"] = out["ltv_pct"]       # DB-HL-032: on the combined cost, not lower-of (v1.1)
     elif f["product"] == "home_loan":
         out["ltv_pct"] = round(100 * loan["amount"] / f["property"]["cost"], 2)              # on cost (v1.0)
+        if f["property"].get("land_charge") == "demo_bank":                                  # DB-HL-034 (S4)
+            both = f["property"]["existing_loan_outstanding"] + loan["amount"]
+            out["both_loans_ltv_pct"] = round(100 * both / f["property"]["combined_value"], 2)
         mv = f["property"].get("market_value")
         out["ltv_pct_lower_value"] = round(100 * loan["amount"] / min(f["property"]["cost"], mv), 2) if mv else None
     else:

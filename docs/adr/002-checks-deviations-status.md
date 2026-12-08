@@ -49,6 +49,7 @@ files' expected results were written by hand (ADR-001), so they can grade this e
   is next revised.
 - Judgement checks (DB-HL-001 purpose wording, DB-HL-002 ineligible properties) are not run yet: Week 8–9 via
   `/v1/answer`. Car and home-loan composite / floor / second-house rules (DB-HL-032 … 034) not yet checked.
+  *DB-HL-032 … 034 addressed in Week 9 S4, below.*
 - `LiveRules` is not exercised in CI (needs 1A running); the snapshot script's assert checks each version matches.
   *Addressed in Week 8 S2, below.*
 - Age at maturity uses the primary applicant; DB-VL-003's "oldest earning co-applicant" basis is not applied yet.
@@ -207,3 +208,30 @@ DB-VL-004, DB-LAP-004). Claude's readings, confirmed by Anurag on 4 Dec: income 
 years); no 10% income deviation for this purpose; not combined with another person's income (car too); a relative below
 the minimum neither helps nor hurts; an income not yet known makes the check pending. The expected results of F27, F33,
 F34 and B08 do not change (B08: the son's Rs 5,50,000 against Rs 3,60,000).
+
+## Addendum (Week 9 S4, 8 Dec 2026): home loan v1.1 rules DB-HL-032 … 034
+Built as Anurag decided on 8 Dec (all four of Claude's proposals accepted):
+- **DB-HL-032, plot plus construction.** The cost is the plot price plus the bank valuer's construction estimate;
+  stamp duty and registration on the plot are not asked and not counted (DB-HL-010 says so for the composite case).
+  DB-HL-009's band applies to that combined cost (not the v1.1 "lower of cost and market value", since the estimate
+  is already the valuer's). The plot part's cap is **worked out by 1B and shown, not asked** (the split is fixed at
+  sanction): "at most Rs X against the plot (Y% of the plot price), disbursed first; the rest in stages (DB-HL-026)".
+  DB-HL-032 is therefore never a failure on its own; the LTV result stays on DB-HL-009. Golden F49 (the rule's own
+  example, Eligible) and F50 (87.3%, Not Eligible; option Rs 44 lakh).
+- **DB-HL-033, one floor.** New property type `builder_floor`; two officer confirmations, asked when missing: the floor
+  has its own registered sale deed with an undivided share in the land; it has independent access. Either "No" fails,
+  not deviable; the sanctioned plan stays with DB-HL-020. Golden F51 (Eligible), F52 (no separate deed: Not Eligible,
+  no option).
+- **DB-HL-034, second house on the same land** (purpose `construction`; the officer confirms whether the land already
+  has a house). **Another lender** holds the land: Not Eligible as submitted, with the takeover as the next step - a new
+  `advice` on the check, shown in the Not Eligible box, because 1B cannot re-check a takeover. **Demo Bank** holds it:
+  the officer enters the existing loan's outstanding and the valuer's value of the land and both buildings; both loans
+  together must be within the DB-HL-009 band for their total; a failure offers a smaller new loan (re-checked; the
+  amount lever now covers DB-HL-034). The existing EMI already counts in FOIR. Golden F53 (82.9%: Not Eligible; option
+  Rs 26 lakh), F54 (other lender).
+- Report: a failed check whose result is words, not a figure, now reads "X; Demo Bank requires Y" instead of
+  "X on the file against Y".
+- Claude's choices, open for Anurag: the three new rules ask their facts on any policy date (v1.0 has no such rules;
+  the facts are about the file); under v1.0 a composite loan's LTV is also taken on plot plus estimate; a "construction"
+  file with no answer on an existing house is pending; a second house elsewhere (not on the same land) needs nothing
+  beyond DB-HL-001 purpose and FOIR.

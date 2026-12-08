@@ -27,7 +27,8 @@ LEVER_ORDER = {"close_loan": 0, "tenure": 1, "amount": 2}
 TENURE_RULE = {"home_loan": "DB-HL-012", "vehicle_loan": "DB-VL-009", "lap": "DB-LAP-009"}
 # Rules a lever can move (amount, tenure, existing EMIs): if no failing or deviating rule is one of these, no option can
 # exist and the search is skipped (speed only: tests/test_options.py proves the result is the same without it).
-LEVER_RULES = {"home_loan": {"DB-HL-004", "DB-HL-008", "DB-HL-009", "DB-HL-011", "DB-HL-012", "DB-HL-021"},
+LEVER_RULES = {"home_loan": {"DB-HL-004", "DB-HL-008", "DB-HL-009", "DB-HL-011", "DB-HL-012", "DB-HL-021",
+                             "DB-HL-034"},                 # Week 9 S4: both loans' LTV moves with the amount
                "vehicle_loan": {"DB-VL-003", "DB-VL-006", "DB-VL-007", "DB-VL-008", "DB-VL-009"},
                "lap": {"DB-LAP-003", "DB-LAP-006", "DB-LAP-007", "DB-LAP-008", "DB-LAP-009"}}
 KIND = {"home": "home loan", "car": "car loan", "two_wheeler": "two-wheeler loan", "personal": "personal loan",

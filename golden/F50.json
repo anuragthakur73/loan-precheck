@@ -1,0 +1,114 @@
+{
+  "golden_id": "F50",
+  "title": "Plot plus construction: Rs 48 lakh on a combined cost of Rs 55 lakh (87.3%; cap 80%)",
+  "written_by": "Claude, from design v0.3 section 7 (28 Nov 2026)",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "review_comment": null,
+  "file": {
+    "file_id": "F50",
+    "product": "home_loan",
+    "as_on": "2027-01-15",
+    "loan": {
+      "amount": 4800000,
+      "tenure_months": 240,
+      "rate_pa": 8.5,
+      "purpose": "plot_plus_construction"
+    },
+    "applicants": [
+      {
+        "role": "primary",
+        "type": "salaried",
+        "constitution": "individual",
+        "age": 35,
+        "pension_earning": false,
+        "net_monthly_income": 120000,
+        "total_experience_years": 8,
+        "current_employer_months": 36,
+        "credit_score": 760,
+        "existing_emis": 15000,
+        "card_outstanding": 0
+      }
+    ],
+    "property": {
+      "type": "independent_house",
+      "cost": null,
+      "stamp_duty_registration": null,
+      "building_age_years": 0,
+      "residual_life_years": null,
+      "market_value": 5500000,
+      "valuation_report": true,
+      "legal_report": true,
+      "approved_plan_oc": null,
+      "under_construction": true,
+      "colony_authorised": true,
+      "plot_price": 2000000,
+      "construction_estimate": 3500000,
+      "construction_stage": "plot bought; construction not started",
+      "builder_demand_letter": true
+    },
+    "documents": [
+      "application_photo",
+      "kyc",
+      "bank_statement_6m",
+      "existing_loan_statements",
+      "salary_slips_3m",
+      "form16_or_itr_2y",
+      "title_chain",
+      "sanctioned_plan",
+      "encumbrance_certificate",
+      "sale_agreement",
+      "payment_receipts",
+      "occupancy_certificate"
+    ]
+  },
+  "numbers": {
+    "emi": 41656,
+    "nmi": 120000,
+    "foir_pct": 47.2,
+    "tenure_years": 20.0,
+    "age_at_maturity": 55.0,
+    "oldest_earner_age_at_maturity": 55.0,
+    "oldest_earner_type": "salaried",
+    "family_basis": {
+      "age_at_maturity": 55.0,
+      "limit": 65
+    },
+    "combined_cost": 5500000,
+    "ltv_pct": 87.27,
+    "ltv_pct_lower_value": 87.27
+  },
+  "expected": [
+    {
+      "as_on": "2027-01-15",
+      "policy_version": "1.1.0",
+      "status": "Not Eligible",
+      "pending": [],
+      "checks": {
+        "DB-HL-001": "pass",
+        "DB-HL-002": "pass",
+        "DB-HL-003": "pass",
+        "DB-HL-004": "pass",
+        "DB-HL-005": "pass",
+        "DB-HL-007": "pass",
+        "DB-HL-008": "pass",
+        "DB-HL-009": "fail",
+        "DB-HL-010": "pass",
+        "DB-HL-011": "pass",
+        "DB-HL-012": "pass",
+        "DB-HL-021": "pass",
+        "DB-HL-030": "pass",
+        "DB-HL-032": "pass"
+      },
+      "deviations": [],
+      "approver": null,
+      "fix": [
+        {
+          "rule_id": "DB-HL-009",
+          "text": "Reduce the loan to Rs 44,00,000 (80% of the combined cost Rs 55,00,000; no deviation)"
+        }
+      ],
+      "confirm": []
+    }
+  ]
+}

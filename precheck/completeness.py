@@ -25,7 +25,8 @@ RULE = {
          "type": "DB-HL-003", "constitution": "DB-HL-003", "age": "DB-HL-004", "pension_earning": "DB-HL-004",
          "income": "DB-HL-005", "experience": "DB-HL-005", "credit_score": "DB-HL-007", "obligations": "DB-HL-011",
          "co": "DB-HL-006", "property": "DB-HL-009", "stamp": "DB-HL-010", "building": "DB-HL-021",
-         "reports": "DB-HL-020", "construction": "DB-HL-026", "docs": "DB-HL-024", "colony": "DB-HL-002"},
+         "reports": "DB-HL-020", "construction": "DB-HL-026", "docs": "DB-HL-024", "colony": "DB-HL-002",
+         "composite": "DB-HL-032", "floor": "DB-HL-033", "second_house": "DB-HL-034"},
     CAR: {"amount": "DB-VL-006", "tenure_months": "DB-VL-009", "rate_pa": "DB-VL-008", "purpose": "DB-VL-001",
           "type": "DB-VL-002", "constitution": "DB-VL-002", "age": "DB-VL-003", "income": "DB-VL-004",
           "experience": "DB-VL-004", "credit_score": "DB-VL-005", "obligations": "DB-VL-008", "co": "DB-VL-002",
@@ -101,8 +102,16 @@ def pending(f: LoanFile) -> list[Pending]:
             need("property", "Property details", "property")
         else:
             items = [("type", "Property type", "property")]
+            if f.product == HL and f.loan.purpose == "plot_plus_construction":
+                # Week 9 S4 (DB-HL-032): the cost is the plot price plus the valuer's construction estimate; stamp duty
+                # and registration on the plot are not part of it, so they are not asked
+                items += [("plot_price", "Plot price (sale deed)", "composite"),
+                          ("construction_estimate", "Construction cost estimated by the bank's valuer", "composite")]
+            elif f.product == HL:
+                items += [("cost", "Property cost / agreement value", "property"),
+                          ("stamp_duty_registration", "Stamp duty and registration amount", "stamp")]
             if f.product == HL:
-                items += [("cost", "Property cost / agreement value", "property"),("stamp_duty_registration", "Stamp duty and registration amount", "stamp"),
+                items += [
                           ("building_age_years", "Building age", "building"),
                           ("under_construction", "Ready or under construction", "construction"),
                           # Anurag, 2 Dec 2026: the officer always confirms the colony (asked if missing)
@@ -122,6 +131,25 @@ def pending(f: LoanFile) -> list[Pending]:
                 if _missing(getattr(pr, k)):
                     need(f"property.{k}", label, key)
             if f.product == HL:
+                if pr.type == "builder_floor":                 # Week 9 S4 (DB-HL-033; Anurag, 8 Dec: two confirms)
+                    for k, label in (("own_title_with_land_share", "The floor has its own registered sale deed with "
+                                      "an undivided share in the land (officer to confirm)"),
+                                     ("independent_access", "The floor has independent access (officer to confirm)")):
+                        if _missing(getattr(pr, k)):
+                            need(f"property.{k}", label, "floor")
+                if f.loan.purpose == "construction":           # Week 9 S4 (DB-HL-034): a second house on the land?
+                    if _missing(pr.existing_house_on_land):
+                        need("property.existing_house_on_land", "The land already has a house or not (officer to "
+                             "confirm)", "second_house")
+                    elif pr.existing_house_on_land:
+                        if _missing(pr.land_charge):
+                            need("property.land_charge", "Who holds a mortgage on the land: none, Demo Bank or "
+                                 "another lender", "second_house")
+                        elif pr.land_charge == "demo_bank":
+                            for k, label in (("existing_loan_outstanding", "Outstanding of the existing Demo Bank loan"),
+                                             ("combined_value", "Valuer's value of the land and both buildings")):
+                                if _missing(getattr(pr, k)):
+                                    need(f"property.{k}", label, "second_house")
                 if f.loan.purpose == "purchase_resale" and _missing(pr.residual_life_years):
                     need("property.residual_life_years", "Residual life of the building (valuer)", "building")
                 reports = [("valuation_report", "Valuation report", "property"),

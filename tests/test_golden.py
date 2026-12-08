@@ -18,7 +18,7 @@ RUN_IDS = [f'{g["golden_id"]}@{r["as_on"]}' for g, r in RUNS]
 NE, OK, DEV, Q = "Not Eligible", "Eligible", "Eligible – Deviation Approval Required", "Query – Pending Documents"
 
 def test_golden_set_is_complete_and_built_from_source():
-    assert len(FILES) == 48 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
+    assert len(FILES) == 54 and set(FILES) >= {"F01", "F02", "F02b", "F03", "F04", "F05", "F06", "F07", "F08", "F09",
                                                "F11", "F12", "F13", "F14"}            # the 14 in the Week 7 plan
     assert FILES == build(), "golden/*.json differ from golden/build.py: run python -m golden.build"
 
@@ -95,6 +95,18 @@ def test_expected_checks_agree_with_policy_text(gid, run):
             assert c["DB-HL-007"] == numeric_status(a["credit_score"], 700, 20, True, higher_is_worse=False)
         assert c["DB-HL-008"] == ("pass" if 500000 <= loan["amount"] <= 100000000 else "fail")
         assert c["DB-HL-003"] == ("pass" if a["constitution"] == "individual" else "fail")
+        pr = f["property"]                                # Week 9 S4: DB-HL-032 ... 034, from the rule text
+        if v11 and loan.get("purpose") == "plot_plus_construction":   # 032: plot part shown, never a failure
+            assert n["ltv_pct"] == round(100 * loan["amount"] / (pr["plot_price"] + pr["construction_estimate"]), 2)
+            assert c["DB-HL-032"] == "pass"
+        if v11 and pr.get("type") == "builder_floor":     # 033: own title with land share AND independent access
+            t = (pr.get("own_title_with_land_share"), pr.get("independent_access"))
+            assert c["DB-HL-033"] == ("fail" if False in t else "pending" if None in t else "pass")
+        if v11 and pr.get("land_charge") == "other_lender":     # 034: takeover first; no shared or second charge
+            assert c["DB-HL-034"] == "fail"
+        if v11 and pr.get("land_charge") == "demo_bank":  # 034: both loans within the DB-HL-009 band for their total
+            both = pr["existing_loan_outstanding"] + loan["amount"]
+            assert c["DB-HL-034"] == ("pass" if n["both_loans_ltv_pct"] <= hl_ltv_cap(both) + 1e-9 else "fail")
         if f["property"].get("residual_life_years") is not None:
             assert c["DB-HL-021"] == ("pass" if f["property"]["residual_life_years"] >= n["tenure_years"] + 5 else "fail")
     elif f["product"] == "lap":                             # LAP v1.0 text (Week 9 S2)
@@ -151,7 +163,11 @@ def test_status_follows_the_order_of_precedence(gid, run):
     # FOIR far over on a home loan (F36): no per-rule fix either; from Week 9 S1 the whole-file options cover it
     # (tests/test_options.py), as they do the car FOIR / income multiple cases
     # LAP (Week 9 S2): no-credit-history and an excluded property are not cured by figures (F43, F46)
-    no_fix = judged | {"DB-HL-005", "DB-HL-011", "DB-VL-004", "DB-VL-006", "DB-VL-008", "DB-HL-030", "DB-VL-020",
+    # Week 9 S4: a floor without its own title, and land mortgaged to another lender (a takeover first), are not cured
+    # by figures; land mortgaged to Demo Bank is - a smaller new loan (F53)
+    if FILES[gid]["file"].get("property", {}).get("land_charge") == "other_lender":
+        judged = judged | {"DB-HL-034"}
+    no_fix = judged | {"DB-HL-033", "DB-HL-005", "DB-HL-011", "DB-VL-004", "DB-VL-006", "DB-VL-008", "DB-HL-030", "DB-VL-020",
                        "DB-LAP-001", "DB-LAP-002", "DB-LAP-004", "DB-LAP-005", "DB-LAP-008", "DB-LAP-015", "DB-LAP-019"}
     if want == NE and not any(s == "fail" and k not in no_fix for k, s in c.items()):
         assert not run["fix"]

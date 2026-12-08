@@ -33,6 +33,7 @@ class Check:
     link: str = ""
     approver: str | None = None
     fix: dict | None = None            # {"change": path, "to": value, "text": ...}
+    advice: str | None = None          # Week 9 S4: a next step 1B cannot re-check (e.g. a takeover, DB-HL-034)
 
 @dataclass
 class Report:
@@ -292,7 +293,18 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
 
     # DB-HL-010 decides what counts as cost; DB-HL-009 applies the LTV band to it
     p10 = P("DB-HL-010")
-    if pr is None or pr.cost is None or pr.stamp_duty_registration is None:
+    composite = L.purpose == "plot_plus_construction"         # Week 9 S4 (DB-HL-032; Anurag, 8 Dec 2026)
+    c32 = "DB-HL-032" in pol.rules
+    if composite:
+        if pr is None or pr.plot_price is None or pr.construction_estimate is None:
+            out["DB-HL-010"] = Check("DB-HL-010", "pending",
+                                     note="needs the plot price and the valuer's construction estimate"); cost = None
+        else:
+            cost = pr.plot_price + pr.construction_estimate
+            out["DB-HL-010"] = Check("DB-HL-010", "pass", observed=cost,
+                                     note="plot price plus the valuer's construction estimate; stamp duty and "
+                                          "registration on the plot not counted" + (" (DB-HL-032)" if c32 else ""))
+    elif pr is None or pr.cost is None or pr.stamp_duty_registration is None:
         out["DB-HL-010"] = Check("DB-HL-010", "pending"); cost = None
     else:
         incl = pr.cost <= p10["stamp_duty_inclusion_max_property_cost"]
@@ -300,7 +312,7 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         out["DB-HL-010"] = Check("DB-HL-010", "pass", observed=cost,
                                  note="stamp duty included (cost up to the limit)" if incl else "stamp duty excluded")
     p = P("DB-HL-009")
-    lower = p.get("value_basis") == "lower_of_cost_and_valuer_market_value"
+    lower = p.get("value_basis") == "lower_of_cost_and_valuer_market_value" and not composite
     if cost is None or L.amount is None or (lower and pr.market_value is None):
         out["DB-HL-009"] = Check("DB-HL-009", "pending",
                                  note="needs the valuer's market value (value basis from this version)" if lower else "")
@@ -310,12 +322,71 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         ltv = L.amount / base
         st = "pass" if ltv <= cap + 1e-12 else "fail"
         out["DB-HL-009"] = Check("DB-HL-009", st, observed=round(100 * ltv, 2), limit=round(100 * cap, 2),
-                                 note=("on the lower of cost and valuer's value" if lower else "on property cost"))
+                                 note=("on plot price plus the valuer's construction estimate" if composite else
+                                       "on the lower of cost and valuer's value" if lower else "on property cost"))
         if st == "fail":
             best = _max_loan_by_band(p["ltv_bands"], base)
             out["DB-HL-009"].fix = {"change": "loan.amount", "to": best,
                                     "text": f"Reduce the loan to {_rupees(best)} (LTV band on {_rupees(base)}; "
                                             f"no deviation on LTV)"}
+
+    if composite and c32:                                     # DB-HL-032: the plot part's cap, shown, not asked
+        if cost is None or L.amount is None:
+            out["DB-HL-032"] = Check("DB-HL-032", "pending")
+        else:                                                 # (Anurag, 8 Dec: 1B works it out; fixed at sanction)
+            cap = _band(P("DB-HL-009")["ltv_bands"], L.amount, "max_loan", "max_ltv")
+            plot_max = min(L.amount, math.floor(cap * pr.plot_price + 1e-6))
+            out["DB-HL-032"] = Check("DB-HL-032", "pass", observed=cost,
+                                     note=f"of the loan, at most {_rupees(plot_max)} against the plot ({round(100 * cap):g}% "
+                                          f"of the plot price {_rupees(pr.plot_price)}), disbursed first; the rest in "
+                                          "stages as construction progresses (DB-HL-026)")
+
+    if "DB-HL-033" in pol.rules and pr is not None and pr.type == "builder_floor":   # Week 9 S4: one floor
+        t, acc = pr.own_title_with_land_share, pr.independent_access
+        lack = [w for w, v in (("its own sale deed with a share in the land", t), ("independent access", acc))
+                if v is False]
+        if lack:
+            out["DB-HL-033"] = Check("DB-HL-033", "fail", observed="floor without " + " or ".join(lack),
+                                     limit="its own sale deed with a share in the land, and independent access",
+                                     note="a floor without separate title or access is not financed")
+        elif None in (t, acc):
+            out["DB-HL-033"] = Check("DB-HL-033", "pending", note="officer to confirm the floor's title and access")
+        else:
+            out["DB-HL-033"] = Check("DB-HL-033", "pass", observed="own sale deed with land share; independent access",
+                                     note="the sanctioned plan must cover the floor (DB-HL-020)")
+
+    if "DB-HL-034" in pol.rules and L.purpose == "construction" and pr is not None \
+            and pr.existing_house_on_land is not False:            # Week 9 S4: a second house on the same land
+        ch = pr.land_charge
+        if pr.existing_house_on_land is None or ch is None:
+            out["DB-HL-034"] = Check("DB-HL-034", "pending", note="officer to confirm the land and any mortgage on it")
+        elif ch == "none":
+            out["DB-HL-034"] = Check("DB-HL-034", "pass", observed="second house; land not mortgaged",
+                                     note="the sanctioned plan must cover the second building (DB-HL-020)")
+        elif ch == "other_lender":                            # Anurag, 8 Dec: Not Eligible, with the takeover advice
+            out["DB-HL-034"] = Check(
+                "DB-HL-034", "fail", observed="land mortgaged to another lender",
+                limit="that loan taken over by Demo Bank first (no shared or second charge)",
+                note="Demo Bank does not share the security through a pari passu or second charge",
+                advice="Take over the existing loan from the other lender first (DB-HL-001), so both loans are with "
+                       "Demo Bank; then the second house can be financed as additional finance. The pre-check cannot "
+                       "re-check a takeover.")
+        elif pr.existing_loan_outstanding is None or pr.combined_value is None or L.amount is None:
+            out["DB-HL-034"] = Check("DB-HL-034", "pending")
+        else:                                                 # Anurag, 8 Dec: outstanding + value of land and both
+            bands = P("DB-HL-009")["ltv_bands"]               # buildings; band by the two loans together
+            total = pr.existing_loan_outstanding + L.amount
+            cap = _band(bands, total, "max_loan", "max_ltv")
+            ltv = total / pr.combined_value
+            st = "pass" if ltv <= cap + 1e-12 else "fail"
+            out["DB-HL-034"] = Check("DB-HL-034", st, observed=round(100 * ltv, 2), limit=round(100 * cap, 2),
+                                     note=f"both loans ({_rupees(total)}) on the land and both buildings "
+                                          f"({_rupees(pr.combined_value)}); additional finance")
+            new = _max_loan_by_band(bands, pr.combined_value) - pr.existing_loan_outstanding
+            if st == "fail" and new > 0:
+                out["DB-HL-034"].fix = {"change": "loan.amount", "to": new,
+                                        "text": f"Reduce the new loan to {_rupees(new)} (both loans within the LTV "
+                                                f"band on {_rupees(pr.combined_value)}; no deviation on LTV)"}
 
     p = P("DB-HL-011")                                       # FOIR
     inc, obl = _income(f), _obligations(f, p["card_outstanding_pct_as_emi"])

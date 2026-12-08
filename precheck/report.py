@@ -38,6 +38,8 @@ WHAT = {"DB-HL-001": ("Purpose", "text"), "DB-HL-002": ("Property and use", "tex
         "DB-HL-005": ("Income", "rs"), "DB-HL-007": ("Credit score", "n"), "DB-HL-008": ("Loan amount", "rs"),
         "DB-HL-009": ("LTV", "pct"), "DB-HL-010": ("Property cost counted", "rs"), "DB-HL-011": ("FOIR", "pct"),
         "DB-HL-012": ("Tenure", "yrs"), "DB-HL-021": ("Residual life of the building", "yrs"),
+        "DB-HL-032": ("Cost: plot plus construction", "rs"), "DB-HL-033": ("The floor's title and access", "text"),
+        "DB-HL-034": ("LTV of both loans", "pct"),
         "DB-HL-030": ("Deviations on the file", "n"), "DB-VL-002": ("Applicant type", "text"),
         "DB-VL-003": ("Age at maturity", "yrs"), "DB-VL-004": ("Annual income", "rs"), "DB-VL-005": ("Credit score", "n"),
         "DB-VL-006": ("Loan amount", "rs"), "DB-VL-007": ("Loan vs finance limit", "rs"), "DB-VL-008": ("FOIR", "pct"),
@@ -154,6 +156,9 @@ def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict]) -> tuple[li
         elif c["dev_key"] and _deviable(pol, gov, rid, c["dev_key"]):     # 2 Dec: ask the rule in force, not the
             reasons.append(f"{v['title']} ({rid}): {v['observed']} on the file against {v['limit']}, beyond the "
                            f"deviation {gov} allows.")                   # check's type (tenure: not deviable now)
+        elif isinstance(c["observed"], str) and isinstance(c["limit"], str):
+            reasons.append(f"{v['title']} ({rid}): {v['observed']}; Demo Bank requires {v['limit']}. No "  # S4: words
+                           "deviation is allowed on this rule.")                                    # not figures
         else:
             reasons.append(f"{v['title']} ({rid}): {v['observed']} on the file against {v['limit']}; no deviation "
                            "is allowed on this rule.")
@@ -180,6 +185,8 @@ def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict]) -> tuple[li
         nxt = (f"Next step: do not submit as it is. Discuss the {'option' if n == 1 else f'{n} options'} in section 4 "
                f"with the customer{'' if n == 1 else '; the first'}: {_opt_changes(o)[0].lower()}{_opt_changes(o)[1:]}"
                f" (re-checked: {_opt_result(o, None)}).")
+    elif adv := [c["advice"] for c in r["checks"].values() if c["status"] == "fail" and c.get("advice")]:
+        nxt = "Next step: do not submit as it is. " + " ".join(adv)       # Week 9 S4: advice 1B cannot re-check
     elif r["fixes"] and all(x["rechecked"] == NE for x in r["fixes"]):
         nxt = ("Next step: do not submit as it is. No single change re-checked here makes this file eligible. "
                + " Or: ".join(act(x) for x in r["fixes"]))

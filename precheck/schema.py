@@ -21,7 +21,8 @@ CarPurpose = Literal["new_car"]
 # or debt consolidation are "personal"; prohibited uses (shares, gold, speculation, onward lending) are read from the
 # officer's notes (judgement check, as DB-HL-001).
 LAPPurpose = Literal["personal", "own_business", "takeover"]
-PropertyType = Literal["residential_flat", "independent_house", "row_house", "plot", "commercial"]
+# builder_floor: one floor of a building, own sale deed (home loan DB-HL-033; Anurag, 8 Dec 2026, Week 9 S4)
+PropertyType = Literal["residential_flat", "independent_house", "row_house", "builder_floor", "plot", "commercial"]
 Fuel = Literal["petrol", "diesel", "cng", "electric", "hybrid"]
 
 # Document codes. Home loan: DB-HL-024. Car: DB-VL-017 (pre-sanction list). LAP: DB-LAP-021 (4 Dec 2026).
@@ -125,6 +126,24 @@ class Property(_Strict):                                # home loan and LAP
     use: Literal["residential", "commercial"] | None = Field(None, description="LAP")
     rental_income_counted: bool | None = Field(None, description="LAP")
     rental_income_monthly: int | None = Field(None, ge=0, description="LAP, when counted")
+    # Week 9 S4 (Anurag, 8 Dec 2026), home loan v1.1 rules DB-HL-032 ... 034
+    plot_price: int | None = Field(None, gt=0, description="Plot plus construction: plot price on the sale deed, "
+                                   "without stamp duty and registration (DB-HL-032)")
+    construction_estimate: int | None = Field(None, gt=0, description="Plot plus construction: construction cost "
+                                              "estimated by the bank's valuer (DB-HL-032)")
+    own_title_with_land_share: bool | None = Field(None, description="Builder floor: officer confirms the floor has "
+                                                   "its own registered sale deed with an undivided share in the land "
+                                                   "(DB-HL-033)")
+    independent_access: bool | None = Field(None, description="Builder floor: officer confirms independent access "
+                                            "(DB-HL-033)")
+    existing_house_on_land: bool | None = Field(None, description="Construction: officer confirms whether the land "
+                                                "already has a house (second house, DB-HL-034)")
+    land_charge: Literal["none", "demo_bank", "other_lender"] | None = Field(
+        None, description="Second house on the same land: who holds a mortgage on the land (DB-HL-034)")
+    existing_loan_outstanding: int | None = Field(None, ge=0, description="Second house, land mortgaged to Demo "
+                                                  "Bank: outstanding of the existing loan (DB-HL-034)")
+    combined_value: int | None = Field(None, gt=0, description="Second house, land mortgaged to Demo Bank: valuer's "
+                                       "value of the land and both buildings (DB-HL-034)")
 
 class Vehicle(_Strict):                                 # car loan; on-road price break-up from the proforma invoice
     ex_showroom: int | None = Field(None, gt=0)
