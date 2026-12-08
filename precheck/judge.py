@@ -38,7 +38,15 @@ RULE_ID = re.compile(r"\bDB-[A-Z]{2}-\d{3}\b")
 MAX_Q = 1000                                   # 1A /v1/answer limit on the question
 # conditions only; "may" is left out on purpose: the rules themselves say "a home loan may be used to ..."
 HEDGE = re.compile(r"\b(if|unless|provided|subject to|depends|depending|assuming|as long as)\b", re.I)
-PASSIVE = {"be", "been", "being", "is", "are", "was", "were", "has", "have", "had", "get", "got", "gets", "not"}
+# "provided" is a condition only as a conjunction: first in the sentence, after , ; - ( or followed by "that"
+# ("No, provided the colony ..."); "the results provided do not include" / "have been provided accommodation" are not
+def _provided_as_condition(x: str, m) -> bool:
+    before, after = x[:m.start()].rstrip(), x[m.end():].lstrip().lower()
+    return not before or before[-1] in ",;:(-\u2013\u2014" or after.startswith("that ")
+# a sentence that describes the rule (8 Dec: "Demo Bank does not finance ... unless regularised and charges paid")
+RULE_CUE = re.compile(r"\b(rule|excludes|exclude|does not finance|bars|covers|lists)\b|\bDB-[A-Z]{2}-\d{3}\b", re.I)
+STOP = {"the", "a", "an", "and", "or", "of", "in", "to", "it", "its", "has", "have", "had", "been", "be", "is", "are",
+        "was", "were", "that", "this", "their", "they", "them", "by", "for", "on", "all", "any"}
 QUOTE_WORDS = 8       # a condition word followed by this many words of the rule's own text is the rule quoted, not a hedge
 # "do not say" is doubt only when an open question follows ("do not say whether the colony is authorised") or nothing
 # does; "the notes do not say the flat will be used commercially" states that nothing is shown (7 Dec, live B06)
@@ -96,23 +104,48 @@ def excerpt(text: str, n: int = 240) -> str:
 def _words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", text.lower())
 
+def _clause(text: str, start: int) -> list[str]:
+    """Content words from start to the end of the clause (, ; . : ( ) or a dash)."""
+    return [w for w in _words(re.split(r"[,;.:()\u2013\u2014]| - ", text[start:], maxsplit=1)[0]) if w not in STOP]
+
+def _restates(x: str, m, raw_sources: list[str]) -> bool:
+    """The condition is the rule's own exception said in other words: the sentence describes the rule, and every content
+    word of the clause after the condition word is in a source's clause after the same word ("unless regularised and
+    charges paid" against "unless the colony has been regularised and the development and other charges have been
+    paid"). Two content words at least, so a bare "unless" is never waved through."""
+    if not RULE_CUE.search(x):
+        return False
+    mine = _clause(x, m.end())
+    if len(mine) < 2:
+        return False
+    word = re.compile(rf"\b{re.escape(m.group(0))}\b", re.I)
+    for t in raw_sources:
+        for r in word.finditer(t):
+            if set(mine) <= set(_clause(t, r.end())):
+                return True
+    return False
+
 def hedges(about: str, sources=(), verdict_sentence: str = "") -> list[str]:
     """Condition words that are the model's own. 4 Dec, live F20: the model answered "No." and then restated DB-HL-002
     ("property in an unauthorised colony, unless the colony has been regularised ...") or quoted RBI para 92 ("unless
     and until they have been regularized"); that "unless" is the rule's exception, not a doubt about the notes. A
     condition word counts unless it starts QUOTE_WORDS words copied from one of the sources (the rule's text and the
-    passages the answer cites); one in the verdict sentence ("No, unless the colony has been regularised") always counts."""
-    texts = [" " + " ".join(_words(t)) + " " for t in ([sources] if isinstance(sources, str) else sources) if t]
+    passages the answer cites), or (8 Dec, live B06/F20) restates a source's own exception in fewer words in a sentence
+    that describes the rule (_restates); "provided" counts only as a conjunction (8 Dec, live F48: "the results provided
+    do not include"). One in the verdict sentence ("No, unless the colony has been regularised") always counts."""
+    raw = [t for t in ([sources] if isinstance(sources, str) else sources) if t]
+    texts = [" " + " ".join(_words(t)) + " " for t in raw]
     out = []
     for x in sentences(about):
         for m in HEDGE.finditer(x):
-            # "they have been provided accommodation" is the verb, not "provided that" (7 Dec, live B06)
-            if m.group(0).lower() == "provided" and (_words(x[:m.start()])[-1:] or [""])[0] in PASSIVE:
+            if m.group(0).lower() == "provided" and not _provided_as_condition(x, m):
+                continue
+            if x == verdict_sentence:
+                out.append(m.group(0))
                 continue
             run = _words(x[m.start():])[:QUOTE_WORDS]
-            quoted = (x != verdict_sentence and len(run) == QUOTE_WORDS
-                      and any(f" {' '.join(run)} " in t for t in texts))
-            if not quoted:
+            quoted = len(run) == QUOTE_WORDS and any(f" {' '.join(run)} " in t for t in texts)
+            if not (quoted or _restates(x, m, raw)):
                 out.append(m.group(0))
     return out
 

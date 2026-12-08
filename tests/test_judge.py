@@ -134,8 +134,30 @@ def test_do_not_say_is_doubt_only_before_an_open_question(answer, want):
     ("No. The plan was provided by the builder.", "pass"),
     ("No, provided the colony has been regularised.", "needs_judgement"),
     ("No. The flat is residential, provided that the buyer lives there.", "needs_judgement"),
+    # 8 Dec, live F48: "provided" after a noun is an adjective; a conjunction is first, after , ; ( or before "that"
+    ("No. The letting plan may matter under another rule, but the results provided do not include that rule.", "pass"),
+    ("No. Provided the colony is regularised, nothing is excluded.", "needs_judgement"),
+    ("No. Nothing is excluded (provided the plan is genuine).", "needs_judgement"),
+    ("No. It is fine provided that he lives there.", "needs_judgement"),
 ])
 def test_provided_the_verb_is_not_a_condition(answer, want):
+    assert J.verdict(resp(answer), "DB-HL-002", "1.1.0", rule_text=HL002)[0] == want
+
+@pytest.mark.parametrize("answer,want", [
+    # 8 Dec, live B06 / 4 Dec F20: the rule's exception said in fewer words, in a sentence describing the rule
+    ("No. The notes show nothing DB-HL-002 excludes. Demo Bank does not finance property in an unauthorised colony "
+     "unless the colony has been regularised and charges paid, property without a sanctioned building plan, or a "
+     "residential property the applicant intends to use for commercial purposes.", "pass"),
+    ("No. Rule DB-HL-002 excludes property in an unauthorised colony (unless regularised and charges paid), property "
+     "lacking a sanctioned building plan, and commercial use.", "pass"),
+    # a new condition, or no sentence describing the rule, still goes to the officer
+    ("No. Rule DB-HL-002 excludes an unauthorised colony unless the buyer has a court order.", "needs_judgement"),
+    ("No. The rule excludes the flat unless the family lives there.", "needs_judgement"),
+    ("No. Unless the colony has been regularised, it is excluded.", "needs_judgement"),      # no rule described
+    ("No. The rule excludes it unless regularised.", "needs_judgement"),                     # one word: never waved
+    ("No, unless regularised and charges paid.", "needs_judgement"),                         # the verdict itself
+])
+def test_the_rules_exception_restated_is_not_a_condition(answer, want):
     assert J.verdict(resp(answer), "DB-HL-002", "1.1.0", rule_text=HL002)[0] == want
 
 def test_judge_passes_the_rules_text_in_the_workflow():
