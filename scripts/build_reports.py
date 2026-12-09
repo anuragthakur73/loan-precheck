@@ -35,7 +35,8 @@ def build(rules=None) -> dict[str, str]:
         while (q := G.paused(app, t)):
             st = G.resume(app, t, {x["id"]: None for x in q["questions"]})
         r = st["report"]
-        v = view(r, rules.in_force(r["product"], datetime.date.fromisoformat(r["as_on"])), st.get("answers", []))
+        v = view(r, rules.in_force(r["product"], datetime.date.fromisoformat(r["as_on"])), st.get("answers", []),
+                 st.get("file") or g["file"])
         files[f"{gid}.md"], files[f"{gid}.html"] = to_markdown(v), to_html(v)
         rows.append((gid, v["product"], v["status"], EXAMPLES[gid]))
     files["index.md"], files["index.html"] = index_md(rows), index_html(rows)

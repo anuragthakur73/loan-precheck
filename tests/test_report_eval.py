@@ -64,7 +64,7 @@ def test_f28_too_many_deviations():
     r, pol = report("F28")
     md = to_markdown(view(r, pol))
     assert "**3 deviations; DB-HL-030 allows at most 2 on one loan**" in md
-    assert "| DB-HL-007 | Credit score | 690 | at least 700 | score down to 680 | Regional Credit Head |" in md
+    assert "| DB-HL-007 | Credit score | Credit score: 690 | at least 700 | score down to 680 | Regional Credit Head |" in md
 
 def test_f12_tenure_fail_and_the_rechecked_fix():
     r, pol = report("F12")
@@ -251,3 +251,53 @@ def test_every_not_eligible_says_why_and_what_next(g, e):
     assert v["reasons"] and len(v["reasons"]) == len(fails)                   # one reason per failing check
     assert all(k in " ".join(v["reasons"]) for k in fails)
     assert v["next"].startswith("Next step: ") and (("section 4" in v["next"]) == bool(r["fixes"] or r["options"]))
+
+
+# ---------------------------------------------------------------- Week 10 S1: every figure says what it is
+# Before the officer re-test: "55 years" in the age row is the age AT MATURITY, "50 years" in DB-HL-021 is the
+# building's RESIDUAL LIFE; unlabelled, both were read as the applicant's and the building's age.
+@pytest.mark.parametrize("g,e", RUNS, ids=IDS)
+def test_every_figure_on_the_file_is_labelled(g, e):
+    r, pol = report(g["golden_id"], e["as_on"])
+    v = view(r, pol, file=g["file"])
+    md, page = to_markdown(v), text_of(to_html(v))
+    for c in v["checks"] + v["deviations"]:
+        if c["observed"] != "–":
+            assert f"{c['what']}: {c['observed']}" in md, (c["rule_id"], c["observed"])
+            assert c["what"] in page, c["rule_id"]
+
+def test_f01_reads_as_the_file_is():
+    g = GOLD["F01"]
+    r, pol = report("F01")
+    md = to_markdown(view(r, pol, file=g["file"]))
+    line = next(x for x in md.splitlines() if x.startswith("**The file:**"))
+    for s in ("Rs 60,00,000 over 20 years at 8.5%", "salaried, age 35", "Rs 1,20,000 a month", "score 760",
+              "cost Rs 80,00,000", "valuer Rs 82,00,000", "building 8 years old"):
+        assert s in line, s
+    assert "| Age at maturity: 55 years |" in md
+    assert "| Residual life of the building: 50 years |" in md
+
+@pytest.mark.parametrize("gid", ["F08", "F13", "F39"])
+def test_glance_per_product(gid):
+    g = GOLD[gid]
+    r, pol = report(gid)
+    line = view(r, pol, file=g["file"])["glance"]
+    want = {"F08": ["Rs 11,50,000 over 84 months at 9.5%", "car: on-road Rs 12,00,000 (petrol)", "age 35"],
+            "F13": ["self-employed, age 40", "Rs 18,00,000 a year (ITR)", "no valuation yet", "score 745"],
+            "F39": ["Rs 40,00,000 over 10 years at 9.5%", "property: residential flat, valuer Rs 55,00,000", "valuer Rs 55,00,000"]}[gid]
+    for s in want:
+        assert s in line, (gid, s)
+
+@pytest.mark.parametrize("gid", [k for k, g in GOLD.items() if g["file"].get("notes")])
+def test_glance_never_carries_the_notes(gid):
+    g = GOLD[gid]
+    r, pol = report(gid, g["expected"][0]["as_on"])
+    line = view(r, pol, file=g["file"])["glance"]
+    w = g["file"]["notes"].lower().replace(";", " ").replace(",", " ").replace(".", " ").split()
+    runs = [" ".join(w[i:i + 3]) for i in range(len(w) - 2)]          # any three words in a row from the notes
+    assert not [x for x in runs if x in line.lower()], gid
+
+def test_no_file_no_summary_line():
+    r, pol = report("F01")
+    v = view(r, pol)
+    assert v["glance"] == "" and "**The file:**" not in to_markdown(v) and "The file:" not in text_of(to_html(v))

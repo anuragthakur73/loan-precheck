@@ -46,10 +46,10 @@ def format_report(r: dict) -> str:
     out += [f"   fix {x['rule_id']}: {x['text']}  [re-checked: {x['rechecked']}]" for x in r["fixes"]]
     return "\n".join(out)
 
-def _write_report(r: dict, rules, folder: str, answers=()):
+def _write_report(r: dict, rules, folder: str, answers=(), file=None):
     from precheck.report import view, to_markdown, to_html
     pol = rules.in_force(r["product"], datetime.date.fromisoformat(r["as_on"])) if r["policy_version"] else None
-    v = view(r, pol, answers)
+    v = view(r, pol, answers, file)
     out = pathlib.Path(folder)
     out.mkdir(parents=True, exist_ok=True)
     for ext, text in (("md", to_markdown(v)), ("html", to_html(v))):
@@ -86,7 +86,7 @@ def main(argv):
         r = run(LoanFile.model_validate(data.get("file", data)), rules, as_on=as_on).dict()
         _show(r, as_json)
         if "--report" in argv:
-            _write_report(r, rules, _opt(argv, "--report"))
+            _write_report(r, rules, _opt(argv, "--report"), (), data.get("file", data))
         return 0
 
     from langgraph.checkpoint.sqlite import SqliteSaver
@@ -121,7 +121,7 @@ def main(argv):
             out = G.resume(app, thread, _ask_tty(q))
         _show(out["report"], as_json, out.get("answers", []))
         if "--report" in argv:
-            _write_report(out["report"], rules, _opt(argv, "--report"), out.get("answers", []))
+            _write_report(out["report"], rules, _opt(argv, "--report"), out.get("answers", []), out.get("file"))
     finally:
         conn.close()
     return 0
