@@ -31,7 +31,7 @@ def test_markdown_and_html_say_the_same_things(g, e):
     r, pol = report(g["golden_id"], e["as_on"])
     v = view(r, pol)
     md, page = to_markdown(v), text_of(to_html(v))
-    assert f"Status: {r['status']}" in md and r["status"] in page
+    assert f"Status: {v['status_label']}" in md and v["status_label"] in page
     for c in v["checks"]:                                    # every check, with its result, value, limit, version
         for s in (c["rule_id"], c["result"], c["observed"], c["limit"], f"v{c['version']}", c["effective"], c["rbi"]):
             assert s in md and s in page, (c["rule_id"], s)
@@ -70,13 +70,14 @@ def test_f12_tenure_fail_and_the_rechecked_fix():
     r, pol = report("F12")
     md = to_markdown(view(r, pol))
     assert "Maximum tenure (DB-HL-012): 31 years on the file against at most 30 years; no deviation is allowed" in md
-    assert "1. Tenure 360 months (30 years) instead of 372 months (31 years) → re-checked: **deviation approval " \
-           "needed for credit score and FOIR from the Regional Credit Head**." in md
+    assert "1. Tenure 360 months (30 years) instead of 372 months (31 years) → re-checked: **still needs deviation " \
+           "approval for credit score and FOIR from the Regional Credit Head**. loan EMI Rs 34,601 a month; FOIR 57.3% " \
+           "(at most 55%)." in md                        # Week 10 S3 (O3): the new EMI and FOIR, worked by hand below
 
 def test_f04_deviation_names_the_approver_and_never_predicts():
     r, pol = report("F04")
     v = view(r, pol)
-    assert r["status"] == DEV and "deviation request to the Regional Credit Head" in v["meaning"]
+    assert r["status"] == DEV and "Send the file to the Regional Credit Head for deviation approval" in v["meaning"]
     md = to_markdown(v)
     assert "does not predict whether it will be approved" in md
     assert not re.search(r"\b(likely|probably|chance|expected to be approved)\b", md, re.I)
@@ -84,7 +85,8 @@ def test_f04_deviation_names_the_approver_and_never_predicts():
 def test_f13_pending_first_with_the_rule():
     r, pol = report("F13")
     md = to_markdown(view(r, pol))
-    assert "| Market value (valuation) | DB-HL-009 |" in md and "| Valuation report | DB-HL-009 |" in md
+    assert "| Valuation report with the valuer's market value | DB-HL-009 |" in md     # Week 10 S3 (O1): one item
+    assert "Market value (valuation)" not in md
     assert "Collect the items in section 1" in md
 
 def test_units_and_limit_direction():
@@ -219,8 +221,8 @@ def test_f12_box_names_the_reason_and_the_next_step():
     assert v["reasons"] == ["Maximum tenure (DB-HL-012): 31 years on the file against at most 30 years; no deviation "
                             "is allowed on this rule."]
     assert v["next"] == ("Next step: do not submit as it is. Discuss the option in section 4 with the customer: tenure "
-                         "360 months (30 years) instead of 372 months (31 years) (re-checked: deviation approval needed "
-                         "for credit score and FOIR).")
+                         "360 months (30 years) instead of 372 months (31 years) (re-checked: still needs deviation "
+                         "approval for credit score and FOIR).")
 
 def test_f28_box_does_not_claim_nothing_can_fix_it():
     """Only the deviation count fails. Week 9 S1: the options find what the 3 Dec ADR-002 note predicted - a 19-year
@@ -304,3 +306,91 @@ def test_no_file_no_summary_line():
     r, pol = report("F01")
     v = view(r, pol)
     assert v["glance"] == "" and "**The file:**" not in to_markdown(v) and "The file:" not in text_of(to_html(v))
+
+# ---------------------------------------------------------------- Week 10 S3: the officers' re-test (10 Dec 2026)
+# claude/project-1b-officer-retest-results.md: 0 of 9 statuses called wrong, but "maybe" because the report showed
+# conclusions without the evidence. Each test below is one of their asks.
+def _md(gid):
+    g = GOLD[gid]
+    r, pol = report(gid, g["expected"][0]["as_on"])
+    return to_markdown(view(r, pol, file=g["file"]))
+
+def test_evidence_of_every_sub_check():                  # O1, O2, O3 on 6 of 9 files
+    md = _md("F01")
+    assert "Also checked: entry age 35 (at least 21)" in md
+    assert "Also checked: 8 years' experience (at least 2) · 36 months in the job (at least 6 months)" in md
+    md = _md("F13")
+    assert "Also checked: 5 years in business (at least 3) · ITR for 2 years (at least 2)" in md
+    assert "Also checked: 10 years' experience (at least 2) · 48 months in the job (at least 1 year)" in _md("F08")
+
+@pytest.mark.parametrize("gid,want", [
+    ("F01", "Working: Rs 60,00,000 ÷ Rs 80,00,000 (lower of cost Rs 80,00,000 and valuer Rs 82,00,000); "
+            "80% of Rs 80,00,000 = Rs 64,00,000"),
+    ("F36", "Working: (EMI Rs 52,069 + other EMIs Rs 32,000) ÷ income Rs 1,20,000 a month"),
+    ("F39", "Working: Rs 40,00,000 ÷ valuer Rs 55,00,000; 65% of Rs 55,00,000 = Rs 35,75,000"),
+    ("F08", "Working: 90% of on-road Rs 12,00,000 (ex-showroom Rs 10,50,000 + registration Rs 20,000 + road tax "
+            "Rs 1,00,000 + first-year insurance Rs 30,000) = Rs 10,80,000"),
+    ("F08", "Working: 48 × net monthly income Rs 54,000 = Rs 25,92,000"),
+    ("F02b", "largest loan within the LTV bands on Rs 33,33,334: Rs 30,00,000")])   # the band edge: not "80% of"
+def test_the_working_is_shown(gid, want):                # O2 (F39), O3 (F08), O1 recomputed FOIR by hand
+    assert want in _md(gid)
+
+def test_the_working_is_right():
+    """The figures in the working reproduce the observed value, so the working can't drift from the check."""
+    for gid in ("F01", "F36", "F39", "F08", "F12"):
+        r, _ = report(gid)
+        for rid in ("DB-HL-009", "DB-HL-011", "DB-LAP-007", "DB-LAP-008", "DB-VL-007", "DB-VL-008"):
+            c = r["checks"].get(rid)
+            if not c or not c.get("working"):
+                continue
+            nums = [int(x.replace(",", "")) for x in re.findall(r"Rs ([\d,]+)", c["working"])]
+            if rid in ("DB-HL-011", "DB-LAP-008", "DB-VL-008"):          # (EMI + others) ÷ income
+                assert round(100 * sum(nums[:-1]) / nums[-1], 1) == c["observed"], (gid, rid)
+            elif rid in ("DB-HL-009", "DB-LAP-007"):                     # amount ÷ base
+                base = nums[1] if rid == "DB-LAP-007" else min(nums[2], nums[3]) if "lower of" in c["working"] else nums[1]
+                assert round(100 * nums[0] / base, 2) == c["observed"], (gid, rid)
+            else:                                                       # car: 90% of the components
+                assert nums[-1] == c["limit"] and nums[0] == sum(nums[1:-1]), (gid, rid)
+
+def test_amount_range_is_shown():                        # O2 on F39: "the amount row shows no limit"
+    assert "| Loan amount: Rs 40,00,000 | Rs 10,00,000 to Rs 5,00,00,000 |" in _md("F39")
+    assert "| Loan amount: Rs 60,00,000 | Rs 5,00,000 to Rs 10,00,00,000 |" in _md("F01")
+
+def test_options_show_the_new_emi_and_foir():            # O1 (F36), O3 (F12)
+    md = _md("F36")
+    assert "re-checked: **no failure and no deviation**. loan EMI Rs 52,069 a month; FOIR 53.4% (at most 60%)." in md
+    assert "re-checked: **still needs deviation approval for FOIR from the Regional Credit Head**. loan EMI Rs 52,069" \
+           " a month; FOIR 60.1% (at most 60%)." in md
+    assert "Loan amount Rs 46,00,000 instead of Rs 60,00,000 → re-checked: **no failure and no deviation**. loan EMI " \
+           "Rs 39,920 a month; FOIR 59.9% (at most 60%)." in md
+    assert "subject to the customer agreeing, any closure letter being on file, and the check being run again" in md
+
+def test_f17_names_the_use_from_the_masked_notes():     # O2 on F17
+    from precheck import graph as G
+    from eval.recorded import RecordedOneA
+    from langgraph.checkpoint.memory import InMemorySaver
+    onea = RecordedOneA()
+    app = G.build(RULES, InMemorySaver(), onea)
+    g = GOLD["F17"]
+    st = G.start(app, G.intake(g["file"], onea), G.new_thread("F17t"))
+    v = view(st["report"], RULES.in_force("home_loan", D("2027-01-15")), file=st["file"])
+    assert 'The notes: "Buyer is a dentist and will run her clinic from this flat' in v["reasons"][0]
+    assert "Eligible purposes, DB-HL-001, passes" in v["reasons"][0]
+    assert st["notes_masked"]                            # quoted from the graph's file: 1A's masked text
+
+def test_officer_to_confirm_status_when_nothing_is_missing():   # O3 on F19 (decision 10 Dec)
+    r, pol = report("F19")
+    v = view(r, pol)
+    assert r["status"] == Q and v["status_label"] == "Query – Officer to Confirm"
+    assert "## Status: Query – Officer to Confirm" in to_markdown(v)
+    r, pol = report("F13")                               # something missing: the 28 Nov name stays
+    assert view(r, pol)["status_label"] == "Query – Pending Documents"
+
+def test_deviation_wording_says_send_for_approval():     # O1 on F04
+    r, pol = report("F04")
+    m = view(r, pol)["meaning"]
+    assert m.startswith("Send the file to the Regional Credit Head for deviation approval") and "submit" not in m
+
+def test_rbi_column_label():                             # decision 10 Dec: not an outside validation
+    md, page = _md("F01"), text_of(to_html(view(*report("F01"))))
+    assert "| RBI paragraph this bank rule follows |" in md and "RBI paragraph this bank rule follows" in page

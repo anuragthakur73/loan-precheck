@@ -25,6 +25,7 @@ from precheck.schema import LoanFile
 STEP_AMOUNT, STEP_TENURE, MAX_OPTIONS = 50_000, 12, 3
 LEVER_ORDER = {"close_loan": 0, "tenure": 1, "amount": 2}
 TENURE_RULE = {"home_loan": "DB-HL-012", "vehicle_loan": "DB-VL-009", "lap": "DB-LAP-009"}
+FOIR_RULE = {"home_loan": "DB-HL-011", "vehicle_loan": "DB-VL-008", "lap": "DB-LAP-008"}
 # Rules a lever can move (amount, tenure, existing EMIs): if no failing or deviating rule is one of these, no option can
 # exist and the search is skipped (speed only: tests/test_options.py proves the result is the same without it).
 LEVER_RULES = {"home_loan": {"DB-HL-004", "DB-HL-008", "DB-HL-009", "DB-HL-011", "DB-HL-012", "DB-HL-021",
@@ -148,6 +149,18 @@ def _devs(rep) -> int | None:
 def _better(n, base_n) -> bool:
     return n is not None and (base_n is None or n < base_n)
 
+def _figures(o: dict, changes, rep, f) -> dict:
+    """The option's new EMI and FOIR (Week 10 S3, officers O1 and O3: the customer asks what he will pay; the officer
+    asks how close to the cap it is). Separate from _option, so the ranking stays where it was."""
+    from precheck.engine import emi
+    g = apply(f, changes)
+    fc = rep.checks.get(FOIR_RULE.get(f.product)) or {}
+    if None not in (g.loan.amount, g.loan.rate_pa, g.loan.tenure_months):
+        o["emi"] = round(emi(g.loan.amount, g.loan.rate_pa, g.loan.tenure_months))
+    if fc.get("observed") is not None:
+        o.update(foir=fc["observed"], foir_cap=fc["limit"])
+    return o
+
 def _option(changes, rep, n) -> dict:
     return {"changes": [{k: c[k] for k in ("lever", "change", "from", "to", "text")} for c in changes],
             "rechecked": rep.status, "result": "Eligible" if n == 0 else "Eligible – Deviation Approval Required",
@@ -165,7 +178,7 @@ def _scan(f, rules, first: list[dict], cands: list[dict], base_n) -> list[dict]:
             continue
         n = _devs(rep)
         if _better(n, base_n) and n not in found:
-            found[n] = _option(first + [c], rep, n)
+            found[n] = _figures(_option(first + [c], rep, n), first + [c], rep, f)
             if n == 0:
                 break
     if not found:

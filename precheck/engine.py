@@ -34,6 +34,7 @@ class Check:
     approver: str | None = None
     fix: dict | None = None            # {"change": path, "to": value, "text": ...}
     advice: str | None = None          # Week 9 S4: a next step 1B cannot re-check (e.g. a takeover, DB-HL-034)
+    working: str = ""                  # Week 10 S3 (officers' re-test): the arithmetic behind observed / limit
 
 @dataclass
 class Report:
@@ -134,6 +135,19 @@ def _obligations(f, card_pct):
             return None
         total += a.existing_emis + card_pct * a.card_outstanding
     return total
+
+def _foir_working(f, e, obl, inc, rent=0.0) -> str:
+    """'(EMI Rs 52,069 + other EMIs Rs 15,000) ÷ income Rs 1,20,000 a month' (Week 10 S3: officers recomputed FOIR
+    by hand to trust it)."""
+    cards = sum(a.card_outstanding or 0 for a in f.applicants)
+    emis = sum(a.existing_emis or 0 for a in f.applicants)
+    parts = [f"EMI {_rupees(e)}"] + ([f"other EMIs {_rupees(emis)}"] if emis else []) + \
+            ([f"card outstanding counted {_rupees(obl - emis)}"] if cards and obl > emis else [])
+    earners = len(_earners(f))
+    inc_txt = f"income {_rupees(inc)} a month" + (f" ({earners} earners)" if earners > 1 else "")
+    if rent:
+        inc_txt += f" + 75% of the rent {_rupees(rent)}"
+    return f"({' + '.join(parts)}) ÷ {inc_txt}"
 
 _ITEM = {"accessories": "accessories", "extended_warranty": "extended warranty",
          "maintenance_package": "maintenance package", "tcs": "TCS"}     # words for the officer's report
@@ -323,7 +337,11 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         st = "pass" if ltv <= cap + 1e-12 else "fail"
         out["DB-HL-009"] = Check("DB-HL-009", st, observed=round(100 * ltv, 2), limit=round(100 * cap, 2),
                                  note=("on plot price plus the valuer's construction estimate" if composite else
-                                       "on the lower of cost and valuer's value" if lower else "on property cost"))
+                                       "on the lower of cost and valuer's value" if lower else "on property cost"),
+                                 working=f"{_rupees(L.amount)} ÷ {_rupees(base)}"
+                                         + (f" (lower of cost {_rupees(cost)} and valuer {_rupees(pr.market_value)})"
+                                            if lower else "")
+                                         + _ltv_max(p["ltv_bands"], cap, base))
         if st == "fail":
             best = _max_loan_by_band(p["ltv_bands"], base)
             out["DB-HL-009"].fix = {"change": "loan.amount", "to": best,
@@ -397,7 +415,8 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         cap = round(100 * _band(p["foir_bands"], inc, "max_nmi", "max_foir"), 2)
         st = "pass" if foir <= cap + 1e-9 else "fail"
         out["DB-HL-011"] = Check("DB-HL-011", st, observed=round(foir, 1), limit=cap,
-                                 excess=round(foir - cap, 2) if st == "fail" else None, dev_key="foir_pp")
+                                 excess=round(foir - cap, 2) if st == "fail" else None, dev_key="foir_pp",
+                                 working=_foir_working(f, emi(L.amount, L.rate_pa, L.tenure_months), obl, inc))
 
     p = P("DB-HL-012")                                       # tenure
     if years is None:
@@ -436,6 +455,16 @@ def _score(rid, score, p):
     if score >= p["min_score"]:
         return Check(rid, "pass", observed=score, limit=p["min_score"])
     return Check(rid, "fail", observed=score, limit=p["min_score"], excess=p["min_score"] - score, dev_key="score_floor")
+
+def _ltv_max(bands, cap, base) -> str:
+    """'; 80% of Rs 80,00,000 = Rs 64,00,000', or, when the largest loan sits in another band (near a band edge,
+    F02b), '; largest loan within the LTV bands on Rs 33,33,334: Rs 30,00,000'."""
+    best = _max_loan_by_band(bands, base)
+    if not best:
+        return ""
+    if best == math.floor(cap * base + 1e-6):
+        return f"; {100 * cap:g}% of {_rupees(base)} = {_rupees(best)}"
+    return f"; largest loan within the LTV bands on {_rupees(base)}: {_rupees(best)}"
 
 def _max_loan_by_band(bands, base):
     """Largest loan that passes LTV: within some band, at most that band's share of the base."""
@@ -517,7 +546,9 @@ def lap_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         ltv = L.amount / pr.market_value
         st = "pass" if ltv <= cap + 1e-12 else "fail"
         out["DB-LAP-007"] = Check("DB-LAP-007", st, observed=round(100 * ltv, 2), limit=round(100 * cap, 2),
-                                  note=f"{pr.use} property, on the valuer's market value")
+                                  note=f"{pr.use} property, on the valuer's market value",
+                                  working=f"{_rupees(L.amount)} ÷ valuer {_rupees(pr.market_value)}"
+                                          + _ltv_max(bands, cap, pr.market_value))
         if st == "fail":
             best = _max_loan_by_band(bands, pr.market_value)
             out["DB-LAP-007"].fix = {"change": "loan.amount", "to": best,
@@ -540,7 +571,8 @@ def lap_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         st = "pass" if foir <= cap + 1e-9 else "fail"
         out["DB-LAP-008"] = Check("DB-LAP-008", st, observed=round(foir, 1), limit=cap,
                                   excess=round(foir - cap, 2) if st == "fail" else None, dev_key="foir_pp",
-                                  note=f"income includes 75% of the rent, {_rupees(rent)} a month" if rent else "")
+                                  note=f"income includes 75% of the rent, {_rupees(rent)} a month" if rent else "",
+                                  working=_foir_working(f, emi(L.amount, L.rate_pa, L.tenure_months), obl, inc, rent))
 
     if L.tenure_months is None:                           # tenure 3-15 years, not deviable (2 Dec)
         out["DB-LAP-009"] = Check("DB-LAP-009", "pending")
@@ -650,6 +682,11 @@ def car_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
                                      excess=round(100 * (L.amount / cap_income - 1), 2), dev_key="income_multiple_pct")
         else:
             out["DB-VL-006"] = Check("DB-VL-006", "pass", observed=L.amount, limit=round(cap_income))
+        if out["DB-VL-006"].limit == round(cap_income):        # Week 10 S3 (O3): where Rs 25.92 lakh comes from
+            out["DB-VL-006"].working = (f"{mult['salaried_x_nmi']} × net monthly income {_rupees(inc)}"
+                                        if a.type == "salaried" else
+                                        f"{mult['self_employed_x_annual_income']} × annual income {_rupees(inc * 12)}") \
+                                       + f" = {_rupees(cap_income)}; Demo Bank range {_rupees(p['min_amount'])} to {_rupees(p['max_amount'])}"
 
     p = P("DB-VL-007")
     on_road = _on_road(v, p["on_road_includes"]) if v else None
@@ -660,7 +697,12 @@ def car_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         st = "pass" if L.amount <= cap else "fail"
         not_fin = {k: getattr(v, k, None) for k in ("accessories", "extended_warranty", "maintenance_package", "tcs")
                    if getattr(v, k, None)}
-        out["DB-VL-007"] = Check("DB-VL-007", st, observed=L.amount, limit=cap,
+        parts = [(n, getattr(v, {"first_year_insurance": "insurance_first_year"}.get(k, k)))
+                 for k, n in (("ex_showroom", "ex-showroom"), ("registration", "registration"), ("road_tax", "road tax"),
+                              ("first_year_insurance", "first-year insurance")) if k in p["on_road_includes"]]
+        working = (f"{int(100 * p['max_finance_pct_of_on_road'])}% of on-road {_rupees(on_road)} ("
+                   + " + ".join(f"{n} {_rupees(x)}" for n, x in parts) + f") = {_rupees(cap)}")
+        out["DB-VL-007"] = Check("DB-VL-007", st, observed=L.amount, limit=cap, working=working,
                                  note=f"on-road {_rupees(on_road)} without {', '.join(_ITEM.get(k, k) for k in p['not_financed'])}"
                                       + ("; on the invoice and not financed: "
                                          + ", ".join(f"{_ITEM.get(k, k)} {_rupees(x)}" for k, x in not_fin.items())
@@ -680,7 +722,8 @@ def car_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
         cap = round(100 * _band(p["foir_bands"], inc, "max_nmi", "max_foir"), 2)
         st = "pass" if foir <= cap + 1e-9 else "fail"
         out["DB-VL-008"] = Check("DB-VL-008", st, observed=round(foir, 1), limit=cap,
-                                 excess=round(foir - cap, 2) if st == "fail" else None, dev_key="foir_pp")
+                                 excess=round(foir - cap, 2) if st == "fail" else None, dev_key="foir_pp",
+                                 working=_foir_working(f, emi(L.amount, L.rate_pa, L.tenure_months), obl, inc))
 
     p = P("DB-VL-009")
     if L.tenure_months is None:

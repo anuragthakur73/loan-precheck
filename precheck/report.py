@@ -23,13 +23,16 @@ MEANING = {
     "confirm": "Not ready to submit. Settle the items marked \"officer to confirm\" in section 1 (the officer's notes "
                "could not be decided against the rule), then run the check again.",
     NE: "Do not submit as it is, because:",
-    DEV: "Can be submitted with a deviation request to the {approver} (section 3). The pre-check does not predict "
-         "whether it will be approved.",
+    DEV: "Send the file to the {approver} for deviation approval (section 3). The loan is not approved until the "
+         "deviation is, and the pre-check does not predict whether it will be approved.",           # Week 10 S3, officer O1
     OK: "Ready to submit: nothing pending and every policy check passes.",
 }
 OPTIONS_INTRO = ("Each option is this file with the changes shown, run again through the same checks; nothing fails "
-                 "on the facts on the file (anything still open in section 1 stays open). Confirm with the customer that the change is possible: the pre-check "
-                 "does not choose for him and does not predict approval.")
+                 "on the facts on the file (anything still open in section 1 stays open). Each is subject to the customer "
+                 "agreeing, any closure letter being on file, and the check being run again with the change: the pre-check "
+                 "does not choose for him and does not predict approval.")       # Week 10 S3, officer O1
+RBI_COL = "RBI paragraph this bank rule follows"     # Week 10 S3 (decision 10 Dec): "RBI" read as an outside validation
+OFFICER_TO_CONFIRM = "Query – Officer to Confirm"   # Week 10 S3 (decision 10 Dec, officer O3): nothing missing, a fact to settle
 RESULT = {"pass": "Pass", "fail": "Fails", "deviation": "Deviation – approval required", "pending": "Pending (data missing)",
           "needs_judgement": "Needs officer / credit judgement"}
 # what each check's observed value is, and its unit (rs, pct, yrs, months, n, text)
@@ -142,8 +145,9 @@ def _deviable(pol, gov, rid, dev_key) -> bool:
 def _judged(r: dict) -> dict:
     return {j["rule_id"]: j for j in r.get("judgements", [])}
 
-def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict]) -> tuple[list[str], str]:
-    """Each reason the file is Not Eligible, in words, and the next step (1 Dec, Anurag: 'next step unclear')."""
+def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict], notes: str = "") -> tuple[list[str], str]:
+    """Each reason the file is Not Eligible, in words, and the next step (1 Dec, Anurag: 'next step unclear').
+    notes: the officer's notes AS MASKED by 1A (the graph's file), quoted when the notes fail a rule."""
     js, by = _judged(r), {c["rule_id"]: c for c in checks}
     reasons = []
     for rid, c in r["checks"].items():
@@ -152,7 +156,11 @@ def _not_eligible(r: dict, pol, gov: str | None, checks: list[dict]) -> tuple[li
         v = by[rid]
         if rid in js:                                   # a judgement check that the notes failed
             reasons.append(f"{v['title']} ({rid}): the officer's notes show something Demo Bank does not finance. "
-                           f"{js[rid].get('why') or ''}".strip())
+                           f"{js[rid].get('why') or ''}".strip()
+                           + (f' The notes: "{notes}"' if notes else "")     # Week 10 S3 (O2, F17): name the use;
+                           + (" (Eligible purposes, DB-HL-001, passes: it is about what the loan pays for; "  # masked
+                              "DB-HL-002 is about how the property will be used.)"                          # notes only
+                              if rid == "DB-HL-002" and r["checks"].get("DB-HL-001", {}).get("status") == "pass" else ""))
         elif c["dev_key"] and _deviable(pol, gov, rid, c["dev_key"]):     # 2 Dec: ask the rule in force, not the
             reasons.append(f"{v['title']} ({rid}): {v['observed']} on the file against {v['limit']}, beyond the "
                            f"deviation {gov} allows.")                   # check's type (tenure: not deviable now)
@@ -210,8 +218,17 @@ def _opt_result(o, approver) -> str:
     """'no failure and no deviation' / 'deviation needed for FOIR (approval: Regional Credit Head)'."""
     if not o["deviations"]:
         return "no failure and no deviation"
-    return (f"deviation approval needed for {_names(o['deviations'])}"
-            + (f" from the {approver}" if approver else ""))
+    return (f"still needs deviation approval for {_names(o['deviations'])}"   # Week 10 S3 (O3): "re-checked" read as
+            + (f" from the {approver}" if approver else ""))                     # cleared
+
+def _opt_figures(o) -> str:
+    """'EMI Rs 52,069 a month; FOIR 43.4% (at most 60%)' (Week 10 S3, officers O1 and O3)."""
+    out = []
+    if o.get("emi") is not None:
+        out.append(f"loan EMI {rupees(o['emi'])} a month")
+    if o.get("foir") is not None:
+        out.append(f"FOIR {o['foir']:g}%" + (f" (at most {o['foir_cap']:g}%)" if o.get("foir_cap") is not None else ""))
+    return "; ".join(out)
 
 def _opt_open(o, r) -> str:
     """Checks open on the option but decided on the file as it is (the file's own open checks are in section 1)."""
@@ -224,6 +241,52 @@ def _names(rids) -> str:
     ns = [WHAT.get(k, (k,))[0] for k in rids]
     ns = [n if n.isupper() else n.lower() for n in ns]
     return ", ".join(ns[:-1]) + " and " + ns[-1] if len(ns) > 1 else ns[0]
+
+AGE_RULES = {"DB-HL-004", "DB-VL-003", "DB-LAP-003"}
+WORK_RULES = {"DB-HL-005", "DB-VL-004", "DB-LAP-004"}
+AMOUNT_RULES = {"DB-HL-008", "DB-LAP-006"}
+
+def _n(x) -> str:
+    return f"{x:g}" if isinstance(x, (int, float)) else str(x)
+
+def evidence(rid: str, f: dict | None, pol) -> str:
+    """The sub-checks a row passes on, from the file and the rule's own limits (Week 10 S3: officers O1, O2, O3 on 6 of
+    9 files: 'it doesn't show the work history or the entry age'). Empty when the file or the limits are missing."""
+    if not f or not pol or rid not in pol.rules:
+        return ""
+    pr, out = pol.params(rid), []
+    if rid in AGE_RULES:
+        for a in f.get("applicants") or []:
+            if a.get("age") is None:
+                continue
+            co = a.get("role") != "primary"
+            lim = pr.get("min_co_applicant_age") if co else pr.get("min_entry_age")
+            out.append(f"{'co-applicant' if co else 'entry'} age {a['age']}" + (f" (at least {lim})" if lim else ""))
+    elif rid in WORK_RULES:
+        a = next((x for x in f.get("applicants") or [] if x.get("role") == "primary"), None) or {}
+        if a.get("type") == "salaried":
+            sp = pr.get("salaried") or {}
+            if a.get("total_experience_years") is not None:
+                lim = sp.get("min_total_experience_years")
+                out.append(f"{_n(a['total_experience_years'])} years' experience" + (f" (at least {_n(lim)})" if lim is not None else ""))
+            if a.get("current_employer_months") is not None:
+                if sp.get("min_current_employer_months") is not None:
+                    lim = f" (at least {sp['min_current_employer_months']} months)"
+                elif sp.get("min_current_employer_years") is not None:
+                    y = sp["min_current_employer_years"]
+                    lim = f" (at least {_n(y)} year{'' if y == 1 else 's'})"
+                else:
+                    lim = ""
+                out.append(f"{a['current_employer_months']} months in the job{lim}")
+        elif a.get("type"):
+            sp = pr.get("self_employed") or {}
+            if a.get("business_vintage_years") is not None:
+                lim = sp.get("min_business_vintage_years")
+                out.append(f"{_n(a['business_vintage_years'])} years in business" + (f" (at least {_n(lim)})" if lim is not None else ""))
+            if a.get("itr_years") is not None:
+                lim = sp.get("itr_years")
+                out.append(f"ITR for {a['itr_years']} years" + (f" (at least {lim})" if lim is not None else ""))
+    return " · ".join(out)
 
 TYPE = {"salaried": "salaried", "self_employed_professional": "self-employed professional",
         "self_employed_non_professional": "self-employed"}
@@ -300,6 +363,10 @@ def view(r: dict, pol, answers=(), file: dict | None = None) -> dict:
             elif c["limit"] == (p5.get("self_employed") or {}).get("min_annual_income"):
                 unit_txt = " a year (ITR)"
         lim = value(c["limit"], unit)
+        if c["limit"] is None and rid in AMOUNT_RULES and pol and rid in pol.rules:   # Week 10 S3 (O2): show the range
+            ap = pol.params(rid)
+            if ap.get("min_amount") is not None and ap.get("max_amount") is not None:
+                lim = f"{rupees(ap['min_amount'])} to {rupees(ap['max_amount'])}"
         if c["limit"] is not None and (not isinstance(c["limit"], (str, list, dict))
                                        or (isinstance(c["limit"], dict) and rid in MINIMUM)):
             lim = ("at least " if rid in MINIMUM else "at most ") + lim + unit_txt
@@ -307,6 +374,7 @@ def view(r: dict, pol, answers=(), file: dict | None = None) -> dict:
                        "result": RESULT[c["status"]], "status": c["status"],
                        "observed": value(c["observed"], unit) + (unit_txt if c["observed"] is not None else ""),
                        "limit": lim, "note": _note(c["note"], gov, allowed), "version": c["policy_version"],
+                       "working": c.get("working") or "", "evidence": evidence(rid, file, pol),
                        "effective": date(c["effective_from"]), "rbi": rb, "rbi_url": rb_url,
                        "rule_url": REPO_1A + c["link"].split("#")[0] if c["link"] else None})
     devs = []
@@ -320,7 +388,8 @@ def view(r: dict, pol, answers=(), file: dict | None = None) -> dict:
                      "allowed": ALLOWED.get(k, k).format(v=allowed.get(k)) if k else "–", "approver": approver})
     gov_c = r["checks"].get(gov)
     hint = co_applicant_hint(r["checks"]) if r["status"] in (NE, DEV) or r.get("deviations") else []
-    reasons, nxt = _not_eligible(r, pol, gov, checks) if r["status"] == NE else ([], "")
+    notes = (file or {}).get("notes") or ""
+    reasons, nxt = _not_eligible(r, pol, gov, checks, notes) if r["status"] == NE else ([], "")
     js = _judged(r)
     return {
         "reasons": reasons, "next": nxt,
@@ -329,6 +398,8 @@ def view(r: dict, pol, answers=(), file: dict | None = None) -> dict:
                    f" ({pol.status}, in force from {date(pol.effective_from)})") if pol and r["policy_version"] else
                   "no Demo Bank policy in force on this date",
         "status": r["status"],
+        "status_label": (OFFICER_TO_CONFIRM if r["status"] == Q and r.get("confirm")
+                         and not [p for p in r["pending"] if p["stage"] == "pre_submission"] else r["status"]),
         "meaning": (MEANING["confirm"] if r["status"] == Q and r.get("confirm")
                     and not [p for p in r["pending"] if p["stage"] == "pre_submission"]
                     else MEANING[r["status"]]).format(approver=approver or "approver")
@@ -338,7 +409,7 @@ def view(r: dict, pol, answers=(), file: dict | None = None) -> dict:
                    + (" Or, with fewer deviations: see the options in section 4."
                       if r["status"] != NE and r.get("options") else ""),
         "notices": [_notice(n) for n in r["notices"]],
-        "pending": [p for p in r["pending"] if p["stage"] == "pre_submission"],
+        "pending": _merge_valuation([p for p in r["pending"] if p["stage"] == "pre_submission"]),
         "later": [p for p in r["pending"] if p["stage"] != "pre_submission"],
         "checks": checks, "deviations": devs,
         "too_many": (gov_c["status"] == "fail") if gov_c else False,
@@ -346,7 +417,8 @@ def view(r: dict, pol, answers=(), file: dict | None = None) -> dict:
         "fixes": [{"rule_id": x["rule_id"], "text": x["text"], "rechecked": x["rechecked"]
                    + (f" ({_names(x['still_failing'])} still failing)" if x.get("still_failing") else "")}
                   for x in r["fixes"]],
-        "options": [{"changes": _opt_changes(o), "result": _opt_result(o, approver), "open": _opt_open(o, r)}
+        "options": [{"changes": _opt_changes(o), "result": _opt_result(o, approver), "open": _opt_open(o, r),
+                     "figures": _opt_figures(o)}
                     for o in r.get("options") or []],
         "co_applicant": (f"Adding an earning co-applicant may also help with {_names(hint)}. The pre-check cannot "
                          "re-check this until the co-applicant's details are on the file." if hint else ""),
@@ -361,6 +433,24 @@ def view(r: dict, pol, answers=(), file: dict | None = None) -> dict:
                         "cited": ", ".join(j["cited"]) or "–", "cost": j["cost_usd"]} for j in r.get("judgements", [])],
         "model_cost": round(sum(j["cost_usd"] for j in r.get("judgements", [])), 6),
     }
+
+VALUATION = {"property.market_value", "doc:valuation_report", "property.valuation_report"}
+
+def _merge_valuation(items: list) -> list:
+    """Market value and valuation report are one action for the officer (Week 10 S3, officer O1 on F13): one row."""
+    vs = [p for p in items if p["id"] in VALUATION]
+    if len(vs) < 2:
+        return items
+    merged = {**vs[0], "label": "Valuation report with the valuer's market value",
+              "rule_id": ", ".join(dict.fromkeys(p["rule_id"] for p in vs if p["rule_id"])) or None}
+    out, done = [], False
+    for p in items:
+        if p["id"] in VALUATION:
+            if not done:
+                out.append(merged); done = True
+        else:
+            out.append(p)
+    return out
 
 def _confirm_why(note: str) -> str:
     """'officer to confirm: the notes do not say enough (model: unclear) ("Unclear - ...")' -> the reason only."""
@@ -380,7 +470,7 @@ def to_markdown(v: dict) -> str:
          f"Checked as on **{v['as_on']}** against {v['policy']}.", ""]
     if v.get("glance"):
         L += [f"**The file:** {v['glance']}", ""]
-    L += [f"## Status: {v['status']}", "", v["meaning"], ""]
+    L += [f"## Status: {v['status_label']}", "", v["meaning"], ""]
     if v["reasons"]:
         L += [f"- {x}" for x in v["reasons"]] + ["", f"**{v['next']}**", ""]
     L += [f"> **Note:** {n}" for n in v["notices"]] + ([""] if v["notices"] else [])
@@ -397,12 +487,14 @@ def to_markdown(v: dict) -> str:
     if v["later"]:
         L += ["", "Before disbursement (not a blocker now): " + "; ".join(f"{p['label']} ({p['rule_id']})" for p in v["later"])]
     L += ["", "## 2. Policy checks", "",
-          "| Rule | Check | Result | On the file | Policy limit | Version · in force from | RBI |", "|---|---|---|---|---|---|---|"]
+          f"| Rule | Check | Result | On the file | Policy limit | Version · in force from | {RBI_COL} |", "|---|---|---|---|---|---|---|"]
     for c in v["checks"]:
         rule = f"[{c['rule_id']}]({c['rule_url']})" if c["rule_url"] else c["rule_id"]
         rb = f"[{_cell(c['rbi'])}]({c['rbi_url']})" if c["rbi_url"] else _cell(c["rbi"])
         res = f"**{c['result']}**" if c["status"] != "pass" else c["result"]
         note = f"<br>{_cell(c['note'])}" if c["note"] else ""
+        note += f"<br>Working: {_cell(c['working'])}" if c.get("working") else ""
+        note += f"<br>Also checked: {_cell(c['evidence'])}" if c.get("evidence") else ""
         L.append(f"| {rule} | {_cell(c['title'])}{note} | {res} | {_cell(_on_file(c))} | {_cell(c['limit'])} | "
                  f"v{c['version']} · {c['effective']} | {rb} |")
     L += ["", "## 3. Deviations: approval required", ""]
@@ -418,7 +510,8 @@ def to_markdown(v: dict) -> str:
         L.append("None.")
     if v["options"]:
         L += ["", "## 4. Options to discuss with the customer, each re-checked", "", OPTIONS_INTRO, ""]
-        L += [f"{i}. {o['changes']} → re-checked: **{o['result']}**." + (f" {o['open']}" if o["open"] else "")
+        L += [f"{i}. {o['changes']} → re-checked: **{o['result']}**." + (f" {o['figures']}." if o.get("figures") else "")
+              + (f" {o['open']}" if o["open"] else "")
               for i, o in enumerate(v["options"], 1)]
     elif v["fixes"]:
         L += ["", "## 4. Changes to the file, each re-checked", ""]
@@ -471,11 +564,11 @@ def to_html(v: dict) -> str:
         return f'<a href="{e(url)}">{e(text)}</a>' if url else e(text)
     H = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
          '<meta name="viewport" content="width=device-width, initial-scale=1">',
-         f"<title>Pre-submission check {e(v['file_id'])}: {e(v['status'])}</title><style>{CSS}</style></head><body>",
+         f"<title>Pre-submission check {e(v['file_id'])}: {e(v['status_label'])}</title><style>{CSS}</style></head><body>",
          f"<h1>Pre-submission check: {e(v['file_id'])} · {e(v['product'])}</h1>",
          f"<p class=\"sub\">Checked as on <b>{e(v['as_on'])}</b> against {e(v['policy'])}.</p>",
          (f"<p class=\"sub\"><b>The file:</b> {e(v['glance'])}</p>" if v.get("glance") else ""),
-         f"<div class=\"status {CLS[v['status']]}\"><b>{e(v['status'])}</b>{e(v['meaning'])}"
+         f"<div class=\"status {CLS[v['status']]}\"><b>{e(v['status_label'])}</b>{e(v['meaning'])}"
          + ("<ul>" + "".join(f"<li>{e(x)}</li>" for x in v["reasons"]) + f"</ul><b class=\"next\">{e(v['next'])}</b>"
             if v["reasons"] else "") + "</div>"]
     H += [f'<div class="note"><b>Note:</b> {e(n)}</div>' for n in v["notices"]]
@@ -497,9 +590,11 @@ def to_html(v: dict) -> str:
         H.append("<p><small>Before disbursement (not a blocker now): " +
                  "; ".join(f"{e(p['label'])} ({e(p['rule_id'])})" for p in v["later"]) + "</small></p>")
     H.append("<h2>2. Policy checks</h2><table><tr><th>Rule</th><th>Check</th><th>Result</th><th>On the file</th>"
-             "<th>Policy limit</th><th>Version · in force from</th><th>RBI</th></tr>")
+             f"<th>Policy limit</th><th>Version · in force from</th><th>{RBI_COL}</th></tr>")
     for c in v["checks"]:
         note = f"<br><small>{e(c['note'])}</small>" if c["note"] else ""
+        note += f"<br><small>Working: {e(c['working'])}</small>" if c.get("working") else ""
+        note += f"<br><small>Also checked: {e(c['evidence'])}</small>" if c.get("evidence") else ""
         H.append(f"<tr><td class=\"nw\">{a(c['rule_id'], c['rule_url'])}</td><td>{e(c['title'])}{note}</td>"
                  f"<td class=\"r-{c['status']}\">{e(c['result'])}</td><td>{_on_file_html(c, e)}</td>"
                  f"<td class=\"nw\">{e(c['limit'])}</td>"
@@ -520,6 +615,7 @@ def to_html(v: dict) -> str:
     if v["options"]:
         H.append(f"<h2>4. Options to discuss with the customer, each re-checked</h2><p>{e(OPTIONS_INTRO)}</p><ol>" +
                  "".join(f"<li>{e(o['changes'])} → re-checked: <b>{e(o['result'])}</b>."
+                         + (f" {e(o['figures'])}." if o.get("figures") else "")
                          + (f" <small>{e(o['open'])}</small>" if o["open"] else "") + "</li>" for o in v["options"])
                  + "</ol>")
     elif v["fixes"]:

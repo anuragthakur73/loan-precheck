@@ -33,12 +33,13 @@ One of four results, in the credit team's own words:
 | Status | Meaning |
 |---|---|
 | **Query – Pending Documents** | A document or fact is missing; listed first, with the rule that needs it |
+| *shown as* **Query – Officer to Confirm** | Nothing is missing, but the officer must settle a fact the notes leave open (e.g. a possible shop); same status, worded for what to do (officers' re-test, 10 Dec 2026) |
 | **Not Eligible** | A check fails that cannot be deviated; says what change would fix it |
 | **Eligible – Deviation Approval Required** | Fails only deviable checks, within limits, at most two; names the approver |
 | **Eligible** | Every check passes and nothing is pending |
 
 The report ([example](docs/reports/F36.md)) has four sections: **1** pending items; **2** every policy check with the
-figure on the file, the limit, the rule version and the RBI link; **3** deviations with the approver; **4** up to three
+figure on the file, the working behind it, the limit, the rule version and the RBI paragraph the rule follows; **3** deviations with the approver; **4** up to three
 **options** — changes to the loan amount, the tenure or an existing loan, each run through the same checks again
 before it is shown. An option is never a guess.
 

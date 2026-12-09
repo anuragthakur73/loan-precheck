@@ -419,7 +419,8 @@ def test_f17_not_eligible_says_why_and_that_no_change_fixes_it():
     v = view(out["report"], RULES.in_force("home_loan", __import__("datetime").date(2027, 1, 15)))
     assert v["reasons"] == ["Ineligible properties and uses (DB-HL-002): the officer's notes show something Demo Bank "
                             "does not finance. The notes say the residential flat will be used as a dental clinic, a "
-                            "commercial use that DB-HL-002 excludes."]
+                            "commercial use that DB-HL-002 excludes. (Eligible purposes, DB-HL-001, passes: it is about "
+                            "what the loan pays for; DB-HL-002 is about how the property will be used.)"]
     assert v["next"] == "Next step: do not submit. No change to the loan figures makes this file eligible."
     md = to_markdown(v)
     assert "Section 4" not in md and "## 4." not in md                         # the old box pointed to a missing section

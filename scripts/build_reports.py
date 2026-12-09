@@ -38,7 +38,7 @@ def build(rules=None) -> dict[str, str]:
         v = view(r, rules.in_force(r["product"], datetime.date.fromisoformat(r["as_on"])), st.get("answers", []),
                  st.get("file") or g["file"])
         files[f"{gid}.md"], files[f"{gid}.html"] = to_markdown(v), to_html(v)
-        rows.append((gid, v["product"], v["status"], EXAMPLES[gid]))
+        rows.append((gid, v["product"], v["status_label"], EXAMPLES[gid], v["status"]))
     files["index.md"], files["index.html"] = index_md(rows), index_html(rows)
     return files
 
@@ -50,7 +50,7 @@ INTRO = ("What a branch officer sees before submitting a loan file: what is pend
 def index_md(rows) -> str:
     out = ["# loan-precheck: example officer reports", "", INTRO, "",
            "| Report | Product | Status | The file |", "|---|---|---|---|"]
-    out += [f"| [{g}]({g}.md) · [HTML]({g}.html) | {p} | {s} | {c} |" for g, p, s, c in rows]
+    out += [f"| [{g}]({g}.md) · [HTML]({g}.html) | {p} | {s} | {c} |" for g, p, s, c, _ in rows]
     out += ["", "Code, tests and results: [github.com/anuragthakur73/loan-precheck]"
             "(https://github.com/anuragthakur73/loan-precheck)", ""]
     return "\n".join(out)
@@ -58,7 +58,7 @@ def index_md(rows) -> str:
 def index_html(rows) -> str:
     e = html.escape
     trs = "".join(f'<tr><td class="nw"><a href="{e(g)}.html">{e(g)}</a></td><td>{e(p)}</td>'
-                  f'<td><span class="tag {CLS[s]}">{e(s)}</span></td><td>{e(c)}</td></tr>' for g, p, s, c in rows)
+                  f'<td><span class="tag {CLS[k]}">{e(s)}</span></td><td>{e(c)}</td></tr>' for g, p, s, c, k in rows)
     return ("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
             f"<title>loan-precheck: example officer reports</title><style>{CSS}"

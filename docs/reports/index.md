@@ -10,7 +10,7 @@ What a branch officer sees before submitting a loan file: what is pending, every
 | [F13](F13.md) · [HTML](F13.html) | Home loan | Query – Pending Documents | Self-employed, valuation report missing |
 | [F08](F08.md) · [HTML](F08.html) | Car loan | Not Eligible | Car loan of Rs 11.5 lakh against a limit of Rs 10.8 lakh; the option: Rs 10.8 lakh |
 | [F17](F17.md) · [HTML](F17.html) | Home loan | Not Eligible | Officer's notes: the buyer will run a clinic from the flat (read by the model) |
-| [F19](F19.md) · [HTML](F19.html) | Home loan | Query – Pending Documents | Officer's notes: part may be let to a shop, not decided - the officer confirms |
+| [F19](F19.md) · [HTML](F19.html) | Home loan | Query – Officer to Confirm | Officer's notes: part may be let to a shop, not decided - the officer confirms |
 | [F36](F36.md) · [HTML](F36.html) | Home loan | Not Eligible | FOIR 70.1% with two existing loans: three options, each re-checked |
 | [F39](F39.md) · [HTML](F39.html) | Loan against property | Not Eligible | Loan against property: LTV 72.7% against 65%; the option: a lower loan |
 
