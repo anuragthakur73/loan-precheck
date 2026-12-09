@@ -98,7 +98,10 @@ def test_units_and_limit_direction():
     assert rupees(1234567) == "Rs 12,34,567" and rupees(999) == "Rs 999" and person("regional_credit_head") == "Regional Credit Head"
 
 def test_draft_notice_in_plain_words():
-    r, pol = report("F12")
+    from tests.test_engine import draft_rules
+    g, dr = GOLD["F12"], draft_rules()
+    r = run(LoanFile.model_validate(g["file"]), dr, as_on=D("2027-01-15")).dict()
+    pol = dr.in_force("home_loan", D("2027-01-15"))
     assert view(r, pol)["notices"] == ["Policy v1.1.0 is a draft: not yet approved by the bank. Results show what it "
                                        "would require; confirm with credit before relying on them."]
     r, pol = report("F16", "2026-12-15")                     # v1.0.0 is approved: no notice

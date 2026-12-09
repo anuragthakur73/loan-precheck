@@ -63,14 +63,15 @@ def test_citation_change_is_drift():
         rule(s, "vehicle_loan_1.0.0", "DB-VL-007")["link"] = "https://example.invalid/other"
     assert [x for x in S.check(live(c)) if "DB-VL-007: link" in x]
 
-def test_approval_of_a_draft_is_drift():
-    """When Anurag approves home-loan v1.1 in 1A, the snapshot (and the 'draft' notice) must be refreshed."""
+def test_status_change_is_drift():
+    """A status change in 1A (approved 10 Dec 2026; or set back to draft) means the snapshot, and with it the
+    report's draft notice, must be refreshed."""
     def c(s):
-        s["home_loan_1.1.0"]["status"] = "approved"
+        s["home_loan_1.1.0"]["status"] = "draft"
         for r in s["home_loan_1.1.0"]["rules"]:
-            r["policy_status"] = "approved"
+            r["policy_status"] = "draft"
     got = S.check(live(c))
-    assert got[0] == "home_loan v1.1.0: status 'draft' saved, 'approved' live" and len(got) == 1 + len(
+    assert got[0] == "home_loan v1.1.0: status 'approved' saved, 'draft' live" and len(got) == 1 + len(
         SNAPS["home_loan_1.1.0"]["rules"])
 
 def test_new_version_in_1a_is_drift():

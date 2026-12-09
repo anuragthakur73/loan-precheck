@@ -164,7 +164,8 @@ after a change to `golden/build.py` ([list of golden files and how to review one
 ## 6. Limits — read before relying on it
 
 - **Synthetic and fictional.** Demo Bank's policies were written for this project, with references to RBI directions;
-  they are drafts no bank has approved. No real loan file has been through the tool.
+  "approved" means approved within this project by the banker who reviews it (10 Dec 2026), not by any real bank.
+  No real loan file has been through the tool.
 - **The golden expectations are a reading of the policy written for this project**, checked by one banker. The banker
   set has 9 files; for 5 of them the situation was suggested to the banker and he gave the verdict.
 - **The model's reading of notes varies.** In 3 live runs (8 Dec 2026), the model gave the same verdict every time

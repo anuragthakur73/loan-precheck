@@ -165,9 +165,22 @@ def test_no_policy_in_force():
     r = run(lf(HL_BASE), RULES, as_on=D("2026-11-15"))
     assert r.status == NE and r.policy_version is None and "No home_loan policy in force" in r.notices[0]
 
+def draft_rules(product="home_loan", version="1.1.0"):
+    """The snapshots with one version marked draft. Every Demo Bank version is approved since 10 Dec 2026 (Anurag,
+    after the officers' re-test); the draft path stays tested on a copy."""
+    import dataclasses
+    r = SnapshotRules()
+    r.policies = [dataclasses.replace(p, status="draft") if (p.product, p.version) == (product, version) else p
+                  for p in r.policies]
+    return r
+
 def test_draft_policy_is_flagged():
-    assert run(lf(HL_BASE), RULES).notices == ["home_loan policy v1.1.0 is a draft"]
-    assert run(lf(HL_BASE), RULES, as_on=D("2026-12-15")).notices == []
+    assert run(lf(HL_BASE), draft_rules()).notices == ["home_loan policy v1.1.0 is a draft"]
+    assert run(lf(HL_BASE), draft_rules(), as_on=D("2026-12-15")).notices == []
+
+def test_approved_policies_carry_no_notice():
+    assert {p.status for p in RULES.policies} == {"approved"}
+    assert run(lf(HL_BASE), RULES).notices == []
 
 def test_snapshots_cover_every_version():
     got = {(p.product, p.version) for p in RULES.policies}
