@@ -49,3 +49,18 @@ def test_report_index_lists_every_example_and_only_those():
         assert listed == set(build_reports.EXAMPLES), (name, listed)
     on_disk = {p.name for p in (ROOT / "docs" / "reports").iterdir()}
     assert on_disk == set(files), on_disk ^ set(files)      # nothing stale is published
+
+def test_readme_first_screen_figures_are_the_evals():
+    """Week 10: the three numbers under the GIF are what a recruiter reads first, so they are the eval's own."""
+    rules = SnapshotRules()
+    m = E.score(E.run_all(rules, recorded.RecordedOneA()), rules)
+    _, n = E.reviewed()
+    first = README.split("## 1.")[0]
+    assert f"**{m['checks_right']} / {m['checks_expected']}** rule checks right on {n} hand-checked files" in first
+    assert f"**{m['wrongly_passed']} of {m['runs']}** files wrongly passed" in first
+    assert "docs/demo/loan-precheck-demo.gif" in first and "docs/demo/loan-precheck-demo.mp4" in first
+
+def test_readme_section_links_resolve():
+    heads = {re.sub(r"[^a-z0-9 -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", README, re.M)}
+    for a in re.findall(r"\]\(#([^)]+)\)", README):
+        assert a in heads, a

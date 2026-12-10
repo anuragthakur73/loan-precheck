@@ -13,6 +13,13 @@ synthetic; no real customer data is used anywhere.
 **Example reports:** [all examples](docs/reports/index.md) ([as a web page](https://anuragthakur73.github.io/loan-precheck/)) ·
 [F36 options](docs/reports/F36.md) · [F39 LAP](docs/reports/F39.md) · [F17 officer's notes](docs/reports/F17.md)
 
+![F36: Not Eligible on FOIR, the working behind each check, and three options re-checked through the same rules](docs/demo/loan-precheck-demo.gif)
+
+**701 / 701** rule checks right on 54 hand-checked files · **0 of 59** files wrongly passed (a gate on every push) ·
+**0 of 9** verdicts called wrong by 3 branch officers ([re-test notes](docs/discovery/officer-retest-2026-12-09.md))
+
+[90-second demo video](docs/demo/loan-precheck-demo.mp4) · [how it decides](#3-how-it-decides) · [how well it works](#4-how-well-it-works) · [run it](#5-run-it)
+
 ---
 
 ## 1. Why this exists
