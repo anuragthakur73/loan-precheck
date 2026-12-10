@@ -64,3 +64,9 @@ def test_readme_section_links_resolve():
     heads = {re.sub(r"[^a-z0-9 -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", README, re.M)}
     for a in re.findall(r"\]\(#([^)]+)\)", README):
         assert a in heads, a
+
+@pytest.mark.parametrize("doc", DOCS)
+def test_tables_are_not_split_by_blank_lines(doc):
+    """10 Dec: three blank lines inside README's 'What is where' table turned its last five rows into one paragraph."""
+    text = (ROOT / doc).read_text(encoding="utf-8")
+    assert not re.search(r"^\|.*\|\n(?:[ \t]*\n)+\|", text, re.M), doc

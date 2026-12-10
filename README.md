@@ -19,6 +19,7 @@ synthetic; no real customer data is used anywhere.
 **0 of 9** verdicts called wrong by 3 branch officers ([re-test notes](docs/discovery/officer-retest-2026-12-09.md))
 
 [90-second demo video](docs/demo/loan-precheck-demo.mp4) · [how it decides](#3-how-it-decides) · [how well it works](#4-how-well-it-works) · [run it](#5-run-it)
+
 https://github.com/user-attachments/assets/870a312a-105b-460d-a617-9364de1fe629
 
 ---
@@ -199,9 +200,6 @@ after a change to `golden/build.py` ([list of golden files and how to review one
 | `precheck/judge.py`, `onea.py` | Judgement checks via 1A `/v1/answer`; the 1A client (fails closed) |
 | `precheck/rules.py`, `rules_snapshot/` | Rules by product and date: saved from 1A, or live |
 | `precheck/report.py`, `docs/reports/` | The officer's report (Markdown + HTML); example reports, rebuilt and checked in CI |
-
-
-
 | `golden/` | 54 golden files built from `golden/build.py`; [list and review guide](golden/README.md) |
 | `banker/` | The banker set: files, expected results, live answers, results |
 | `eval/` | Golden eval (CI gate), banker scoring, recorded model answers |
