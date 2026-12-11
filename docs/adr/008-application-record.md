@@ -33,8 +33,7 @@ loan file from intake to "ready to submit", records where each fact came from an
   application unchanged; the store's round trip, restart, stale write and duplicate. Planted faults (Not Eligible made
   submittable, the old report kept after sending back, an extra or a missing move, edits after checking, the identity
   guard off, the stale-write check off) each fail a test.
-- Open: whether a re-check of a checked file on a later date should keep the earlier report (today it replaces it;
-  the event log keeps its status and policy version).
+- Re-checking a checked file: decided in S4 (below), by sending it back first.
 
 ## Addendum, Week 14 S3 (12 Dec): the `/applications` API
 - **`precheck/api.py`** (FastAPI, same pins as 1A): `POST /applications`, `GET /applications[?state=]`,
@@ -47,3 +46,21 @@ loan file from intake to "ready to submit", records where each fact came from an
 - No authentication until hosting; bind to 127.0.0.1. Every change is recorded as by "officer".
 - `tests/test_api.py`: each route; each refusal; planted faults (refusals reported as 422, the state filter ignored,
   the version check off, an unknown id answered) each fail a test.
+
+## Addendum, Week 14 S4 (12 Dec): `/precheck`
+- **`POST /applications/{id}/precheck`** runs 1B's LangGraph workflow (`precheck/graph.py`) unchanged on the file on
+  record. A missing fact pauses it: the answer lists the questions and a run id, the run is kept in
+  `logs/precheck_runs.sqlite` (survives a restart), and the application remembers it (`paused_run`, event
+  `precheck_paused`). **`POST …/precheck/answers`** resumes it; an invalid answer is asked again and not stored.
+- When the report is ready, the officer's answers are written into the loan file as **typed** facts, the report is
+  stored, and the application moves to `checked`. "Not yet" answers change no fact.
+- **Any other change cancels a paused run** (editing the file, changing state), so answers always go to a run of the
+  file on record. A pre-check runs only from `ready_for_precheck`; to re-check a checked file (for example on a later
+  date), the officer sends it back first, so each stored report matches one version of the file.
+- Notes are masked by 1A first (`LOANPRECHECK_1A`); without 1A, a file with notes is refused with **503** and nothing
+  is processed, as the CLI refuses.
+- `tests/test_api_precheck.py`: **on all 59 golden runs the endpoint's report equals the workflow's** (the CLI's
+  `--json --no-ask`, same 1A stand-in) and the golden status; pause, answer, typed fact; re-ask on an invalid answer;
+  cancel on edit; 409s; 503. Planted faults (answers not written to the file, a report field changed, the pause not
+  cancelled by an edit, re-check from checked allowed, any run id accepted) each fail a test. Smoke test with uvicorn:
+  F07 paused, server restarted, answered 760 → Eligible, checked.

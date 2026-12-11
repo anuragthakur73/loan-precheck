@@ -14,6 +14,8 @@
 #   - checked only by recording a pre-check (record_precheck), never by a plain state change.
 #   - the loan file can be changed only before checked; to change a checked file, send it back to documents_pending,
 #     which also clears the last pre-check (a report never describes a file other than the one on record).
+#   - a pre-check that pauses for missing facts is remembered (paused_run) until the officer answers; any other
+#     change cancels it, so answers always go to a run of the file on record.
 #   - every change is an event; a refused change raises ApplicationError and changes nothing.
 #   - no identity fields anywhere (LoanFile's DPDP guard, applied to the whole record too).
 import copy, datetime, sqlite3, threading, uuid
@@ -32,7 +34,7 @@ MOVES: dict[str, set[str]] = {                         # plain state changes the
     "ready_to_submit": set(),                          # end of the flow in Week 14 (submission is out of scope)
 }
 EDITABLE: set[str] = {"draft", "documents_pending", "ready_for_precheck"}
-CHECKABLE: set[str] = {"ready_for_precheck", "checked"}   # a checked file may be re-checked (e.g. on a later date)
+CHECKABLE: set[str] = {"ready_for_precheck"}          # to re-check a checked file, send it back first (S4, 12 Dec)
 SUBMITTABLE: set[str] = {OK, DEV}
 Actor = str                                            # "officer" until auth (Week 17); never a person's name
 
@@ -47,7 +49,7 @@ class _Strict(BaseModel):
 
 class Event(_Strict):
     at: datetime.datetime
-    kind: Literal["created", "file_updated", "state_changed", "precheck_recorded"]
+    kind: Literal["created", "file_updated", "state_changed", "precheck_paused", "precheck_recorded"]
     by: Actor
     detail: dict[str, Any] = {}
 
@@ -72,6 +74,8 @@ class Application(_Strict):
     documents: list[dict] = []                         # Week 15
     bureau: dict | None = None                         # Week 15
     precheck: Precheck | None = None
+    paused_run: str | None = None                      # a pre-check waiting for the officer's answers (S4); cleared
+                                                       # by any change to the file or the state
     events: list[Event] = []
     version: int = 0                                   # bumped on every saved change (the store refuses stale writes)
 
@@ -154,7 +158,7 @@ def update_file(app: Application, loan_file: dict, by: Actor = "officer", at=Non
     for p in changed:
         fs[p] = FactSource(source=source, by=by, at=at)
     return _with(app, by, at, "file_updated", {"changed": changed, "removed": removed, "source": source},
-                 loan_file=new, facts_source={p: s.model_dump(mode="json") for p, s in fs.items()})
+                 loan_file=new, facts_source={p: s.model_dump(mode="json") for p, s in fs.items()}, paused_run=None)
 
 def move(app: Application, to: str, by: Actor = "officer", at=None, reason: str | None = None) -> Application:
     """A plain state change. checked is reached only through record_precheck."""
@@ -167,7 +171,14 @@ def move(app: Application, to: str, by: Actor = "officer", at=None, reason: str 
         raise Refused(f"can't submit: the last pre-check says {app.precheck.status!r}")
     extra = {"precheck": None} if to == "documents_pending" else {}
     detail = {"from": app.state, "to": to} | ({"reason": reason[:200]} if reason else {})
-    return _with(app, by, at, "state_changed", detail, state=to, **extra)
+    return _with(app, by, at, "state_changed", detail, state=to, paused_run=None, **extra)
+
+def record_pause(app: Application, run: str, questions: list[str], by: Actor = "officer", at=None) -> Application:
+    """The pre-check stopped to ask the officer for missing facts (the LangGraph pause): remember the run."""
+    at = at or _now()
+    if app.state not in CHECKABLE:
+        raise Refused(f"a pre-check runs only in {sorted(CHECKABLE)}, not {app.state!r}")
+    return _with(app, by, at, "precheck_paused", {"run": run, "questions": questions}, paused_run=run)
 
 def record_precheck(app: Application, report: dict, by: Actor = "officer", at=None) -> Application:
     """Store a pre-check of the file on record and move to checked."""
@@ -179,7 +190,7 @@ def record_precheck(app: Application, report: dict, by: Actor = "officer", at=No
     pc = Precheck(at=at, status=report["status"], policy_version=report.get("policy_version"), report=report)
     return _with(app, by, at, "precheck_recorded",
                  {"from": app.state, "status": pc.status, "policy_version": pc.policy_version},
-                 state="checked", precheck=pc)
+                 state="checked", precheck=pc, paused_run=None)
 
 # ------------------------------------------------------------------ store
 class Store:

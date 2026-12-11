@@ -7,20 +7,32 @@
 #   GET  /applications/{id}                 the whole record, events included
 #   PUT  /applications/{id}/file            {version, loan_file}               -> the record; facts recorded as typed
 #   POST /applications/{id}/state           {version, to, reason?}             -> the record
+#   POST /applications/{id}/precheck        {version}                          -> report, or the officer's questions
+#   POST /applications/{id}/precheck/answers {version, run, answers}           -> report, or more questions
 #
 # Errors: 404 no such application; 409 the state or version doesn't allow it (Refused: reload, or move the
 # application first); 422 the data is invalid (malformed file, identity field). A refused change changes nothing.
 # Every write names the version it was read at, so two officers editing at once can't overwrite each other.
 # No authentication until hosting (decision 28 Nov / 12 Dec): every change is recorded as by "officer". Bind it to
-# 127.0.0.1 only. The pre-check endpoint is S4.
-import datetime, os, pathlib
-from typing import Literal
+# 127.0.0.1 only.
+#
+# Pre-check (S4): the LangGraph workflow of 1B, unchanged (precheck/graph.py). A missing fact pauses it; the run is
+# kept in logs/precheck_runs.sqlite and the application remembers it (paused_run) until the officer answers (a value,
+# or null = not available yet). Answered facts are written into the loan file as typed by the officer; the report is
+# stored and the application moves to checked. Notes are masked by 1A first (LOANPRECHECK_1A=http://127.0.0.1:8000);
+# without 1A a file with notes is refused with 503 and nothing is processed (fail closed, as the CLI).
+import copy, datetime, json, os, pathlib, sqlite3
+from typing import Any
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
-from precheck import application as A
+from precheck import application as A, graph as G
+from precheck.flow import Rejected, _set
+from precheck.onea import HttpOneA, MaskUnavailable
+from precheck.rules import SnapshotRules
 from precheck.schema import Product
 
-DB = pathlib.Path(__file__).resolve().parent.parent / "logs" / "applications.sqlite"
+LOGS = pathlib.Path(__file__).resolve().parent.parent / "logs"
+DB, RUNS = LOGS / "applications.sqlite", LOGS / "precheck_runs.sqlite"
 
 class _In(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -38,6 +50,21 @@ class StateChange(_In):
     to: A.State
     reason: str | None = Field(None, max_length=200, description="Why it goes back; no names or identifiers")
 
+class PrecheckRun(_In):
+    version: int = Field(ge=1)
+
+class Answers(_In):
+    version: int = Field(ge=1)
+    run: str = Field(max_length=40)
+    answers: dict[str, Any] = Field(description="question id -> value, or null if not available yet")
+
+class PrecheckOut(BaseModel):
+    application: A.Application
+    report: dict | None = None                         # when the pre-check finished
+    questions: list[dict] | None = None                # when it is waiting for the officer
+    run: str | None = None
+    error: str | None = None                           # the last answers would have made an invalid file
+
 class Line(BaseModel):
     application_id: str
     product: str
@@ -46,10 +73,24 @@ class Line(BaseModel):
     updated_at: datetime.datetime
     last_status: str | None
 
-def create_app(store: A.Store | None = None) -> FastAPI:
+def _plain(x):
+    return json.loads(json.dumps(x, default=str))      # dates -> ISO strings, as the CLI's --json prints them
+
+def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer=None) -> FastAPI:
     if store is None:
-        DB.parent.mkdir(exist_ok=True)
+        LOGS.mkdir(exist_ok=True)
         store = A.Store(os.environ.get("LOANPRECHECK_DB", str(DB)))
+        if checkpointer is None:
+            from langgraph.checkpoint.sqlite import SqliteSaver
+            conn = sqlite3.connect(os.environ.get("LOANPRECHECK_RUNS", str(RUNS)), check_same_thread=False)
+            checkpointer = SqliteSaver(conn)
+    if checkpointer is None:
+        from langgraph.checkpoint.memory import InMemorySaver
+        checkpointer = InMemorySaver()
+    if onea is None and os.environ.get("LOANPRECHECK_1A"):
+        onea = HttpOneA(os.environ["LOANPRECHECK_1A"])
+    rules = rules or SnapshotRules()
+    graph = G.build(rules, checkpointer, onea)
     api = FastAPI(title="loan-precheck applications", version="0.1 (Project 2, Week 14)",
                   description="Demo Bank (fictional), synthetic files only. Never predicts the credit decision.")
     api.state.store = store
@@ -97,5 +138,57 @@ def create_app(store: A.Store | None = None) -> FastAPI:
     def change_state(aid: str, body: StateChange):
         cur = _get(aid)
         return _save(lambda: A.move(cur, body.to, reason=body.reason), cur, body.version)
+
+    def _finish(cur: A.Application, run: str, out: dict) -> PrecheckOut:
+        """The graph stopped: either it asks the officer again, or the report is ready."""
+        q = G.paused(graph, run)
+        if q:
+            new = store.save(A.record_pause(cur, run, [x["id"] for x in q["questions"]]), cur.version)
+            return PrecheckOut(application=new, questions=q["questions"], run=run, error=q.get("error"))
+        nxt = cur
+        given = [a for a in out.get("answers", []) if a["value"] is not None]
+        if given:                                      # the officer's answers become facts on record, typed
+            lf = copy.deepcopy(cur.loan_file)
+            for a in given:
+                _set(lf, a["id"], a["value"])
+            nxt = A.update_file(nxt, lf)
+        report = _plain(out["report"])
+        new = store.save(A.record_precheck(nxt, report), cur.version)
+        return PrecheckOut(application=new, report=report)
+
+    def _guard(fn):
+        try:
+            return fn()
+        except A.Refused as e:
+            raise HTTPException(409, str(e)) from None
+        except (A.ApplicationError, Rejected) as e:
+            raise HTTPException(422, str(e)) from None
+        except MaskUnavailable as e:
+            raise HTTPException(503, str(e)) from None
+
+    def _at(cur: A.Application, version: int):
+        if version != cur.version:
+            raise HTTPException(409, f"{cur.application_id} is at version {cur.version}, not {version}; "
+                                     "reload and retry")
+        if cur.state not in A.CHECKABLE:
+            raise HTTPException(409, f"a pre-check runs only in {sorted(A.CHECKABLE)}, not {cur.state!r}")
+
+    @api.post("/applications/{aid}/precheck", response_model=PrecheckOut)
+    def precheck(aid: str, body: PrecheckRun):
+        cur = _get(aid)
+        _at(cur, body.version)
+        def go():
+            state = G.intake(cur.loan_file, onea)      # masks the notes before anything is kept
+            run = G.new_thread(aid)
+            return _finish(cur, run, G.start(graph, state, run))
+        return _guard(go)
+
+    @api.post("/applications/{aid}/precheck/answers", response_model=PrecheckOut)
+    def answer(aid: str, body: Answers):
+        cur = _get(aid)
+        _at(cur, body.version)
+        if cur.paused_run is None or body.run != cur.paused_run or not G.paused(graph, body.run):
+            raise HTTPException(409, f"no pre-check of {aid} is waiting for run {body.run!r}; start one")
+        return _guard(lambda: _finish(cur, body.run, G.resume(graph, body.run, body.answers)))
 
     return api

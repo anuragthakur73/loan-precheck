@@ -165,6 +165,7 @@ Project 2 (started 12 Dec 2026, [ADR-008](docs/adr/008-application-record.md)): 
 
 ```powershell
 uvicorn --factory precheck.api:create_app --host 127.0.0.1 --port 8100   # then http://127.0.0.1:8100/docs
+# /applications: create, fill, move; /applications/{id}/precheck: the same workflow, pause and answers included
 ```
 
 With 1A running (`uvicorn app.api:app` in `bank-policy-qa`), the same checks run live:
