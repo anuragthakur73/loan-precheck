@@ -1,0 +1,148 @@
+# Week 11 S2: the browser demo runs precheck/flow.py (no LangGraph in the browser). These tests hold it to the graph:
+# same questions, same report, same file, for every golden file and for real answers; and they run the demo's own
+# Python (web/demo.py, from the bundle the site serves) under CPython. The Pyodide run of the same is S4 (CI, Node).
+import io, itertools, json, pathlib, re, subprocess, sys, zipfile
+import pytest
+from langgraph.checkpoint.memory import InMemorySaver
+from precheck import graph as G, flow as F
+from precheck.rules import SnapshotRules
+from eval.recorded import RecordedOneA
+from scripts import build_demo
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+GOLDEN = sorted((ROOT / "golden").glob("F*.json"))
+RULES, ONEA = SnapshotRules(), RecordedOneA()
+
+def graph_run(app, data, o, first, tid):
+    t = G.new_thread(tid)
+    st = G.start(app, G.intake(data, o), t)
+    qs = None
+    if first is not None and (q := G.paused(app, t)):
+        qs = q["questions"]
+        st = G.resume(app, t, first)
+    while (q := G.paused(app, t)):
+        qs = qs or q["questions"]
+        st = G.resume(app, t, {x["id"]: None for x in q["questions"]})
+    return st, qs
+
+def test_flow_has_no_langgraph():
+    src = (ROOT / "precheck" / "flow.py").read_text(encoding="utf-8")
+    assert "langgraph" not in re.sub(r"#.*", "", src)
+
+@pytest.mark.parametrize("p", GOLDEN, ids=lambda p: p.stem)
+def test_flow_matches_graph_not_yet(p):
+    """Officer says 'not yet' to every question: the same questions, report and file as the graph."""
+    data = json.loads(p.read_text(encoding="utf-8"))["file"]
+    o = ONEA if data.get("notes") else None
+    st, qs = graph_run(G.build(RULES, InMemorySaver(), ONEA), data, o, None, p.stem)
+    r = F.check(data, RULES, o)
+    if "questions" in r:
+        assert [q["id"] for q in r["questions"]] == [q["id"] for q in qs]
+        r = F.check(data, RULES, o, {q["id"]: None for q in r["questions"]})
+    else:
+        assert qs is None
+    assert r["report"] == st["report"] and r["file"] == st["file"]
+
+def _values(q):
+    if q["type"] == "yes/no":
+        return [True, False, None]
+    return [620, 760, -1, None] if "score" in q["id"] else [3000000, 9000000, None]
+
+@pytest.mark.parametrize("gid", ["F07", "F13", "F31", "F47"])
+def test_flow_matches_graph_with_answers(gid):
+    data = json.loads((ROOT / "golden" / f"{gid}.json").read_text(encoding="utf-8"))["file"]
+    o = ONEA if data.get("notes") else None
+    app = G.build(RULES, InMemorySaver(), ONEA)
+    qs = F.check(data, RULES, o)["questions"]
+    statuses = set()
+    for k, combo in enumerate(itertools.product(*[_values(q) for q in qs])):
+        ans = {q["id"]: v for q, v in zip(qs, combo)}
+        st, _ = graph_run(app, data, o, ans, f"{gid}-{k}")
+        r = F.check(data, RULES, o, ans)
+        assert r["report"] == st["report"] and r["file"] == st["file"], ans
+        statuses.add(r["report"]["status"])
+    assert len(statuses) > 1                     # the answers change the outcome, so the comparison means something
+
+def test_flow_refuses_an_invalid_answer():
+    data = json.loads((ROOT / "golden" / "F07.json").read_text(encoding="utf-8"))["file"]
+    r = F.check(data, RULES, None, {"applicants[0].credit_score": 1200})
+    assert r["questions"] and "less than or equal to 900" in r["error"] and "report" not in r
+
+# ------------------------------------------------------------------ the demo's own Python, from the served bundle
+DEMO_SCRIPT = r"""
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import demo
+out = {"examples": json.loads(demo.examples()), "figures": json.loads(demo.figures("F36"))}
+def run(gid, edits=None, answers=None):
+    return json.loads(demo.run(gid, json.dumps(edits or {}), json.dumps(answers)))
+out["runs"] = {
+  "F01": run("F01"),
+  "F01_amount": run("F01", {"loan.amount": 9000000}),
+  "F01_noscore": run("F01", {"applicants[0].credit_score": None}),
+  "F01_noscore_650": run("F01", {"applicants[0].credit_score": None}, {"applicants[0].credit_score": 650}),
+  "F01_noscore_bad": run("F01", {"applicants[0].credit_score": None}, {"applicants[0].credit_score": 1200}),
+  "F01_bad": run("F01", {"loan.amount": -5}),
+  "F01_notallowed": run("F01", {"notes": "x", "applicants[0].age": 80}),
+  "F36_emi": run("F36", {"applicants[0].existing_loans[1].emi": 5000}),
+  "F13": run("F13"),
+  "F17": run("F17"),
+}
+print(json.dumps(out))
+"""
+
+@pytest.fixture(scope="module")
+def demo_out(tmp_path_factory):
+    d = tmp_path_factory.mktemp("bundle")
+    zipfile.ZipFile(io.BytesIO(build_demo.bundle())).extractall(d)
+    (d / "t.py").write_text(DEMO_SCRIPT, encoding="utf-8")
+    # -I: no repo on the path, so the demo imports only what the bundle holds (as in the browser)
+    out = subprocess.run([sys.executable, "-I", str(d / "t.py"), str(d)], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+def test_bundle_examples_are_the_published_ones(demo_out):
+    from scripts.build_reports import EXAMPLES
+    assert [e["id"] for e in demo_out["examples"]] == list(EXAMPLES)
+
+def test_bundle_reports_match_the_published_examples(demo_out):
+    """The unedited example in the demo prints the same report as docs/reports/F01.html."""
+    assert demo_out["runs"]["F01"]["html"] == (ROOT / "docs" / "reports" / "F01.html").read_text(encoding="utf-8")
+    assert demo_out["runs"]["F17"]["html"] == (ROOT / "docs" / "reports" / "F17.html").read_text(encoding="utf-8")
+
+def test_demo_edits_and_questions(demo_out):
+    r = demo_out["runs"]
+    assert r["F01"]["status"] == "Eligible" and not r["F01"]["changed"]
+    assert r["F01_amount"]["status"] == "Not Eligible"
+    assert r["F01_amount"]["changed"] == [{"path": "loan.amount", "from": 6000000, "to": 9000000,
+                                           "label": "Loan amount (Rs)"}]
+    assert [q["id"] for q in r["F01_noscore"]["questions"]] == ["applicants[0].credit_score"]
+    assert r["F01_noscore"]["html"] is None
+    assert r["F01_noscore_650"]["status"] == "Not Eligible" and not r["F01_noscore_650"]["questions"]
+    assert r["F01_noscore_bad"]["questions"] and r["F01_noscore_bad"]["error"].startswith("Credit score: input")
+    assert r["F01_bad"]["error"] == "Loan amount (Rs): input should be greater than 0" and r["F01_bad"]["html"] is None
+    assert r["F01_notallowed"]["changed"] == [] and r["F01_notallowed"]["status"] == "Eligible"   # only main figures
+    assert r["F36_emi"]["status"] == "Eligible" and not r["F36_emi"]["error"]
+    assert {q["id"] for q in r["F13"]["questions"]} == {"property.market_value", "property.valuation_report"}
+
+def test_demo_figures_for_two_existing_loans(demo_out):
+    paths = [f["path"] for f in demo_out["figures"]]
+    assert paths == ["loan.amount", "loan.tenure_months", "applicants[0].net_monthly_income",
+                     "applicants[0].existing_loans[0].emi", "applicants[0].existing_loans[1].emi",
+                     "applicants[0].credit_score", "property.cost", "property.market_value"]
+
+def test_pinned_wheels_match_requirements():
+    """The browser runs the same pydantic as CI: web/pins.json wheels carry the versions in requirements.txt."""
+    req = dict(l.strip().lower().replace("_", "-").split("==") for l in (ROOT / "requirements.txt").read_text().splitlines()
+               if "==" in l)
+    pins = json.loads((ROOT / "web" / "pins.json").read_text(encoding="utf-8"))
+    assert len(pins["wheels"]) == 5
+    for name in pins["wheels"]:
+        dist, ver = name.split("-")[:2]
+        assert req[dist.lower().replace("_", "-")] == ver, name
+
+def test_page_loads_nothing_from_other_sites():
+    """Pyodide, the wheels and the code come from the demo's own folder: the only outside address is the repo link."""
+    for name in ("index.html", "app.js"):
+        text = (ROOT / "web" / name).read_text(encoding="utf-8")
+        urls = set(re.findall(r"https?://[^\s\"'<>)]+", text))
+        assert urls <= {"https://github.com/anuragthakur73/loan-precheck"}, (name, urls)
