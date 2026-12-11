@@ -50,7 +50,7 @@ LABEL = {
     "vehicle.accessories": "Accessories (Rs)", "vehicle.maintenance_package": "Maintenance package (Rs)",
     "vehicle.fuel_type": "Fuel type",
 }
-WORDS = {"huf": "HUF", "llp": "LLP", "cng": "CNG", "demo_bank": "Demo Bank", "new_car": "New car",
+WORDS = {"huf": "HUF", "llp": "LLP", "lap": "LAP", "cng": "CNG", "demo_bank": "Demo Bank", "new_car": "New car",
          "own_business": "Own business", "purchase_new": "Purchase, new (from builder)", "purchase_resale": "Purchase, resale",
          "plot_plus_construction": "Plot plus construction", "repair_renovation": "Repair / renovation",
          "self_employed_professional": "Self-employed professional",

@@ -374,3 +374,20 @@ def test_blank_choices_in_plain_words(blankmod):
     r = json.loads(blankmod.run("home_loan", 0, "{}"))
     q = next(q for q in r["questions"] if q["id"] == "property.type")
     assert q["choice_labels"][:2] == ["Residential flat", "Independent house"] and q["choices"][0] == "residential_flat"
+
+def test_blank_purpose_question_offers_only_the_products_purposes(blankmod):
+    # Week 12, live check 11 Dec: an empty car file was offered home-loan and LAP purposes ("Construction",
+    # "Takeover" twice); the file refused them and the page asked again without saying why.
+    want = {"home_loan": ["purchase_new", "purchase_resale", "construction", "plot_plus_construction", "extension",
+                          "repair_renovation", "takeover"], "vehicle_loan": ["new_car"],
+            "lap": ["personal", "own_business", "takeover"]}
+    for product in want:
+        r = json.loads(blankmod.run(product, 0, "{}"))
+        q = next(q for q in r["questions"] if q["id"] == "loan.purpose")
+        assert set(q["choices"]) <= set(want[product]) and len(q["choices"]) == len(set(q["choices"]))
+        form_choices = [c for s in json.loads(blankmod.form_json(product, 0)) for f in s["fields"]
+                        if f["path"] == "loan.purpose" for c, _ in f["choices"]]
+        assert q["choices"] == form_choices                    # the question and the form field offer the same list
+
+def test_blank_lap_in_capitals(blankmod):
+    assert blankmod.word("lap") == "LAP"

@@ -108,7 +108,19 @@ def askable(state) -> list[dict]:
             and p["id"] not in done and _field(p["id"]) is not None]
 
 def questions(state) -> list[dict]:
-    return [{"id": p["id"], "label": p["label"], "rule_id": p["rule_id"], **_kind(p["id"])} for p in askable(state)]
+    return [{"id": p["id"], "label": p["label"], "rule_id": p["rule_id"], **_kind_for(state, p["id"])}
+            for p in askable(state)]
+
+def _kind_for(state, path: str) -> dict:
+    """_kind, but the purpose question offers only the file's own product's purposes (Week 12: a car file was offered
+    home-loan and LAP purposes, which the file then refused; 'takeover' showed twice)."""
+    k = _kind(path)
+    if path == "loan.purpose":
+        from precheck import schema
+        name = {"home_loan": "HLPurpose", "vehicle_loan": "CarPurpose", "lap": "LAPPurpose"}.get(state["file"].get("product"))
+        if name:
+            k["choices"] = list(get_args(getattr(schema, name)))
+    return k
 
 def apply_answers(state, ans: dict, qs: list[dict]) -> tuple[dict | None, str | None]:
     """Apply the officer's answers ({id: value or None = not available yet}) to a copy of the file. Returns the state
