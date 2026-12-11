@@ -1,0 +1,9 @@
+{
+  "name": "loan-precheck-demo",
+  "private": true,
+  "description": "Pyodide for the browser demo (Week 11). Exact version: the demo and CI run what was tested.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "pyodide": "314.0.8"
+  }
+}

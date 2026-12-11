@@ -62,3 +62,52 @@ jobs:
       # goes to the run's summary page.
       - name: Banker set results are current (not a score gate)
         run: .venv/bin/python -m eval.banker --write && git diff --exit-code banker/RESULTS.md
+
+  # Week 11 S4: the browser demo. Builds the site exactly as Pages does (Pyodide from npm at the locked version, the
+  # pinned wheels by SHA-256), runs every golden run and the demo's 9 examples under Pyodide in Node, and compares
+  # them with CPython running the same bundle: reports, Markdown and HTML identical, statuses as expected.
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        id: py
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Restore virtualenv
+        id: venv
+        uses: actions/cache@v6
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Install dependencies (cache miss only)
+        if: steps.venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Pyodide (npm, locked) and the pinned wheels (SHA-256)
+        run: |
+          npm ci --prefix web --ignore-scripts --no-audit --no-fund
+          .venv/bin/python -m scripts.fetch_demo_deps --out build/wheels
+
+      - name: Build the demo site
+        run: .venv/bin/python -m scripts.build_demo --pyodide web/node_modules/pyodide --wheels build/wheels --out build/demo
+
+      - name: Golden runs in the browser build = CPython
+        run: |
+          node tests/pyodide/run.mjs build/demo . build/pyodide.json
+          .venv/bin/python -m tests.pyodide.compare build/pyodide.json | tee -a "$GITHUB_STEP_SUMMARY"

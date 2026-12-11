@@ -1,5 +1,8 @@
 # Week 9 S5: publishes the example officer reports (docs/reports/, index.html first) to GitHub Pages on every push to
 # main: https://anuragthakur73.github.io/loan-precheck/
+# Week 11 S4: also the browser demo at /demo/ (web/, built by scripts/build_demo.py with Pyodide from npm and the
+# pinned wheels). The same golden gate as CI's browser job runs before anything is deployed, so a demo whose results
+# differ from CPython is never published.
 # The reports are rebuilt and diffed in ci.yml, so what is published is what the code prints at that commit.
 # One-time setting (repo owner): Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Pages
@@ -7,7 +10,18 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ["docs/reports/**", ".github/workflows/pages.yml"]
+    paths:
+      - "docs/reports/**"
+      - "web/**"
+      - "precheck/**"
+      - "rules_snapshot/**"
+      - "eval/recorded.py"
+      - "eval/recorded_answers.json"
+      - "golden/**"
+      - "scripts/build_demo.py"
+      - "scripts/build_reports.py"
+      - "tests/pyodide/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -22,15 +36,56 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        id: py
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Restore virtualenv
+        id: venv
+        uses: actions/cache@v6
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Install dependencies (cache miss only)
+        if: steps.venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the site (reports at /, demo at /demo/)
+        run: |
+          npm ci --prefix web --ignore-scripts --no-audit --no-fund
+          .venv/bin/python -m scripts.fetch_demo_deps --out build/wheels
+          mkdir -p _site
+          cp -r docs/reports/. _site/
+          .venv/bin/python -m scripts.build_demo --pyodide web/node_modules/pyodide --wheels build/wheels --out _site/demo
+
+      - name: Gate - golden runs in the demo = CPython
+        run: |
+          node tests/pyodide/run.mjs _site/demo . build/pyodide.json
+          .venv/bin/python -m tests.pyodide.compare build/pyodide.json
+
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: docs/reports
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v5

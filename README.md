@@ -10,6 +10,9 @@ date it came into force and the RBI paragraph behind it.
 It does **not** approve loans or predict the credit decision. Demo Bank is a fictional bank and every loan file is
 synthetic; no real customer data is used anywhere.
 
+**[Try it in your browser](https://anuragthakur73.github.io/loan-precheck/demo/)** — pick an example file, change the
+loan amount, income or score, and re-check it. It runs in the browser itself: no install, no key, nothing sent anywhere.
+
 **Example reports:** [all examples](docs/reports/index.md) ([as a web page](https://anuragthakur73.github.io/loan-precheck/)) ·
 [F36 options](docs/reports/F36.md) · [F39 LAP](docs/reports/F39.md) · [F17 officer's notes](docs/reports/F17.md)
 
@@ -150,7 +153,7 @@ Windows PowerShell, Python 3.12. Everything below runs **offline**, from saved r
 ```powershell
 python -m venv .venv ; .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m pytest -q                                   # ~800 tests, network blocked
+python -m pytest -q                                   # ~1,100 tests, network blocked
 python -m precheck golden/F36.json                    # an officer's report in the terminal (options)
 python -m precheck golden/F07.json                    # no credit score: asks for it, then reports
 python -m precheck golden/F13.json --report reports --no-ask   # reports\F13.md + reports\F13.html
@@ -165,6 +168,15 @@ python -m scripts.snapshot_rules --check              # drift: saved rules == li
 python -m scripts.live_golden                         # every golden file on live rules + live masking
 python -m eval.run_eval --api http://127.0.0.1:8000 --record --repeat 3   # live judgement, 3 runs, re-record
 python -m eval.banker --api http://127.0.0.1:8000 --record --repeat 3
+```
+
+The browser demo, built and served locally (needs Node 22; downloads Pyodide and 5 pinned wheels once):
+
+```powershell
+npm ci --prefix web ; python -m scripts.fetch_demo_deps
+python -m scripts.build_demo --pyodide web/node_modules/pyodide --wheels build/wheels
+python -m http.server -d build/demo 8000              # then open http://127.0.0.1:8000
+node tests/pyodide/run.mjs build/demo . build/pyodide.json ; python -m tests.pyodide.compare build/pyodide.json
 ```
 
 Also: `python -m precheck --resume <thread> --answer "applicants[0].credit_score=690"` resumes a paused file;
@@ -188,14 +200,24 @@ after a change to `golden/build.py` ([list of golden files and how to review one
 - **Masking has known blind spots:** a name in lowercase, or a name with no verb after it.
 - **One property per LAP file.** Options mention a co-applicant but compute no figures for one; credit-card
   outstanding is not used as a lever.
-- **Not deployed.** 1A's `/v1` API has no authentication yet; both projects run on one PC.
+- **The browser demo is not the live system.** It runs the same checks and rules, but calls no model: officer's notes
+  in the examples replay answers recorded from the live model on 8 Dec 2026, and edited notes are not read (they go
+  to the officer to confirm). Only the main applicant's figures and the notes can be changed. A change of figures
+  replays the recorded answer because the question to the model carries the notes, purpose and property type, not
+  the figures.
+- **Not deployed as a service.** 1A's `/v1` API has no authentication yet; both projects run on one PC. The demo is
+  static files on GitHub Pages.
+- **Links to RBI pages.** Reports link to the RBI paragraph each rule follows. RBI's website terms (checked
+  11 Dec 2026) ask for written notice before linking to its home page and for prior permission before linking to
+  other pages; no permission has been sought. Decision (10 Dec 2026): keep the links on the public pages and record
+  the risk here.
 
 ## 7. What is where
 
 | Path | What |
 |---|---|
 | `precheck/schema.py` | Loan-file schema (Pydantic); identity fields rejected |
-| `precheck/graph.py` | LangGraph workflow: validate → completeness → ask the officer → rules → checks → judgement → report |
+| `precheck/graph.py`, `flow.py` | LangGraph workflow: validate → completeness → ask the officer → rules → checks → judgement → report; its steps as plain functions, shared with the browser demo |
 | `precheck/engine.py`, `options.py` | Code checks for the three products, deviations, status; options re-checked through the engine |
 | `precheck/judge.py`, `onea.py` | Judgement checks via 1A `/v1/answer`; the 1A client (fails closed) |
 | `precheck/rules.py`, `rules_snapshot/` | Rules by product and date: saved from 1A, or live |
@@ -203,5 +225,6 @@ after a change to `golden/build.py` ([list of golden files and how to review one
 | `golden/` | 54 golden files built from `golden/build.py`; [list and review guide](golden/README.md) |
 | `banker/` | The banker set: files, expected results, live answers, results |
 | `eval/` | Golden eval (CI gate), banker scoring, recorded model answers |
-| `scripts/` | Rule snapshots and drift check, live golden run, report builder |
+| `scripts/` | Rule snapshots and drift check, live golden run, report builder, demo builder |
+| `web/`, `tests/pyodide/` | [Browser demo](https://anuragthakur73.github.io/loan-precheck/demo/) (Pyodide, pinned in `web/pins.json`); its CI check: every golden run in the browser build = CPython |
 | `docs/` | [ADRs](docs/adr/), [discovery notes](docs/discovery/branch-interviews-2026-11-28.md), example reports |

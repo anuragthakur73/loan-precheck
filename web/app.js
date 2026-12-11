@@ -117,14 +117,20 @@ function answers() {
   return out;
 }
 
-function check(ans) {
+function check(ans, tapped = false) {
   show(JSON.parse(demo.run(gid, JSON.stringify(edits()), JSON.stringify(ans))));
+  // on a phone the result is below the form: bring it into view after a tap (not on first load)
+  if (tapped && matchMedia("(max-width: 860px)").matches) {
+    const target = !$("#questions").hidden ? $("#questions") : !$("#fig-error").hidden ? $("#fig-error")
+      : !$("#changes").hidden ? $("#changes") : $("#report");
+    target.scrollIntoView({ block: "start" });
+  }
 }
 
 $("#example").addEventListener("change", pick);
-$("#recheck").addEventListener("click", (e) => { e.preventDefault(); check(null); });
+$("#recheck").addEventListener("click", (e) => { e.preventDefault(); check(null, true); });
 $("#reset").addEventListener("click", (e) => { e.preventDefault(); pick(); });
-$("#answer").addEventListener("click", (e) => { e.preventDefault(); check(answers()); });
+$("#answer").addEventListener("click", (e) => { e.preventDefault(); check(answers(), true); });
 $("#figures").addEventListener("submit", (e) => { e.preventDefault(); check(null); });
 
 boot().catch((err) => {

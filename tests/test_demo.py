@@ -237,3 +237,55 @@ def test_page_banner_says_the_four_things():
     for s in ("Demo Bank is fictional", "do not enter real customer data", "Not a credit decision",
               "Nothing leaves your browser", "Edited notes are\n    not read by a model here"):
         assert s in page, s
+
+# ------------------------------------------------------------------ S4: build, CI gate, publishing
+import yaml
+from tests.pyodide import compare as CMP
+
+def test_pins_lock_and_urls_agree():
+    pins = json.loads((ROOT / "web" / "pins.json").read_text(encoding="utf-8"))
+    assert set(pins["urls"]) == set(pins["wheels"])
+    for name, url in pins["urls"].items():
+        assert url.startswith("https://files.pythonhosted.org/packages/") and url.endswith("/" + name)
+    ver = pins["pyodide"]["npm"].split("@")[1]
+    assert json.loads((ROOT / "web" / "package.json").read_text())["dependencies"]["pyodide"] == ver   # exact, no ^
+    lock = json.loads((ROOT / "web" / "package-lock.json").read_text())
+    assert lock["packages"]["node_modules/pyodide"]["version"] == ver
+
+def test_gate_reports_every_difference():
+    run = {"report": {"status": "Eligible", "checks": {}}, "md": "a", "html": "b", "asked": [], "expected_status": "Eligible"}
+    same = {"F01@2027-01-15": run, "demo:F01": {"status": "Eligible", "html": "x"}}
+    assert CMP.compare(same, json.loads(json.dumps(same))) == []
+    other = json.loads(json.dumps(same))
+    other["F01@2027-01-15"]["html"] = "c"; other["demo:F01"]["status"] = "Not Eligible"
+    assert CMP.compare(other, same) == ["F01@2027-01-15: html differs", "demo:F01: status differs"]
+    wrong = json.loads(json.dumps(same)); wrong["F01@2027-01-15"]["expected_status"] = "Not Eligible"
+    assert CMP.compare(wrong, wrong) == ["F01@2027-01-15: status Eligible != expected Not Eligible"]
+    assert CMP.compare({}, same) == ["different runs: ['F01@2027-01-15', 'demo:F01']"]
+
+def _steps(wf, job):
+    return [s.get("run", "") + " " + s.get("uses", "") for s in
+            yaml.safe_load((ROOT / ".github" / "workflows" / wf).read_text(encoding="utf-8"))["jobs"][job]["steps"]]
+
+def test_ci_runs_the_browser_gate():
+    steps = " ".join(_steps("ci.yml", "browser"))
+    for s in ("npm ci --prefix web", "scripts.fetch_demo_deps", "scripts.build_demo", "tests/pyodide/run.mjs",
+              "tests.pyodide.compare"):
+        assert s in steps, s
+
+def test_pages_gates_before_publishing():
+    steps = _steps("pages.yml", "deploy")
+    gate = next(i for i, s in enumerate(steps) if "tests.pyodide.compare" in s)
+    upload = next(i for i, s in enumerate(steps) if "upload-pages-artifact" in s)
+    build = " ".join(steps)
+    assert gate < upload and "cp -r docs/reports/. _site/" in build and "--out _site/demo" in build
+
+def test_readme_links_the_demo_and_records_the_rbi_risk():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    first = readme.split("## 1.")[0]
+    assert "(https://anuragthakur73.github.io/loan-precheck/demo/)" in first
+    limits = readme.split("## 6.")[1].split("## 7.")[0]
+    assert "Links to RBI pages" in limits and "prior permission" in limits and "no permission has been sought" in limits
+    assert "edited notes are not read" in limits
+    idx = (ROOT / "docs" / "reports" / "index.html").read_text(encoding="utf-8")
+    assert '<a href="demo/">Try it in your browser</a>' in idx

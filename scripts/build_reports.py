@@ -49,6 +49,8 @@ INTRO = ("What a branch officer sees before submitting a loan file: what is pend
 
 def index_md(rows) -> str:
     out = ["# loan-precheck: example officer reports", "", INTRO, "",
+           "**[Try it in your browser](https://anuragthakur73.github.io/loan-precheck/demo/)**: pick one of these files, "
+           "change its figures and re-check it.", "",
            "| Report | Product | Status | The file |", "|---|---|---|---|"]
     out += [f"| [{g}]({g}.md) · [HTML]({g}.html) | {p} | {s} | {c} |" for g, p, s, c, _ in rows]
     out += ["", "Code, tests and results: [github.com/anuragthakur73/loan-precheck]"
@@ -64,6 +66,8 @@ def index_html(rows) -> str:
             f"<title>loan-precheck: example officer reports</title><style>{CSS}"
             ".tag{border:1px solid;border-radius:6px;padding:1px 7px;white-space:nowrap}</style></head><body>"
             f"<h1>loan-precheck: example officer reports</h1><p class=\"sub\">{e(INTRO)}</p>"
+            "<p><b><a href=\"demo/\">Try it in your browser</a></b>: pick one of these files, change its figures and "
+            "re-check it.</p>"
             f"<table><tr><th>Report</th><th>Product</th><th>Status</th><th>The file</th></tr>{trs}</table>"
             "<footer>Code, tests and results: <a href=\"https://github.com/anuragthakur73/loan-precheck\">"
             "github.com/anuragthakur73/loan-precheck</a></footer></body></html>\n")

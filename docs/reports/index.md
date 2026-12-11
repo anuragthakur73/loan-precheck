@@ -2,6 +2,8 @@
 
 What a branch officer sees before submitting a loan file: what is pending, every policy check with its rule version and RBI paragraph, the deviations and who approves them, and options re-checked through the same checks. Demo Bank is fictional and every file is synthetic. Each report is rebuilt from its golden file in CI, so it shows what the code prints today.
 
+**[Try it in your browser](https://anuragthakur73.github.io/loan-precheck/demo/)**: pick one of these files, change its figures and re-check it.
+
 | Report | Product | Status | The file |
 |---|---|---|---|
 | [F01](F01.md) · [HTML](F01.html) | Home loan | Eligible | Salaried, everything in order |
