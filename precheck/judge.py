@@ -212,13 +212,13 @@ def judge(rule_id: str, f, pol, onea) -> tuple[str, str, dict]:
     rec = {"rule_id": rule_id, "question": q, "notes_cut": cut, "request_id": None, "answer": None, "why": None, "cited": [],
            "cost_usd": 0.0, "verdict": "needs_judgement", "reason": ""}
     if onea is None:
-        rec["reason"] = "no 1A client to read the notes"
+        rec["reason"], rec["not_read"] = "no 1A client to read the notes", "no 1A connection"
         return "needs_judgement", "notes not read (no 1A connection): officer to confirm", rec
     try:
         resp = onea.answer(q, f.product, f.as_on)
     except AnswerUnavailable as e:
-        rec["reason"] = str(e)
-        return "needs_judgement", "notes not read (1A unavailable): officer to confirm", rec
+        rec["reason"], rec["not_read"] = str(e), e.why or "1A unavailable"
+        return "needs_judgement", f"notes not read ({e.why or '1A unavailable'}): officer to confirm", rec
     st, why = verdict(resp, rule_id, pol.version, cut, rule.get("text") or "")
     rec.update(request_id=resp.get("request_id"), answer=excerpt(resp.get("answer") or ""),
                why=reasoning(resp.get("answer") or ""),

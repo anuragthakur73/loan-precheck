@@ -8,6 +8,11 @@
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d232b;margin:0;background:#f6f7f9}
 header{background:#fff;border-bottom:1px solid #d9dee5;padding:16px 22px}
 h1{font-size:21px;margin:0 0 4px}.sub{color:#56606c;margin:0;max-width:900px}
+.banner{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 18px;background:#fff6e3;border-bottom:1px solid #ecc77a;
+padding:10px 22px;font-size:13px;color:#4a3a10}
+@media (max-width:860px){.banner{grid-template-columns:1fr}}
+textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:6px 8px;border:1px solid #b9c1cc;border-radius:6px;min-height:84px}
+textarea.changed{border-color:#d29a1e;background:#fffaf0}
 main{display:grid;grid-template-columns:340px 1fr;gap:18px;padding:18px 22px;align-items:start}
 @media (max-width:860px){main{grid-template-columns:1fr}}
 .panel{background:#fff;border:1px solid #d9dee5;border-radius:8px;padding:14px 16px;margin-bottom:14px}
@@ -32,10 +37,16 @@ a{color:#1f5fbf}
 <body>
 <header>
 <h1>loan-precheck: try it in your browser</h1>
-<p class="sub">Pick an example loan file, change its main figures and re-check it against Demo Bank's policy. The checks
-run here, in your browser, with the same code and rules as the tests. Demo Bank is fictional and every file is
-synthetic: do not enter real customer data.</p>
+<p class="sub">Pick an example loan file, change its main figures and re-check it against Demo Bank's policy, with the
+same code and rules as the tests.</p>
 </header>
+<div class="banner" role="note">
+  <span><b>Demo Bank is fictional</b> and every file is synthetic: do not enter real customer data.</span>
+  <span><b>Not a credit decision:</b> a check before a file is submitted.</span>
+  <span><b>Nothing leaves your browser:</b> the checks run here; no server, no model.</span>
+  <span><b>Officer's notes:</b> <span id="recorded">the examples replay recorded model answers</span> Edited notes are
+    not read by a model here.</span>
+</div>
 <main>
 <div>
   <section class="panel">

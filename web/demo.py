@@ -1,11 +1,14 @@
 # The demo page's Python (Week 11 S2). Runs in the browser under Pyodide, next to the precheck package: the same
 # flow.check() the LangGraph workflow runs (precheck/flow.py), the same rules snapshots, the recorded 1A answers for
 # officer's notes. No network, no model calls. JS calls figures(), run() and gets JSON back.
-#   figures(gid)                        -> the file's editable main figures
+#   meta()                              -> {"recorded": what the notes answers are}
+#   figures(gid)                        -> the file's editable main figures, and its notes
 #   run(gid, edits_json, answers_json)  -> {"status", "html", "questions", "error", "changed"}
-import copy, datetime, json, pathlib, re
+# S3 guardrails: a report from an edited file says so inside the report; edited notes are never shown as read by a
+# model (there is no model here: no recorded answer -> "not read", officer to confirm).
+import copy, datetime, html, json, pathlib, re
 from pydantic import ValidationError
-from precheck import flow as F
+from precheck import engine, flow as F
 from precheck.rules import SnapshotRules
 from precheck.schema import LoanFile
 from precheck.report import view, to_html
@@ -49,21 +52,33 @@ def _spec(f: dict) -> list[tuple[str, str]]:
     return ([("loan.amount", "Loan amount (Rs)"), ("loan.tenure_months", "Tenure (months)"), income] + emis
             + [("applicants[0].credit_score", "Credit score (-1 = no history)")] + value)
 
+NOTES = ("notes", "Officer's notes")
+MAX_NOTES = 2000                                              # LoanFile.notes
+
+def meta() -> str:
+    m = re.search(r"read these notes on (.+?);", ONEA.label())
+    line = (f"the examples replay answers 1A's live model gave on {m.group(1)}." if m else
+            "the examples use synthetic answers, not model output.")
+    return json.dumps({"recorded": line, "max_notes": MAX_NOTES})
+
 def examples() -> str:
     return json.dumps([{"id": k, "caption": v["caption"], "product": v["file"]["product"],
                         "as_on": v["file"]["as_on"]} for k, v in EXAMPLES.items()])
 
 def figures(gid: str) -> str:
     f = EXAMPLES[gid]["file"]
-    return json.dumps([{"path": p, "label": l, "value": _get(f, p)} for p, l in _spec(f)])
+    return json.dumps([{"path": p, "label": l, "value": _get(f, p)} for p, l in _spec(f)]
+                      + [{"path": "notes", "label": NOTES[1], "value": f.get("notes") or "", "text": True}])
 
 def _edited(gid, edits):
     f = copy.deepcopy(EXAMPLES[gid]["file"])
-    allowed = {p for p, _ in _spec(f)}
+    allowed = {p for p, _ in _spec(f)} | {"notes"}
     changed = []
     for p, v in edits.items():
         if p not in allowed:
             continue
+        if p == "notes":
+            v = (v or "").strip() or None                     # blank notes = no notes
         old = _get(f, p)
         if v != old:
             _put(f, p, v)
@@ -75,7 +90,7 @@ def _edited(gid, edits):
 def run(gid: str, edits_json: str = "{}", answers_json: str = "null") -> str:
     edits, answers = json.loads(edits_json), json.loads(answers_json)
     f, changed = _edited(gid, edits)
-    labels = dict(_spec(f))
+    labels = dict(_spec(f) + [NOTES])
     for c in changed:
         c["label"] = labels.get(c["path"], c["path"])
     out = {"status": None, "status_label": None, "html": None, "questions": [], "error": None, "changed": changed}
@@ -96,9 +111,42 @@ def run(gid: str, edits_json: str = "{}", answers_json: str = "null") -> str:
         return json.dumps(out)
     rep = r["report"]
     pol = RULES.in_force(rep["product"], datetime.date.fromisoformat(rep["as_on"]))
-    v = view(rep, pol, r["answers"], r["file"])
-    out.update(status=v["status"], status_label=v["status_label"], html=to_html(v))
+    v = view(rep, pol, r["answers"], r["file"], recorded=ONEA.label())
+    page = to_html(v)
+    if changed:
+        page = page.replace("<body>", "<body>" + _edited_box(gid, changed, v, f), 1)
+    out.update(status=v["status"], status_label=v["status_label"], html=page)
     return json.dumps(out)
+
+BOX = ('<div style="background:#fff6e3;border:1px solid #ecc77a;border-radius:8px;padding:10px 14px;margin:0 0 14px">'
+       '{}</div>')
+
+def _shown(c) -> str:
+    if c["path"] == "notes":
+        return "Officer's notes " + ("removed" if c["to"] is None else "added" if c["from"] is None else "changed")
+    def fmt(x):                                                # Indian grouping, as the report: 60,00,000
+        if x is None:
+            return "blank"
+        if isinstance(x, int) and "(Rs" in c["label"]:
+            return engine._rupees(x).removeprefix("Rs ")
+        return str(x)
+    return f'{c["label"]}: {fmt(c["from"])} → {fmt(c["to"])}'
+
+def _edited_box(gid, changed, v, f) -> str:
+    """Inside the report, so a copied or printed page still says it: edited in the demo, not a reviewed golden file;
+    and when notes were edited, that no model read them."""
+    e = html.escape
+    lines = [f"<b>Edited in the demo from example {e(gid)}</b> — " + e("; ".join(_shown(c) for c in changed)) + ".",
+             "Same checks and rules as the example, but no banker has reviewed this result (the golden files were)."]
+    if any(c["path"] == "notes" for c in changed) and f.get("notes"):
+        rules = ", ".join(x["rule_id"] for x in v["not_read"])
+        lines.append(
+            (f"The edited notes were <b>not read by a model</b>: this demo calls none, so {e(rules)} "
+             f"{'goes' if len(v['not_read']) == 1 else 'go'} to the officer to confirm. " if rules else
+             "The edited notes are not read by any check for this product. ")
+            + "In the live system 1A would mask the notes and its model would read them against the rule; a clear "
+              "Yes or No with the rule cited decides the check, anything else comes back to the officer.")
+    return BOX.format("<br>".join(lines))
 
 def _path(loc) -> str:
     s = ""

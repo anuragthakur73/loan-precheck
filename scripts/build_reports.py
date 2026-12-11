@@ -36,7 +36,7 @@ def build(rules=None) -> dict[str, str]:
             st = G.resume(app, t, {x["id"]: None for x in q["questions"]})
         r = st["report"]
         v = view(r, rules.in_force(r["product"], datetime.date.fromisoformat(r["as_on"])), st.get("answers", []),
-                 st.get("file") or g["file"])
+                 st.get("file") or g["file"], recorded=onea.label())
         files[f"{gid}.md"], files[f"{gid}.html"] = to_markdown(v), to_html(v)
         rows.append((gid, v["product"], v["status_label"], EXAMPLES[gid], v["status"]))
     files["index.md"], files["index.html"] = index_md(rows), index_html(rows)

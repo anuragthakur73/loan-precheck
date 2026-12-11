@@ -11,7 +11,7 @@
 # Written by `python -m eval.run_eval --api http://127.0.0.1:8000 --record` from a live 1A. Until Anurag records one,
 # the file holds SYNTHETIC answers written by Claude in 1A's style to exercise the plumbing - the eval prints the
 # source, and offline numbers for the judgement checks mean nothing until the source says "live".
-import hashlib, json, pathlib
+import datetime, hashlib, json, pathlib, re
 from precheck.onea import AnswerUnavailable
 
 PATH = pathlib.Path(__file__).resolve().parent / "recorded_answers.json"
@@ -39,8 +39,18 @@ class RecordedOneA:
     def answer(self, query, product, as_on):
         self.asked.append(query)
         if query not in self.answers:
-            raise AnswerUnavailable("no recorded answer for this question (re-record with --api ... --record)")
+            raise AnswerUnavailable("no recorded answer for this question (re-record with --api ... --record)",
+                                    why="no recorded model answer for these notes")
         return self.answers[query]
+
+    def label(self) -> str:
+        """One line for a report built from these answers (Week 11 S3): a replay is never shown as a live model call."""
+        m = re.match(r"live:.*?recorded (\d{4}-\d{2}-\d{2})", self.source or "")
+        if m:
+            d = datetime.date.fromisoformat(m.group(1))
+            return (f"Recorded answers, replayed: 1A's live model read these notes on {d.day} {d:%b %Y}; "
+                    "no model was called for this report.")
+        return "Synthetic answers written for testing, not model output; no model was called for this report."
 
 SAFE_FIRST = {"needs_judgement": 0, "fail": 1, "pass": 2}     # a tied vote goes to the officer, then to a fail
 

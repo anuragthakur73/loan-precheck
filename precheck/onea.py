@@ -10,7 +10,11 @@ class MaskUnavailable(RuntimeError):
     """1A could not mask the text; nothing was sent on and nothing was saved."""
 
 class AnswerUnavailable(RuntimeError):
-    """1A could not answer (down, error, bad reply); the judgement check stays with the officer."""
+    """1A could not answer (down, error, bad reply); the judgement check stays with the officer.
+    why: the short reason the report gives (Week 11 S3); default "1A unavailable"."""
+    def __init__(self, *args, why: str | None = None):
+        super().__init__(*args)
+        self.why = why
 
 def _detail(e: urllib.error.HTTPError) -> str:
     """': <1A's reason>' from an error reply's JSON detail (capped), or '' - never more than 1A chose to say."""

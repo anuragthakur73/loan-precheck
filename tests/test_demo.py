@@ -73,7 +73,7 @@ DEMO_SCRIPT = r"""
 import json, sys
 sys.path.insert(0, sys.argv[1])
 import demo
-out = {"examples": json.loads(demo.examples()), "figures": json.loads(demo.figures("F36"))}
+out = {"examples": json.loads(demo.examples()), "figures": json.loads(demo.figures("F36")), "meta": json.loads(demo.meta())}
 def run(gid, edits=None, answers=None):
     return json.loads(demo.run(gid, json.dumps(edits or {}), json.dumps(answers)))
 out["runs"] = {
@@ -83,7 +83,12 @@ out["runs"] = {
   "F01_noscore_650": run("F01", {"applicants[0].credit_score": None}, {"applicants[0].credit_score": 650}),
   "F01_noscore_bad": run("F01", {"applicants[0].credit_score": None}, {"applicants[0].credit_score": 1200}),
   "F01_bad": run("F01", {"loan.amount": -5}),
-  "F01_notallowed": run("F01", {"notes": "x", "applicants[0].age": 80}),
+  "F01_notallowed": run("F01", {"applicants[0].age": 80, "documents": []}),
+  "F17_notes": run("F17", {"notes": "Buyer will live in the flat. <script>alert(1)</script>"}),
+  "F17_amount": run("F17", {"loan.amount": 5000000}),
+  "F01_add_notes": run("F01", {"notes": "Customer wants a terrace garden."}),
+  "F08_add_notes": run("F08", {"notes": "Customer wants a white car."}),
+  "F17_same_notes": run("F17", {"notes": "  " + demo.EXAMPLES["F17"]["file"]["notes"] + " "}),
   "F36_emi": run("F36", {"applicants[0].existing_loans[1].emi": 5000}),
   "F13": run("F13"),
   "F17": run("F17"),
@@ -128,7 +133,8 @@ def test_demo_figures_for_two_existing_loans(demo_out):
     paths = [f["path"] for f in demo_out["figures"]]
     assert paths == ["loan.amount", "loan.tenure_months", "applicants[0].net_monthly_income",
                      "applicants[0].existing_loans[0].emi", "applicants[0].existing_loans[1].emi",
-                     "applicants[0].credit_score", "property.cost", "property.market_value"]
+                     "applicants[0].credit_score", "property.cost", "property.market_value", "notes"]
+    assert demo_out["figures"][-1] == {"path": "notes", "label": "Officer's notes", "value": "", "text": True}
 
 def test_pinned_wheels_match_requirements():
     """The browser runs the same pydantic as CI: web/pins.json wheels carry the versions in requirements.txt."""
@@ -146,3 +152,88 @@ def test_page_loads_nothing_from_other_sites():
         text = (ROOT / "web" / name).read_text(encoding="utf-8")
         urls = set(re.findall(r"https?://[^\s\"'<>)]+", text))
         assert urls <= {"https://github.com/anuragthakur73/loan-precheck"}, (name, urls)
+
+# ------------------------------------------------------------------ S3 guardrails
+from precheck.report import view, to_markdown, to_html
+from precheck.onea import AnswerUnavailable
+import datetime
+
+READ = "Notes read by the model"
+
+def _view(data, onea=ONEA):
+    r = F.check(data, RULES, onea if data.get("notes") else None)
+    if "questions" in r:
+        r = F.check(data, RULES, onea if data.get("notes") else None, {q["id"]: None for q in r["questions"]})
+    rep = r["report"]
+    return rep, view(rep, RULES.in_force(rep["product"], datetime.date.fromisoformat(rep["as_on"])), r["answers"],
+                     r["file"], recorded=onea.label() if hasattr(onea, "label") else None)
+
+NOTES_FILES = sorted(p.stem for p in GOLDEN if json.loads(p.read_text(encoding="utf-8"))["file"].get("notes"))
+EDITS = {"as is": lambda f: None,
+         "amount": lambda f: f["loan"].__setitem__("amount", f["loan"]["amount"] + 500000),
+         "score": lambda f: f["applicants"][0].__setitem__("credit_score", 700),
+         "notes edited": lambda f: f.__setitem__("notes", (f.get("notes") or "") + " Customer also mentioned a gym."),
+         "notes removed": lambda f: f.__setitem__("notes", None)}
+
+@pytest.mark.parametrize("gid", NOTES_FILES + ["F01", "F08"])
+@pytest.mark.parametrize("edit", list(EDITS))
+def test_no_model_verdict_the_model_did_not_give(gid, edit):
+    """Every verdict the report shows as the model's is a recorded answer to exactly the question this file asks."""
+    data = json.loads((ROOT / "golden" / f"{gid}.json").read_text(encoding="utf-8"))["file"]
+    EDITS[edit](data)
+    rep, v = _view(data)
+    asked = {j["rule_id"]: j for j in rep.get("judgements", [])}
+    for j in v["judgements"]:
+        q = asked[j["rule_id"]]["question"]
+        assert q in ONEA.answers, (gid, edit, j["rule_id"])
+        assert asked[j["rule_id"]]["request_id"] == ONEA.answers[q]["request_id"]
+    md, page = to_markdown(v), to_html(v)
+    assert (READ in md) == bool(v["judgements"]) and (READ in page) == bool(v["judgements"])
+    if v["judgements"]:
+        assert "Recorded answers, replayed" in md and "no model was called for this report" in page
+    for x in v["not_read"]:                                       # never passed: back to the officer
+        assert rep["checks"][x["rule_id"]]["status"] == "needs_judgement"
+        assert x["rule_id"] in {c["rule_id"] for c in v["confirm"]}
+    if edit == "notes edited" and rep["product"] != "vehicle_loan":   # car rules do not read notes
+        assert not v["judgements"] and v["not_read"]
+        assert "Not read by the model" in md and "no recorded model answer for these notes" in md
+
+def test_a_down_1a_is_not_shown_as_read():
+    class Down:
+        def mask(self, t): return t, []
+        def answer(self, *a): raise AnswerUnavailable("503 from 1A")
+    data = json.loads((ROOT / "golden" / "F17.json").read_text(encoding="utf-8"))["file"]
+    rep, v = _view(data, Down())
+    md = to_markdown(v)
+    assert READ not in md and "Not read by the model: DB-HL-001, DB-HL-002 (1A unavailable)" in md
+    assert "notes not read (1A unavailable): officer to confirm" in md         # the live wording is unchanged
+    assert "Recorded answers" not in md and v["status_label"] == "Query – Officer to Confirm"
+
+def test_recorded_label(tmp_path):
+    assert ONEA.label() == ("Recorded answers, replayed: 1A's live model read these notes on 8 Dec 2026; "
+                            "no model was called for this report.")
+    f = tmp_path / "r.json"
+    f.write_text(json.dumps({"source": "synthetic: written by Claude", "answers": {}}), encoding="utf-8")
+    assert RecordedOneA(f).label().startswith("Synthetic answers written for testing, not model output")
+
+def test_demo_marks_edited_reports(demo_out):
+    r = demo_out["runs"]
+    assert "Edited in the demo" not in r["F01"]["html"] and r["F01_bad"]["html"] is None
+    n = r["F17_notes"]
+    assert "Edited in the demo from example F17" in n["html"] and "not read by a model" in n["html"]
+    assert n["status_label"] == "Query – Officer to Confirm" and READ not in n["html"]
+    assert "<script>" not in n["html"]                            # notes text is escaped or not shown at all
+    a = r["F17_amount"]
+    assert "Edited in the demo from example F17" in a["html"] and "6,000,000" not in a["html"]
+    assert "Loan amount (Rs): 60,00,000 → 50,00,000" in a["html"]
+    assert READ in a["html"] and "Recorded answers, replayed" in a["html"]   # figures edited: same question, replayed
+    assert "DB-HL-001, DB-HL-002 go to the officer to confirm" in r["F01_add_notes"]["html"]
+    assert "not read by any check for this product" in r["F08_add_notes"]["html"]
+    assert r["F17_same_notes"]["changed"] == [] and READ in r["F17_same_notes"]["html"]
+    assert demo_out["meta"]["recorded"] == "the examples replay answers 1A's live model gave on 8 Dec 2026."
+
+def test_page_banner_says_the_four_things():
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    for s in ("Demo Bank is fictional", "do not enter real customer data", "Not a credit decision",
+              "Nothing leaves your browser", "Edited notes are\n    not read by a model here"):
+        assert s in page, s

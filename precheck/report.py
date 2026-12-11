@@ -344,7 +344,7 @@ def glance(f: dict | None) -> str:
             parts.append(f"car: on-road {rupees(on_road)}" + (f" ({ve['fuel_type']})" if ve.get("fuel_type") else ""))
     return " · ".join(parts)
 
-def view(r: dict, pol, answers=(), file: dict | None = None) -> dict:
+def view(r: dict, pol, answers=(), file: dict | None = None, recorded: str | None = None) -> dict:
     """Everything the officer reads, as plain data. pol = the Policy the report was checked against (titles, params);
     file = the loan file as JSON, for the one-line summary under the title (optional: tests that need only the checks
     leave it out)."""
@@ -427,10 +427,16 @@ def view(r: dict, pol, answers=(), file: dict | None = None) -> dict:
                      "what": CONFIRM.get(c["rule_id"], "the officer's notes against this rule"),
                      "why": (js.get(c["rule_id"]) or {}).get("why") or _confirm_why(c["note"])}
                     for c in r.get("confirm", [])],
+        # Week 11 S3: only answers the model gave are shown as the model's; a check it never answered (1A down, no
+        # recorded answer) is listed as not read, and its reason, never under "Notes read by the model"
         "judgements": [{"rule_id": j["rule_id"], "verdict": RESULT[j["verdict"]],
                         "answer": ("[synthetic example, not model output] " if str(j.get("request_id") or "")
                                    .startswith("synthetic") else "") + (j.get("why") or j["answer"] or "–"),
-                        "cited": ", ".join(j["cited"]) or "–", "cost": j["cost_usd"]} for j in r.get("judgements", [])],
+                        "cited": ", ".join(j["cited"]) or "–", "cost": j["cost_usd"]} for j in r.get("judgements", [])
+                       if _was_read(j)],
+        "not_read": [{"rule_id": j["rule_id"], "why": _not_read_why(j)} for j in r.get("judgements", [])
+                     if not _was_read(j)],
+        "recorded": recorded,
         "model_cost": round(sum(j["cost_usd"] for j in r.get("judgements", [])), 6),
     }
 
@@ -451,6 +457,19 @@ def _merge_valuation(items: list) -> list:
         else:
             out.append(p)
     return out
+
+def _was_read(j: dict) -> bool:
+    return bool(j.get("request_id") or j.get("answer"))
+
+def _not_read_why(j: dict) -> str:
+    return j.get("not_read") or j.get("reason") or "no answer from the model"
+
+def _not_read_line(v: dict) -> str:
+    rules = ", ".join(x["rule_id"] for x in v["not_read"])
+    whys = sorted({x["why"] for x in v["not_read"]})
+    return (f"Not read by the model: {rules} ({'; '.join(whys)}). No verdict was taken from a model for "
+            f"{'this rule' if len(v['not_read']) == 1 else 'these rules'}: the officer confirms "
+            f"{'it' if len(v['not_read']) == 1 else 'them'} (section 1).")
 
 def _confirm_why(note: str) -> str:
     """'officer to confirm: the notes do not say enough (model: unclear) ("Unclear - ...")' -> the reason only."""
@@ -481,7 +500,7 @@ def to_markdown(v: dict) -> str:
         L.append("No documents or facts missing." if v["confirm"] else "Nothing pending.")
     if v["confirm"]:
         L += ["", "**Officer to confirm before submission** (read the rule against what you know of the property and its use):",
-              "", "| Rule | What to confirm | Why it is open (model, reading the notes) |", "|---|---|---|"]
+              "", "| Rule | What to confirm | Why it is open |", "|---|---|---|"]
         L += [f"| {c['rule_id']} | {_cell(c['what'])} | {_cell(c['why'])} |" for c in v["confirm"]]
         L += ["", "Next step: confirm with the applicant, add the answer to the notes, and run the check again."]
     if v["later"]:
@@ -520,13 +539,17 @@ def to_markdown(v: dict) -> str:
         L += ([] if v["options"] or v["fixes"] else ["", "## 4. Options to discuss with the customer", ""])
         L += ["", v["co_applicant"]]
     if v["judgements"]:
-        L += ["", "## Notes read by the model (1A /v1/answer, masked notes)", "",
-              "| Rule | Result | Model's reasoning about the notes | Cited | Cost (USD) |", "|---|---|---|---|---|"]
+        L += ["", "## Notes read by the model (1A /v1/answer, masked notes)", ""]
+        L += [v["recorded"], ""] if v["recorded"] else []
+        L += ["| Rule | Result | Model's reasoning about the notes | Cited | Cost (USD) |", "|---|---|---|---|---|"]
         L += [f"| {j['rule_id']} | {j['verdict']} | {_cell(j['answer'])} | {_cell(j['cited'])} | {j['cost']:.4f} |"
               for j in v["judgements"]]
-        L += ["", f"Model cost for this file: USD {v['model_cost']:.4f}. The model is asked whether the notes show "
+        L += ["", f"Model cost {'when recorded' if v['recorded'] else 'for this file'}: USD {v['model_cost']:.4f}. "
+                  "The model is asked whether the notes show "
                   "something the rule excludes; a pass needs the rule cited at the version in force and no condition; "
                   "anything unclear goes back to the officer."]
+    if v["not_read"]:
+        L += ["", _not_read_line(v)]
     if v["answers"]:
         L += ["", "## Answers given by the officer during this check", ""]
         L += [f"- `{a['id']}` = {a['value']} (round {a['round']})" for a in v["answers"]]
@@ -581,8 +604,7 @@ def to_html(v: dict) -> str:
         H.append("<p>No documents or facts missing.</p>" if v["confirm"] else "<p>Nothing pending.</p>")
     if v["confirm"]:
         H.append("<p><b>Officer to confirm before submission</b> (read the rule against what you know of the property "
-                 "and its use):</p><table><tr><th>Rule</th><th>What to confirm</th><th>Why it is open (model, reading the "
-                 "notes)</th></tr>" +
+                 "and its use):</p><table><tr><th>Rule</th><th>What to confirm</th><th>Why it is open</th></tr>" +
                  "".join(f"<tr><td class=\"nw\">{e(c['rule_id'])}</td><td>{e(c['what'])}</td><td>{e(c['why'])}</td></tr>"
                          for c in v["confirm"]) + "</table><p><b>Next step:</b> confirm with the applicant, add the "
                  "answer to the notes, and run the check again.</p>")
@@ -626,12 +648,17 @@ def to_html(v: dict) -> str:
         H.append(("" if v["options"] or v["fixes"] else "<h2>4. Options to discuss with the customer</h2>")
                  + f"<p>{e(v['co_applicant'])}</p>")
     if v["judgements"]:
-        H.append("<h2>Notes read by the model (1A /v1/answer, masked notes)</h2><table><tr><th>Rule</th><th>Result</th>"
+        H.append("<h2>Notes read by the model (1A /v1/answer, masked notes)</h2>"
+                 + (f"<p><b>{e(v['recorded'])}</b></p>" if v["recorded"] else "") +
+                 "<table><tr><th>Rule</th><th>Result</th>"
                  "<th>Model's reasoning about the notes</th><th>Cited</th><th>Cost (USD)</th></tr>" +
                  "".join(f"<tr><td class=\"nw\">{e(j['rule_id'])}</td><td>{e(j['verdict'])}</td><td>{e(j['answer'])}</td>"
                          f"<td>{e(j['cited'])}</td><td>{j['cost']:.4f}</td></tr>" for j in v["judgements"]) +
-                 f"</table><p><small>Model cost for this file: USD {v['model_cost']:.4f}. A pass counts only with the rule "
+                 f"</table><p><small>Model cost {'when recorded' if v['recorded'] else 'for this file'}: USD "
+                 f"{v['model_cost']:.4f}. A pass counts only with the rule "
                  "cited at the version in force and no condition; anything unclear goes back to the officer.</small></p>")
+    if v["not_read"]:
+        H.append(f"<p>{e(_not_read_line(v))}</p>")
     if v["answers"]:
         H.append("<h2>Answers given by the officer during this check</h2><ul>" +
                  "".join(f"<li><code>{e(a_['id'])}</code> = {e(str(a_['value']))} (round {a_['round']})</li>"

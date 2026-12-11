@@ -21,6 +21,9 @@ async function boot() {
   py.unpackArchive(await bytes("bundle.zip"), "zip", { extractDir: "/app" });
   py.runPython("import sys; sys.path.insert(0, '/app')");
   demo = py.pyimport("demo");
+  const meta = JSON.parse(demo.meta());
+  $("#recorded").textContent = meta.recorded;
+  window.__maxNotes = meta.max_notes;
   const ex = JSON.parse(demo.examples());
   $("#example").innerHTML = ex.map((e) => `<option value="${e.id}">${e.id} · ${e.caption}</option>`).join("");
   $("#example").dataset.captions = JSON.stringify(Object.fromEntries(ex.map((e) => [e.id,
@@ -36,10 +39,13 @@ function pick() {
   gid = $("#example").value;
   $("#caption").textContent = JSON.parse($("#example").dataset.captions)[gid];
   figs = JSON.parse(demo.figures(gid));
-  $("#figures").innerHTML = figs.map((f, i) =>
-    `<label for="f${i}">${f.label}</label><input id="f${i}" type="number" step="1" inputmode="numeric"
+  $("#figures").innerHTML = figs.map((f, i) => f.text
+    ? `<label for="f${i}">${f.label} <small>(free text; not read by a model here)</small></label>
+       <textarea id="f${i}" data-path="${f.path}" maxlength="${window.__maxNotes}" placeholder="none"></textarea>`
+    : `<label for="f${i}">${f.label}</label><input id="f${i}" type="number" step="1" inputmode="numeric"
       data-path="${f.path}" value="${f.value ?? ""}" placeholder="blank">`).join("");
-  for (const el of $("#figures").querySelectorAll("input")) el.addEventListener("input", markChanged);
+  figs.forEach((f, i) => { if (f.text) $(`#f${i}`).value = f.value; });     // as a value: never parsed as HTML
+  for (const el of $("#figures").querySelectorAll("input,textarea")) el.addEventListener("input", markChanged);
   check(null);
 }
 
@@ -52,7 +58,8 @@ function markChanged() {
 
 function edits() {
   const out = {};
-  for (const el of $("#figures").querySelectorAll("input")) out[el.dataset.path] = el.value === "" ? null : Number(el.value);
+  for (const el of $("#figures").querySelectorAll("input,textarea"))
+    out[el.dataset.path] = el.tagName === "TEXTAREA" ? el.value : el.value === "" ? null : Number(el.value);
   return out;
 }
 
@@ -60,7 +67,9 @@ function show(res) {
   $("#fig-error").hidden = $("#q-error").hidden = true;
   const ch = res.changed || [];
   $("#changes").hidden = !ch.length;
-  $("#changes").textContent = "Changed from the example: " + ch.map((c) => `${c.label} ${inr(c.from)} → ${inr(c.to)}`).join("; ");
+  $("#changes").textContent = "Changed from the example: " + ch.map((c) => c.path === "notes"
+    ? "Officer's notes " + (c.to === null ? "removed" : c.from === null ? "added" : "changed")
+    : `${c.label} ${inr(c.from)} → ${inr(c.to)}`).join("; ");
   if (res.questions && res.questions.length) {
     lastQuestions = res.questions;
     $("#questions").hidden = false;
