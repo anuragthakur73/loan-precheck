@@ -289,3 +289,88 @@ def test_readme_links_the_demo_and_records_the_rbi_risk():
     assert "edited notes are not read" in limits
     idx = (ROOT / "docs" / "reports" / "index.html").read_text(encoding="utf-8")
     assert '<a href="demo/">Try it in your browser</a>' in idx
+
+# ------------------------------------------------------------------ Week 12 S1: the blank file (A1)
+from tests.pyodide.golden_check import form_values, blank_rounds
+
+@pytest.fixture(scope="module")
+def blankmod(tmp_path_factory):
+    d = tmp_path_factory.mktemp("bundle_blank")
+    zipfile.ZipFile(io.BytesIO(build_demo.bundle())).extractall(d)
+    sys.path.insert(0, str(d))
+    import blank
+    yield blank
+    sys.path.remove(str(d))
+
+def _golden_status(f, as_on=datetime.date(2027, 1, 15)):
+    r = F.check(f, RULES, None, None, as_on=as_on)
+    if "questions" in r:
+        r = F.check(f, RULES, None, {q["id"]: None for q in r["questions"]}, as_on=as_on)
+    rep = r["report"]
+    return view(rep, RULES.in_force(rep["product"], as_on), r["answers"], r["file"])["status_label"], rep
+
+NO_NOTES = [p for p in GOLDEN if not json.loads(p.read_text(encoding="utf-8"))["file"].get("notes")]
+
+@pytest.mark.parametrize("p", NO_NOTES, ids=lambda p: p.stem)
+def test_every_golden_file_can_be_entered_on_the_blank_form(blankmod, p):
+    """Entered through the form (only the fields it shows), the file gives the golden file's report on 15 Jan 2027."""
+    f = json.loads(p.read_text(encoding="utf-8"))["file"]
+    status, rep = _golden_status(f)
+    r = blank_rounds(blankmod, f)
+    assert r["status_label"] == status and not r["error"]
+    d = blankmod.build(f["product"], len(f["applicants"]) - 1, form_values(f), f.get("documents", []))
+    got = F.check(d, RULES, None, {q["id"]: None for q in F.check(d, RULES, None).get("questions", [])} or None)["report"]
+    assert {**got, "file_id": None} == {**rep, "file_id": None}
+
+def test_blank_form_has_no_free_text_and_no_identity(blankmod):
+    for product in ("home_loan", "vehicle_loan", "lap"):
+        paths = [f["path"] for s in blankmod.form(product, 3) for f in s["fields"]]
+        assert not any(x.endswith("notes") or x.split(".")[-1] in __import__("precheck.schema").schema.IDENTITY_KEYS
+                       for x in paths)
+        text = [f["path"] for s in blankmod.form(product, 3) for f in s["fields"] if f["type"] == "text"]
+        assert text == (["property.construction_stage"] if product == "home_loan" else [])   # 100 characters, a stage
+    d = blankmod.build("home_loan", 0, {"notes": "Mr X", "loan.amount": 100}, [])
+    assert "notes" not in d                                        # dropped: not a form field
+    r = json.loads(blankmod.run("home_loan", 0, json.dumps({"applicants[0].name": "X"})))
+    assert "identity fields are not allowed" in r["error"] and r["html"] is None
+
+def test_blank_rounds_follow_the_workflow(blankmod):
+    """A fact can make another needed: asked in the next round, as the graph's ask -> validate -> ask loop."""
+    v = {"loan.amount": 3000000, "loan.tenure_months": 240, "loan.rate_pa": 8.5, "loan.purpose": "construction"}
+    r1 = json.loads(blankmod.run("home_loan", 0, json.dumps(v)))
+    ids1 = [q["id"] for q in r1["questions"]]
+    assert "property.existing_house_on_land" in ids1 and "property.land_charge" not in ids1
+    v2 = {**v, "property.existing_house_on_land": True}
+    r2 = json.loads(blankmod.run("home_loan", 0, json.dumps(v2), "[]", json.dumps([i for i in ids1 if i not in v2])))
+    assert [q["id"] for q in r2["questions"]] == ["property.land_charge"]          # the next round asks only the new fact
+    r3 = json.loads(blankmod.run("home_loan", 0, json.dumps(v2), "[]",
+                                 json.dumps([i for i in ids1 if i not in v2] + ["property.land_charge"])))
+    assert not r3["questions"] and r3["status_label"] == "Query – Pending Documents"
+    assert "Marked not available yet:" in r3["html"] and "A blank file entered in the demo" in r3["html"]
+    # the graph, answering the same way, ends with the same report
+    app = G.build(RULES, InMemorySaver(), None)
+    d = blankmod.build("home_loan", 0, v, [])
+    t = G.new_thread("blank-rounds")
+    G.start(app, G.intake(d, None), t)
+    st = G.resume(app, t, {q: (True if q == "property.existing_house_on_land" else None) for q in ids1})
+    while (q := G.paused(app, t)):
+        st = G.resume(app, t, {x["id"]: None for x in q["questions"]})
+    got = F.check(blankmod.build("home_loan", 0, v2, []), RULES, None,
+                  {i: None for i in ids1 if i not in v2} | {"property.land_charge": None})
+    assert st["report"]["status"] == got["report"]["status"] == "Query – Pending Documents"
+    assert [p["id"] for p in st["report"]["pending"]] == [p["id"] for p in got["report"]["pending"]]
+
+def test_blank_documents_follow_the_file(blankmod):
+    sal = json.loads(blankmod.required_docs("home_loan", 0, json.dumps({"applicants[0].type": "salaried",
+                                                                       "loan.purpose": "purchase_resale"})))
+    se = json.loads(blankmod.required_docs("home_loan", 0, json.dumps({"applicants[0].type": "self_employed_professional"})))
+    car = json.loads(blankmod.required_docs("vehicle_loan", 0, "{}"))
+    assert "salary_slips_3m" in [c for c, _ in sal] and "sale_agreement" in [c for c, _ in sal]
+    assert "itr_2y" in [c for c, _ in se] and "qualification_certificate" in [c for c, _ in se]
+    assert [c for c, _ in car] == ["application_photo", "kyc", "proforma_invoice", "bank_statement_6m", "income_proof"]
+    assert blankmod.required_docs("home_loan", 0, json.dumps({"loan.amount": -1})) == "null"   # keep the old list
+
+def test_blank_choices_in_plain_words(blankmod):
+    r = json.loads(blankmod.run("home_loan", 0, "{}"))
+    q = next(q for q in r["questions"] if q["id"] == "property.type")
+    assert q["choice_labels"][:2] == ["Residential flat", "Independent house"] and q["choices"][0] == "residential_flat"

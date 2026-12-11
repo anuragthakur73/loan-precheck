@@ -68,7 +68,10 @@ def _field(path: str):
 
 def _kind(path: str) -> dict:
     """What kind of answer a field takes, read from the schema (for the question and the CLI)."""
-    cls, name = _field(path)
+    return _kind_of(*_field(path))
+
+def _kind_of(cls, name: str) -> dict:
+    """The same, for a schema class and field name (the demo's blank-file form, Week 12)."""
     ann = cls.model_fields[name].annotation
     args = [a for a in get_args(ann) if a is not type(None)] or [ann]
     lits = [v for a in args for v in (get_args(a) if getattr(a, "__origin__", None) is Literal else ())]

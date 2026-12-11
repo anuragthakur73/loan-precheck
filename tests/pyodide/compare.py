@@ -27,7 +27,7 @@ def compare(browser: dict, cpython: dict) -> list[str]:
         for part in sorted(set(a) | set(b)):
             if a.get(part) != b.get(part):
                 bad.append(f"{k}: {part} differs")
-        if not k.startswith("demo:") and a["report"]["status"] != a["expected_status"]:
+        if not k.startswith(("demo:", "blank:")) and a["report"]["status"] != a["expected_status"]:
             bad.append(f"{k}: status {a['report']['status']} != expected {a['expected_status']}")
     return bad
 
@@ -35,10 +35,12 @@ def main(path: str) -> int:
     doc = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     br, cp = doc["runs"], cpython_runs()
     bad = compare(br, cp)
-    gold = [k for k in br if not k.startswith("demo:")]
+    gold = [k for k in br if not k.startswith(("demo:", "blank:"))]
+    blanks = [k for k in br if k.startswith("blank:")]
     checks = sum(len(br[k]["report"]["checks"]) for k in gold)
     print(f"Browser (Pyodide, Python {doc['python']}, pydantic {doc['pydantic']}) vs CPython {sys.version.split()[0]}:")
-    print(f"  golden runs {len(gold)}, checks {checks}, demo examples {len(br) - len(gold)}; differences {len(bad)}")
+    print(f"  golden runs {len(gold)}, checks {checks}, demo examples {len(br) - len(gold) - len(blanks)}, "
+          f"blank-form files {len(blanks)}; differences {len(bad)}")
     for b in bad[:30]:
         print("  DIFF", b)
     return 1 if bad else 0

@@ -5,7 +5,7 @@ import { loadPyodide } from "./pyodide/pyodide.mjs";
 
 const $ = (s) => document.querySelector(s);
 const inr = (v) => (v === null || v === undefined ? "blank" : Number(v).toLocaleString("en-IN"));
-let demo, gid, figs = [], lastQuestions = [];
+let demo, blank, gid, figs = [], lastQuestions = [], mode = "example", deferred = new Set(), docsTicked = new Set();
 
 async function bytes(url) {
   const r = await fetch(url);
@@ -21,6 +21,7 @@ async function boot() {
   py.unpackArchive(await bytes("bundle.zip"), "zip", { extractDir: "/app" });
   py.runPython("import sys; sys.path.insert(0, '/app')");
   demo = py.pyimport("demo");
+  blank = py.pyimport("blank");
   const meta = JSON.parse(demo.meta());
   $("#recorded").textContent = meta.recorded;
   window.__maxNotes = meta.max_notes;
@@ -28,11 +29,13 @@ async function boot() {
   $("#example").innerHTML = ex.map((e) => `<option value="${e.id}">${e.id} · ${e.caption}</option>`).join("");
   $("#example").dataset.captions = JSON.stringify(Object.fromEntries(ex.map((e) => [e.id,
     `${e.product.replace("_", " ")} · checked on ${e.as_on}`])));
-  for (const id of ["#example", "#recheck", "#reset"]) $(id).disabled = false;
-  const want = new URLSearchParams(location.search).get("file");
+  for (const id of ["#example", "#recheck", "#reset", "#mode-example", "#mode-blank"]) $(id).disabled = false;
+  const q = new URLSearchParams(location.search), want = q.get("file");
   if (want && ex.some((e) => e.id === want)) $("#example").value = want;
   pick();
+  if (q.get("mode") === "blank") setMode("blank");
   window.__demoReady = true;                                   // for the browser test
+  window.__blank = { values: () => blankValues(), docs: () => blankDocs(), deferred: () => [...deferred] };  // read-only
 }
 
 function pick() {
@@ -64,7 +67,7 @@ function edits() {
 }
 
 function show(res) {
-  $("#fig-error").hidden = $("#q-error").hidden = true;
+  $("#fig-error").hidden = $("#q-error").hidden = $("#b-error").hidden = true;
   const ch = res.changed || [];
   $("#changes").hidden = !ch.length;
   $("#changes").textContent = "Changed from the example: " + ch.map((c) => c.path === "notes"
@@ -73,7 +76,7 @@ function show(res) {
   if (res.questions && res.questions.length) {
     lastQuestions = res.questions;
     $("#questions").hidden = false;
-    $("#qform").innerHTML = res.questions.map((q, i) => `<label for="q${i}">${q.label} <small>(${q.rule_id})</small></label>` +
+    $("#qform").innerHTML = res.questions.map((q, i) => `<label for="q${i}">${q.form_label || q.label} <small>(${q.rule_id})</small></label>` +
       field(q, i)).join("");
     if (res.error) { $("#q-error").textContent = res.error; $("#q-error").hidden = false; }
     $("#report").hidden = true;
@@ -82,8 +85,9 @@ function show(res) {
   }
   $("#questions").hidden = true;
   if (res.error) {
-    $("#fig-error").textContent = res.error;
-    $("#fig-error").hidden = false;
+    const box = mode === "blank" ? $("#b-error") : $("#fig-error");
+    box.textContent = res.error;
+    box.hidden = false;
     return;                                                   // keep the last report on screen
   }
   $("#loading").hidden = true;
@@ -96,7 +100,8 @@ function show(res) {
 
 function field(q, i) {
   if (q.type === "yes/no" || q.type === "choice") {
-    const opts = q.type === "yes/no" ? [["true", "Yes"], ["false", "No"]] : q.choices.map((c) => [JSON.stringify(c), c]);
+    const opts = q.type === "yes/no" ? [["true", "Yes"], ["false", "No"]]
+      : q.choices.map((c, k) => [JSON.stringify(c), (q.choice_labels || q.choices)[k]]);
     return `<select id="q${i}"><option value="">Not available yet</option>` +
       opts.map(([v, t]) => `<option value='${v}'>${t}</option>`).join("") + "</select>";
   }
@@ -130,7 +135,134 @@ function check(ans, tapped = false) {
 $("#example").addEventListener("change", pick);
 $("#recheck").addEventListener("click", (e) => { e.preventDefault(); check(null, true); });
 $("#reset").addEventListener("click", (e) => { e.preventDefault(); pick(); });
-$("#answer").addEventListener("click", (e) => { e.preventDefault(); check(answers(), true); });
+$("#answer").addEventListener("click", (e) => {
+  e.preventDefault();
+  if (mode === "blank") blankAnswer(); else check(answers(), true);
+});
+$("#mode-example").addEventListener("click", (e) => { e.preventDefault(); setMode("example"); });
+$("#mode-blank").addEventListener("click", (e) => { e.preventDefault(); setMode("blank"); });
+$("#b-product").addEventListener("change", () => renderBlank(true));
+$("#b-co").addEventListener("change", () => renderBlank(false));
+$("#b-check").addEventListener("click", (e) => { e.preventDefault(); deferred = new Set(); blankCheck(true); });
+$("#b-clear").addEventListener("click", (e) => { e.preventDefault(); renderBlank(true); });
+
+// ------------------------------------------------------------------ blank file (Week 12, for A1)
+function setMode(m) {
+  mode = m;
+  $("#mode-example").classList.toggle("on", m === "example");
+  $("#mode-blank").classList.toggle("on", m === "blank");
+  $("#example-panel").hidden = $("#figures-panel").hidden = m !== "example";
+  $("#blank-panel").hidden = m !== "blank";
+  $("#questions").hidden = true;
+  $("#changes").hidden = true;
+  if (m === "blank") {
+    if (!$("#b-form").children.length) renderBlank(true);
+    $("#report").hidden = true;
+    $("#loading").hidden = false;
+    $("#loading").textContent = "Enter the file on the left, then Check this file.";
+  } else {
+    pick();
+  }
+}
+
+function renderBlank(fresh) {
+  const keep = fresh ? {} : blankValues(true);
+  if (fresh) {                                                // a new file starts with nothing ticked or carried over
+    docsTicked = new Set(); deferred = new Set(); extraValues = {};
+    $("#b-docs").innerHTML = "";
+  }
+  const secs = JSON.parse(blank.form_json($("#b-product").value, Number($("#b-co").value)));
+  let html = "";
+  for (const s of secs) {
+    const main = s.fields.filter((f) => !f.more), more = s.fields.filter((f) => f.more);
+    html += `<fieldset><legend>${s.title}</legend>` + main.map(fieldHtml).join("") +
+      (more.length ? `<details><summary>More (only if it applies)</summary>${more.map(fieldHtml).join("")}</details>` : "") +
+      "</fieldset>";
+  }
+  $("#b-form").innerHTML = html;
+  blankFields = secs.flatMap((s) => s.fields);
+  for (const f of blankFields) {
+    const el = byPath(f.path);
+    if (keep[f.path] !== undefined && keep[f.path] !== null) el.value = f.type === "yes/no" ? String(keep[f.path]) : keep[f.path];
+    el.addEventListener("change", blankChanged);
+  }
+  blankChanged();
+}
+let blankFields = [], extraValues = {};                     // extra: answers to questions with no form field
+
+function fieldHtml(f) {
+  const id = "b_" + f.path.replace(/[^a-z0-9]/gi, "_");
+  let input;
+  if (f.type === "choice" || f.type === "yes/no") {
+    const opts = f.type === "yes/no" ? [["true", "Yes"], ["false", "No"]] : f.choices;
+    input = `<select id="${id}" data-path="${f.path}"><option value="">—</option>` +
+      opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("") + "</select>";
+  } else if (f.type === "text") {
+    input = `<input id="${id}" data-path="${f.path}" type="text" maxlength="100">`;
+  } else {
+    input = `<input id="${id}" data-path="${f.path}" type="number" step="${f.type === "number" ? "any" : 1}" inputmode="decimal">`;
+  }
+  return `<div class="bf" data-for="${f.path}"><label for="${id}">${f.label}</label>${input}</div>`;
+}
+
+const byPath = (p) => document.querySelector(`#b-form [data-path="${CSS.escape(p)}"]`);
+
+function typed(f, raw) {
+  if (raw === "") return null;
+  if (f.type === "yes/no") return raw === "true";
+  if (f.type === "whole number" || f.type === "number") return Number(raw);
+  return raw;
+}
+
+function blankValues(all = false) {
+  const out = { ...extraValues };
+  for (const f of blankFields) {
+    const wrap = document.querySelector(`#b-form [data-for="${CSS.escape(f.path)}"]`);
+    if (!all && wrap.hidden) continue;
+    out[f.path] = typed(f, byPath(f.path).value);
+  }
+  return out;
+}
+
+function shows(f, values) {                                   // same rule as blank.shows() in Python
+  if (!f.when) return true;
+  const v = values[f.when.path] ?? null;
+  return f.when.in ? f.when.in.includes(v) : !f.when.not_in.includes(v);
+}
+
+function blankChanged() {
+  const all = blankValues(true);
+  for (const f of blankFields)
+    document.querySelector(`#b-form [data-for="${CSS.escape(f.path)}"]`).hidden = !shows(f, all);
+  const docs = JSON.parse(blank.required_docs($("#b-product").value, Number($("#b-co").value), JSON.stringify(blankValues())));
+  if (docs === null) return;                                  // not a valid file yet: keep the list
+  for (const el of $("#b-docs").querySelectorAll("input")) if (el.checked) docsTicked.add(el.value); else docsTicked.delete(el.value);
+  $("#b-docs").innerHTML = docs.map(([c, l]) => `<label class="doc"><input type="checkbox" value="${c}"
+    ${docsTicked.has(c) ? "checked" : ""}> ${l}</label>`).join("") || '<p class="caption">None yet.</p>';
+}
+
+function blankDocs() {
+  return [...$("#b-docs").querySelectorAll("input:checked")].map((el) => el.value);
+}
+
+function blankCheck(tapped = false) {
+  const res = JSON.parse(blank.run($("#b-product").value, Number($("#b-co").value), JSON.stringify(blankValues()),
+    JSON.stringify(blankDocs()), JSON.stringify([...deferred])));
+  show(res);
+  if (tapped && matchMedia("(max-width: 860px)").matches)
+    (!$("#questions").hidden ? $("#questions") : !$("#b-error").hidden ? $("#b-error") : $("#report")).scrollIntoView({ block: "start" });
+}
+
+function blankAnswer() {                                     // answers go into the form; "not available yet" is deferred
+  const ans = answers();
+  for (const [p, v] of Object.entries(ans)) {
+    const el = byPath(p);
+    if (v === null) { deferred.add(p); continue; }
+    if (el) el.value = String(v); else extraValues[p] = v;
+  }
+  blankChanged();
+  blankCheck(true);
+}
 $("#figures").addEventListener("submit", (e) => { e.preventDefault(); check(null); });
 
 boot().catch((err) => {

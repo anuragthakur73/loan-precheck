@@ -9,7 +9,7 @@ from scripts.build_reports import EXAMPLES
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CODE = ["precheck/__init__.py", "precheck/completeness.py", "precheck/engine.py", "precheck/flow.py",
         "precheck/judge.py", "precheck/onea.py", "precheck/options.py", "precheck/report.py", "precheck/rules.py",
-        "precheck/schema.py", "eval/__init__.py", "eval/recorded.py", "eval/recorded_answers.json", "web/demo.py"]
+        "precheck/schema.py", "eval/__init__.py", "eval/recorded.py", "eval/recorded_answers.json", "web/demo.py", "web/blank.py"]
 PYODIDE = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "pyodide-lock.json", "python_stdlib.zip"]
 
 def examples() -> dict:
@@ -25,7 +25,7 @@ def bundle() -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for rel in CODE:
-            arc = "demo.py" if rel == "web/demo.py" else rel
+            arc = rel.removeprefix("web/")                            # demo.py, blank.py at the top
             z.writestr(zipfile.ZipInfo(arc, (2026, 1, 1, 0, 0, 0)), (ROOT / rel).read_bytes(), zipfile.ZIP_DEFLATED)
         for p in sorted((ROOT / "rules_snapshot").glob("*.json")):
             z.writestr(zipfile.ZipInfo(f"rules_snapshot/{p.name}", (2026, 1, 1, 0, 0, 0)), p.read_bytes(),

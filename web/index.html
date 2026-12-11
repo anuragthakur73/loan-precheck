@@ -13,6 +13,10 @@ padding:10px 22px;font-size:13px;color:#4a3a10}
 @media (max-width:860px){.banner{grid-template-columns:1fr}}
 textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:6px 8px;border:1px solid #b9c1cc;border-radius:6px;min-height:84px}
 textarea.changed{border-color:#d29a1e;background:#fffaf0}
+.modes{display:flex;gap:6px;margin-bottom:10px}.tab{background:#fff;color:#1f5fbf}.tab.on{background:#1f5fbf;color:#fff}
+h3{font-size:14px;margin:16px 0 4px}fieldset{border:1px solid #d9dee5;border-radius:6px;margin:12px 0 0;padding:6px 10px 10px}
+legend{font-weight:600;font-size:13px;padding:0 4px}details{margin-top:8px;font-size:13px}summary{cursor:pointer;color:#1f5fbf}
+.doc{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:4px 0}.doc input{width:auto;margin-top:3px}
 main{display:grid;grid-template-columns:340px 1fr;gap:18px;padding:18px 22px;align-items:start}
 @media (max-width:860px){main{grid-template-columns:1fr}}
 .panel{background:#fff;border:1px solid #d9dee5;border-radius:8px;padding:14px 16px;margin-bottom:14px}
@@ -49,12 +53,35 @@ same code and rules as the tests.</p>
 </div>
 <main>
 <div>
-  <section class="panel">
+  <div class="modes" role="tablist">
+    <button id="mode-example" class="tab on" role="tab" disabled>An example file</button>
+    <button id="mode-blank" class="tab" role="tab" disabled>A blank file</button>
+  </div>
+  <section class="panel" id="example-panel">
     <h2>1. Example file</h2>
     <select id="example" disabled></select>
     <p class="caption" id="caption"></p>
   </section>
-  <section class="panel">
+  <section class="panel" id="blank-panel" hidden>
+    <h2>A blank file, from memory</h2>
+    <p class="caption">Figures and choices only — no names, no notes. Round the figures; nothing leaves your browser.
+      Checked as on 15 Jan 2027 (Demo Bank's car and LAP policies start 1 Jan 2027).</p>
+    <label for="b-product">Loan</label>
+    <select id="b-product"><option value="home_loan">Home loan</option><option value="vehicle_loan">Car loan (new car)</option>
+      <option value="lap">Loan against property</option></select>
+    <label for="b-co">Co-applicants</label>
+    <select id="b-co"><option>0</option><option>1</option><option>2</option><option>3</option></select>
+    <form id="b-form"></form>
+    <h3>Documents on file</h3>
+    <p class="caption">Tick what the file already has. The list follows what you entered above.</p>
+    <div id="b-docs"></div>
+    <div class="row">
+      <button id="b-check">Check this file</button>
+      <button id="b-clear" class="ghost">Clear</button>
+    </div>
+    <div class="err" id="b-error" hidden></div>
+  </section>
+  <section class="panel" id="figures-panel">
     <h2>2. Main figures</h2>
     <form id="figures"></form>
     <div class="row">

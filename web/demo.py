@@ -104,7 +104,8 @@ def run(gid: str, edits_json: str = "{}", answers_json: str = "null") -> str:
         out["error"] = str(e)
         return json.dumps(out)
     if "questions" in r:
-        out["questions"], out["error"] = r["questions"], r["error"]
+        from blank import label_choices                           # blank imports demo: import here, not at the top
+        out["questions"], out["error"] = label_choices(r["questions"]), r["error"]
         for q in r["questions"]:                               # name the question, not the field path
             dotted = re.sub(r"\[(\d+)\]", r".\1", q["id"])
             out["error"] = out["error"] and out["error"].replace(f"{dotted}: Input", f"{q['label']}: input")
