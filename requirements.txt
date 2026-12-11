@@ -1,10 +1,15 @@
 # Lock file, Python 3.12 (same pins as bank-policy-qa where shared). Week 7 S4; Week 8 S1 adds LangGraph + SQLite checkpointer.
+# Week 14 S3 (Project 2): FastAPI + uvicorn for the application service, same pins as bank-policy-qa.
 aiosqlite==0.22.1
+annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
 certifi==2026.10.23
 charset-normalizer==3.5.2
+click==8.5.1
+colorama==0.4.6
 distro==1.9.0
+fastapi==0.162.5
 h11==0.16.0
 httpcore==1.0.9
 httpcore2==2.16.2
@@ -23,6 +28,7 @@ langgraph-checkpoint-sqlite==3.1.3
 langgraph-prebuilt==1.1.3
 langgraph-sdk==0.4.14
 langsmith==0.15.0
+opentelemetry-api==1.45.2
 orjson==3.13.0
 ormsgpack==1.13.1
 packaging==26.3
@@ -40,12 +46,14 @@ requests-file==3.0.1
 requests-toolbelt==1.0.0
 sniffio==1.3.1
 sqlite-vec==0.1.9
+starlette==1.10.0
 tenacity==9.2.1
 truststore==0.10.5
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 urllib3==2.8.0
 uuid_utils==0.19.0
+uvicorn==0.54.0
 websockets==17.4
 xxhash==4.1.0
 zstandard==0.25.0

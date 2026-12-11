@@ -37,7 +37,10 @@ SUBMITTABLE: set[str] = {OK, DEV}
 Actor = str                                            # "officer" until auth (Week 17); never a person's name
 
 class ApplicationError(ValueError):
-    """A refused change: the record is left exactly as it was."""
+    """A refused change: the record is left exactly as it was. The data itself is invalid (API: 422)."""
+
+class Refused(ApplicationError):
+    """The data may be fine, but the record's state or version doesn't allow the change (API: 409)."""
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -138,7 +141,7 @@ def update_file(app: Application, loan_file: dict, by: Actor = "officer", at=Non
     """Replace the loan file. Every leaf that changed is recorded with its source; removed leaves lose theirs."""
     at = at or _now()
     if app.state not in EDITABLE:
-        raise ApplicationError(f"the loan file can't be changed in state {app.state!r}; "
+        raise Refused(f"the loan file can't be changed in state {app.state!r}; "
                                "send it back to documents_pending first")
     new = copy.deepcopy(loan_file)
     if new.get("file_id", app.application_id) != app.application_id or new.get("product", app.product) != app.product:
@@ -159,9 +162,9 @@ def move(app: Application, to: str, by: Actor = "officer", at=None, reason: str 
     if to not in STATES:
         raise ApplicationError(f"unknown state {to!r}")
     if to not in MOVES[app.state]:
-        raise ApplicationError(f"can't move from {app.state!r} to {to!r}")
+        raise Refused(f"can't move from {app.state!r} to {to!r}")
     if to == "ready_to_submit" and app.precheck.status not in SUBMITTABLE:
-        raise ApplicationError(f"can't submit: the last pre-check says {app.precheck.status!r}")
+        raise Refused(f"can't submit: the last pre-check says {app.precheck.status!r}")
     extra = {"precheck": None} if to == "documents_pending" else {}
     detail = {"from": app.state, "to": to} | ({"reason": reason[:200]} if reason else {})
     return _with(app, by, at, "state_changed", detail, state=to, **extra)
@@ -170,7 +173,7 @@ def record_precheck(app: Application, report: dict, by: Actor = "officer", at=No
     """Store a pre-check of the file on record and move to checked."""
     at = at or _now()
     if app.state not in CHECKABLE:
-        raise ApplicationError(f"a pre-check runs only in {sorted(CHECKABLE)}, not {app.state!r}")
+        raise Refused(f"a pre-check runs only in {sorted(CHECKABLE)}, not {app.state!r}")
     if report.get("file_id") != app.application_id:
         raise ApplicationError("the report is for another file")
     pc = Precheck(at=at, status=report["status"], policy_version=report.get("policy_version"), report=report)
@@ -208,14 +211,14 @@ class Store:
                     self._db.execute("INSERT INTO applications VALUES (?, ?, ?, ?, ?)",
                                      (new.application_id, new.version, new.state, new.events[-1].at.isoformat(), doc))
                 except sqlite3.IntegrityError:
-                    raise ApplicationError(f"{new.application_id} already exists") from None
+                    raise Refused(f"{new.application_id} already exists") from None
             else:
                 cur = self._db.execute("UPDATE applications SET version = ?, state = ?, updated_at = ?, doc = ? "
                                        "WHERE id = ? AND version = ?",
                                        (new.version, new.state, new.events[-1].at.isoformat(), doc,
                                         new.application_id, expected_version))
                 if cur.rowcount != 1:
-                    raise ApplicationError(f"{new.application_id} was changed by someone else; reload and retry")
+                    raise Refused(f"{new.application_id} was changed by someone else; reload and retry")
             self._db.commit()
         return new
 

@@ -35,3 +35,15 @@ loan file from intake to "ready to submit", records where each fact came from an
   guard off, the stale-write check off) each fail a test.
 - Open: whether a re-check of a checked file on a later date should keep the earlier report (today it replaces it;
   the event log keeps its status and policy version).
+
+## Addendum, Week 14 S3 (12 Dec): the `/applications` API
+- **`precheck/api.py`** (FastAPI, same pins as 1A): `POST /applications`, `GET /applications[?state=]`,
+  `GET /applications/{id}`, `PUT /applications/{id}/file`, `POST /applications/{id}/state`. Run with
+  `uvicorn --factory precheck.api:create_app --host 127.0.0.1 --port 8100`; applications in `logs/applications.sqlite`
+  (or `LOANPRECHECK_DB`).
+- **Every write names the version it was read at**; a different version is 409. **409** = the state or version doesn't
+  allow it (`Refused`); **422** = the data is invalid (malformed file, identity field, unknown state); **404** = no such
+  application. A refused change changes nothing (tested for each kind).
+- No authentication until hosting; bind to 127.0.0.1. Every change is recorded as by "officer".
+- `tests/test_api.py`: each route; each refusal; planted faults (refusals reported as 422, the state filter ignored,
+  the version check off, an unknown id answered) each fail a test.
