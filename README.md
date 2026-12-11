@@ -21,7 +21,7 @@ loan amount, income or score, and re-check it. It runs in the browser itself: no
 **701 / 701** rule checks right on 54 hand-checked files · **0 of 59** files wrongly passed (a gate on every push) ·
 **0 of 9** verdicts called wrong by 3 branch officers ([re-test notes](docs/discovery/officer-retest-2026-12-09.md))
 
-[90-second demo video](docs/demo/loan-precheck-demo.mp4) · [how it decides](#3-how-it-decides) · [how well it works](#4-how-well-it-works) · [run it](#5-run-it)
+**[Case study](docs/case-study.md)** (the problem, what changed it, results and what is still untested) · [90-second demo video](docs/demo/loan-precheck-demo.mp4) · [how it decides](#3-how-it-decides) · [how well it works](#4-how-well-it-works) · [run it](#5-run-it)
 
 https://github.com/user-attachments/assets/870a312a-105b-460d-a617-9364de1fe629
 
@@ -227,4 +227,4 @@ after a change to `golden/build.py` ([list of golden files and how to review one
 | `eval/` | Golden eval (CI gate), banker scoring, recorded model answers |
 | `scripts/` | Rule snapshots and drift check, live golden run, report builder, demo builder |
 | `web/`, `tests/pyodide/` | [Browser demo](https://anuragthakur73.github.io/loan-precheck/demo/) (Pyodide, pinned in `web/pins.json`); its CI check: every golden run in the browser build = CPython |
-| `docs/` | [ADRs](docs/adr/), [discovery notes](docs/discovery/branch-interviews-2026-11-28.md), example reports |
+| `docs/` | [case study](docs/case-study.md), [ADRs](docs/adr/), [discovery notes](docs/discovery/branch-interviews-2026-11-28.md), example reports |

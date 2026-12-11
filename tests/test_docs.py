@@ -9,7 +9,7 @@ from scripts import build_reports
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 README = (ROOT / "README.md").read_text(encoding="utf-8")
-DOCS = ["README.md", "golden/README.md", "banker/README.md", "docs/reports/index.md"]
+DOCS = ["README.md", "golden/README.md", "banker/README.md", "docs/reports/index.md", "docs/case-study.md"]
 
 @pytest.mark.parametrize("doc", DOCS)
 def test_relative_links_resolve(doc):
@@ -70,3 +70,39 @@ def test_tables_are_not_split_by_blank_lines(doc):
     """10 Dec: three blank lines inside README's 'What is where' table turned its last five rows into one paragraph."""
     text = (ROOT / doc).read_text(encoding="utf-8")
     assert not re.search(r"^\|.*\|\n(?:[ \t]*\n)+\|", text, re.M), doc
+
+
+# Week 12 S4: the case study is public and cited in interviews, so its figures are the eval's own, like the README's.
+CASE = (ROOT / "docs" / "case-study.md").read_text(encoding="utf-8")
+
+def test_case_study_is_linked_from_the_readme_first_screen():
+    assert "](docs/case-study.md)" in README.split("## 1.")[0]
+
+def test_case_study_golden_figures_are_the_evals():
+    rules = SnapshotRules()
+    m = E.score(E.run_all(rules, recorded.RecordedOneA()), rules)
+    rv, n = E.reviewed()
+    assert rv == n                                    # the case study says every golden file was reviewed
+    for figure in (f"{n} loan files, {m['runs']} checks by date, {m['checks_right']} / {m['checks_expected']} rule checks agree",
+                   f"{m['wrongly_passed']} of {m['runs']} (a gate on every push)",
+                   f"**Golden files** ({n} files, {m['runs']} checks by date)",
+                   f"signed off by the banker ({rv} of {n})",
+                   f"{m['status_right']} of {m['runs']} statuses, {m['checks_right']} of {m['checks_expected']} rule checks; "
+                   f"{m['missed_pending']} of {m['pending_expected']} pending items missed; "
+                   f"{m['wrongly_passed']} of {m['runs']} files wrongly passed; "
+                   f"{m['options_failing']} of {m['options_shown']} options failing their re-check"):
+        assert figure in CASE, figure
+
+def test_case_study_banker_figures_are_the_banker_scores():
+    s = B.score(B.run_all(SnapshotRules(), recorded.RecordedOneA(B.RECORDING)))
+    figure = (f"Status agrees on {s['status_ok']} of {s['files']}; {s['missing_found']} of {s['missing_expected']} "
+              f"missing items found; {len(s['passed_where_banker_did_not'])} files passed where the banker did not; "
+              f"{len(s['stricter'])} stricter")
+    assert figure in CASE, figure
+    assert f"**Banker set** ({s['files']} files, B01–B{s['files']:02d})" in CASE
+
+def test_case_study_section_links_resolve():
+    heads = {re.sub(r"[^a-z0-9 -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", CASE, re.M)}
+    for a in re.findall(r"\]\(#([^)]+)\)", CASE):
+        assert a in heads, a
+    assert "../README.md#3-how-it-decides" in CASE and "## 3. How it decides" in README
