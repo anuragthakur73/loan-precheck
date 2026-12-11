@@ -154,10 +154,13 @@ pass or fail.
 | **A2** | 8–10 conversations with possible buyers | 2 people in one segment ask for a pilot or name a price | No pilot or price request in any segment | Not yet run |
 | **A4** | The README's first screen and the video, shown to 3 people in target roles | 3 of 3 name the user, the problem and one result | Anyone calls it "a chatbot", or can't name the user | Not yet run |
 
-If the officer test and the buyer test both pass, Project 2 grows this into a loan origination flow: an application
+**Project 2 started before these results (12 Dec 2026).** It grows this into a loan origination flow: an application
 with states, salary slips and ITRs read into the file with the officer confirming every field, a mock credit bureau,
-and governance mapped to RBI's draft model-risk guidance. If either fails, product work stops, and the result, positive
-or negative, goes into this case study.
+and governance mapped to RBI's draft model-risk guidance. It was first planned to start only after A1 and A2; it
+started earlier as a portfolio build, because the skills it needs are worth building whatever the officers say. A1 and
+A2 now decide only whether this becomes a pilot. If A1 fails, Project 2 rests on a premise officers did not back, and
+this page will say so. The pre-check as it stood before Project 2 is tagged
+[`v1b-1.0`](https://github.com/anuragthakur73/loan-precheck/tree/v1b-1.0).
 
 ## 9. Limits
 

@@ -101,7 +101,7 @@ flowchart LR
 Design decisions are in [docs/adr](docs/adr/): [001](docs/adr/001-loan-file-schema.md) schema ·
 [002](docs/adr/002-checks-deviations-status.md) checks and status · [003](docs/adr/003-langgraph-workflow.md) workflow ·
 [004](docs/adr/004-officer-report-and-eval.md) report and eval · [005](docs/adr/005-judgement-checks.md) judgement checks ·
-[006](docs/adr/006-options.md) options · [007](docs/adr/007-lap.md) LAP.
+[006](docs/adr/006-options.md) options · [007](docs/adr/007-lap.md) LAP · [008](docs/adr/008-application-record.md) application record (Project 2).
 
 ## 4. How well it works
 
