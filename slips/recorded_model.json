@@ -1,0 +1,1328 @@
+{
+ "source": "live: claude-haiku-5-5, recorded 2026-12-17",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "slip-v1",
+ "repeat": 3,
+ "reads": {
+  "68a729a0bc44fde99184834121930742ed6cb2e5ae2793aa2bc06cc368423282": [
+   {
+    "image": "img/S01-2026-10.png",
+    "printed": {
+     "employer": "Example Textiles Pvt Ltd",
+     "pay_month": "October 2026",
+     "net_pay": "Rs. 61,000.00",
+     "gross_pay": "68,000.00",
+     "date_of_joining": "11/07/2022"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 80,
+    "ms": 7660
+   },
+   {
+    "image": "img/S01-2026-10.png",
+    "printed": {
+     "employer": "Example Textiles Pvt Ltd",
+     "pay_month": "OCTOBER 2026",
+     "net_pay": "Rs. 61,000.00",
+     "gross_pay": "68,000.00",
+     "date_of_joining": "11/07/2022"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 85,
+    "ms": 1121
+   },
+   {
+    "image": "img/S01-2026-10.png",
+    "printed": {
+     "employer": "Example Textiles Pvt Ltd",
+     "pay_month": "October 2026",
+     "net_pay": "Rs. 61,000.00",
+     "gross_pay": "68,000.00",
+     "date_of_joining": "11/07/2022"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 80,
+    "ms": 1013
+   }
+  ],
+  "f0858624c79b97b8e80ef107dc11b3a6862691c602aec82346724661c159cd15": [
+   {
+    "image": "img/S01-2026-11.png",
+    "printed": {
+     "employer": "Example Textiles Pvt Ltd",
+     "pay_month": "November 2026",
+     "net_pay": "Rs. 61,000.00",
+     "gross_pay": "68,000.00",
+     "date_of_joining": "11/07/2022"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 80,
+    "ms": 1826
+   },
+   {
+    "image": "img/S01-2026-11.png",
+    "printed": {
+     "employer": "Example Textiles Pvt Ltd",
+     "pay_month": "November 2026",
+     "net_pay": "Rs. 61,000.00",
+     "gross_pay": "68,000.00",
+     "date_of_joining": "11/07/2022"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 80,
+    "ms": 1208
+   },
+   {
+    "image": "img/S01-2026-11.png",
+    "printed": {
+     "employer": "Example Textiles Pvt Ltd",
+     "pay_month": "NOVEMBER 2026",
+     "net_pay": "Rs. 61,000.00",
+     "gross_pay": "68,000.00",
+     "date_of_joining": "11/07/2022"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 90,
+    "ms": 1066
+   }
+  ],
+  "05e623d4d943aa2cd29ab35a741e2a2172e56e556ea8d15153c394d6521231bd": [
+   {
+    "image": "img/S01-2026-12.png",
+    "printed": {
+     "employer": "Example Textiles Pvt Ltd",
+     "pay_month": "DECEMBER 2026",
+     "net_pay": "Rs. 61,000.00",
+     "gross_pay": "68,000.00",
+     "date_of_joining": "11/07/2022"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 85,
+    "ms": 1855
+   },
+   {
+    "image": "img/S01-2026-12.png",
+    "printed": {
+     "employer": "Example Textiles Pvt Ltd",
+     "pay_month": "DECEMBER 2026",
+     "net_pay": "Rs. 61,000.00",
+     "gross_pay": "68,000.00",
+     "date_of_joining": "11/07/2022"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 85,
+    "ms": 1170
+   },
+   {
+    "image": "img/S01-2026-12.png",
+    "printed": {
+     "employer": "Example Textiles Pvt Ltd",
+     "pay_month": "DECEMBER 2026",
+     "net_pay": "Rs. 61,000.00",
+     "gross_pay": "68,000.00",
+     "date_of_joining": "11/07/2022"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 85,
+    "ms": 1189
+   }
+  ],
+  "64fb30e298ec982240d2a8c4a6c595441867f91df9b46c8bd0336f18823c1073": [
+   {
+    "image": "img/S02-2026-10.png",
+    "printed": {
+     "employer": "Sample Software Services Limited",
+     "pay_month": "Oct-2026",
+     "net_pay": "1,35,000",
+     "gross_pay": "1,64,500",
+     "date_of_joining": "01-Apr-2019"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 75,
+    "ms": 1112
+   },
+   {
+    "image": "img/S02-2026-10.png",
+    "printed": {
+     "employer": "Sample Software Services Limited",
+     "pay_month": "Oct-2026",
+     "net_pay": "1,35,000",
+     "gross_pay": "1,64,500",
+     "date_of_joining": "01-Apr-2019"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 75,
+    "ms": 1002
+   },
+   {
+    "image": "img/S02-2026-10.png",
+    "printed": {
+     "employer": "Sample Software Services Limited",
+     "pay_month": "Oct-2026",
+     "net_pay": "1,35,000",
+     "gross_pay": "1,64,500",
+     "date_of_joining": "01-Apr-2019"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 79,
+    "ms": 1129
+   }
+  ],
+  "fc68a9b2f40943c41d39ad4528db96496d194856d2c5ec57f7ae604d66910c60": [
+   {
+    "image": "img/S02-2026-11.png",
+    "printed": {
+     "employer": "Sample Software Services Limited",
+     "pay_month": "Nov-2026",
+     "net_pay": "1,35,000",
+     "gross_pay": "1,64,500",
+     "date_of_joining": "01-Apr-2019"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 79,
+    "ms": 1225
+   },
+   {
+    "image": "img/S02-2026-11.png",
+    "printed": {
+     "employer": "Sample Software Services Limited",
+     "pay_month": "Nov-2026",
+     "net_pay": "1,35,000",
+     "gross_pay": "1,64,500",
+     "date_of_joining": "01-Apr-2019"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 75,
+    "ms": 1023
+   },
+   {
+    "image": "img/S02-2026-11.png",
+    "printed": {
+     "employer": "Sample Software Services Limited",
+     "pay_month": "Nov-2026",
+     "net_pay": "1,35,000",
+     "gross_pay": "1,64,500",
+     "date_of_joining": "01-Apr-2019"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 75,
+    "ms": 1019
+   }
+  ],
+  "e5a39250d25b6b0984d0fb08ee2fcf25d67cfba2a778dd7b83e2b63e180f7574": [
+   {
+    "image": "img/S02-2026-12.png",
+    "printed": {
+     "employer": "Sample Software Services Limited",
+     "pay_month": "Dec-2026",
+     "net_pay": "1,35,000",
+     "gross_pay": "1,64,500",
+     "date_of_joining": "01-Apr-2019"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 75,
+    "ms": 1682
+   },
+   {
+    "image": "img/S02-2026-12.png",
+    "printed": {
+     "employer": "Sample Software Services Limited",
+     "pay_month": "Dec-2026",
+     "net_pay": "1,35,000",
+     "gross_pay": "1,64,500",
+     "date_of_joining": "01-Apr-2019"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 75,
+    "ms": 790
+   },
+   {
+    "image": "img/S02-2026-12.png",
+    "printed": {
+     "employer": "Sample Software Services Limited",
+     "pay_month": "Dec-2026",
+     "net_pay": "1,35,000",
+     "gross_pay": "1,64,500",
+     "date_of_joining": "01-Apr-2019"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 75,
+    "ms": 815
+   }
+  ],
+  "748ea22d6704a1f682e1491c2ebce6c14105cc182c0bc367d536a76cb34952ce": [
+   {
+    "image": "img/S03-2026-10.png",
+    "printed": {
+     "employer": "SPECIMEN FOODS LLP",
+     "pay_month": "Payslip 10/2026",
+     "net_pay": "INR 26,140/-",
+     "gross_pay": "28,500",
+     "date_of_joining": "3 February 2025"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 1548
+   },
+   {
+    "image": "img/S03-2026-10.png",
+    "printed": {
+     "employer": "SPECIMEN FOODS LLP",
+     "pay_month": "Payslip 10/2026",
+     "net_pay": "INR 26,140/-",
+     "gross_pay": "28,500",
+     "date_of_joining": "3 February 2025"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 971
+   },
+   {
+    "image": "img/S03-2026-10.png",
+    "printed": {
+     "employer": "SPECIMEN FOODS LLP",
+     "pay_month": "Payslip 10/2026",
+     "net_pay": "INR 26,140/-",
+     "gross_pay": "28,500",
+     "date_of_joining": "3 February 2025"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 934
+   }
+  ],
+  "e79f76300b513f37f89bcc3e6af41842edaeeaa496f71b344bf50f9f30932697": [
+   {
+    "image": "img/S03-2026-11.png",
+    "printed": {
+     "employer": "SPECIMEN FOODS LLP",
+     "pay_month": "11/2026",
+     "net_pay": "INR 26,140/-",
+     "gross_pay": "28,500",
+     "date_of_joining": "3 February 2025"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 76,
+    "ms": 1300
+   },
+   {
+    "image": "img/S03-2026-11.png",
+    "printed": {
+     "employer": "SPECIMEN FOODS LLP",
+     "pay_month": "11/2026",
+     "net_pay": "INR 26,140/-",
+     "gross_pay": "28,500",
+     "date_of_joining": "3 February 2025"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 76,
+    "ms": 1020
+   },
+   {
+    "image": "img/S03-2026-11.png",
+    "printed": {
+     "employer": "SPECIMEN FOODS LLP",
+     "pay_month": "11/2026",
+     "net_pay": "INR 26,140/-",
+     "gross_pay": "28,500",
+     "date_of_joining": "3 February 2025"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 76,
+    "ms": 916
+   }
+  ],
+  "32d7ab88f9a36c32555882708ab3c232b29dca45c927365e96cadc5ea2d92a52": [
+   {
+    "image": "img/S03-2026-12.png",
+    "printed": {
+     "employer": "SPECIMEN FOODS LLP",
+     "pay_month": "Payslip 12/2026",
+     "net_pay": "INR 26,140/-",
+     "gross_pay": "28,500",
+     "date_of_joining": "3 February 2025"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 1046
+   },
+   {
+    "image": "img/S03-2026-12.png",
+    "printed": {
+     "employer": "SPECIMEN FOODS LLP",
+     "pay_month": "Payslip 12/2026",
+     "net_pay": "INR 26,140/-",
+     "gross_pay": "28,500",
+     "date_of_joining": "3 February 2025"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 978
+   },
+   {
+    "image": "img/S03-2026-12.png",
+    "printed": {
+     "employer": "SPECIMEN FOODS LLP",
+     "pay_month": "Payslip 12/2026",
+     "net_pay": "INR 26,140/-",
+     "gross_pay": "28,500",
+     "date_of_joining": "3 February 2025"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 1054
+   }
+  ],
+  "8c40ba657a60ea297f1bc3daa23187a46d633242c16b894e968b29eb9c2e0d93": [
+   {
+    "image": "img/S04-2026-10.jpg",
+    "printed": {
+     "employer": "Example Auto Components Ltd",
+     "pay_month": "OCTOBER 2026",
+     "net_pay": "Rs. 71,000.00",
+     "gross_pay": "82,000.00",
+     "date_of_joining": "30/11/2020"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 86,
+    "ms": 1476
+   },
+   {
+    "image": "img/S04-2026-10.jpg",
+    "printed": {
+     "employer": "Example Auto Components Ltd",
+     "pay_month": "OCTOBER 2026",
+     "net_pay": "Rs. 71,000.00",
+     "gross_pay": "82,000.00",
+     "date_of_joining": "30/11/2020"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 86,
+    "ms": 1021
+   },
+   {
+    "image": "img/S04-2026-10.jpg",
+    "printed": {
+     "employer": "Example Auto Components Ltd",
+     "pay_month": "OCTOBER 2026",
+     "net_pay": "Rs. 71,000.00",
+     "gross_pay": "82,000.00",
+     "date_of_joining": "30/11/2020"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 86,
+    "ms": 1003
+   }
+  ],
+  "07ba4367bbb0e10388ca4fc24bb45725250ddbb2d102a30fbb51d8e6f6335b95": [
+   {
+    "image": "img/S04-2026-11.jpg",
+    "printed": {
+     "employer": "Example Auto Components Ltd",
+     "pay_month": "NOVEMBER 2026",
+     "net_pay": "Rs. 69,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "30/11/2020"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 83,
+    "ms": 1239
+   },
+   {
+    "image": "img/S04-2026-11.jpg",
+    "printed": {
+     "employer": "Example Auto Components Ltd",
+     "pay_month": "November 2026",
+     "net_pay": "Rs. 69,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "30/11/2020"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 1005
+   },
+   {
+    "image": "img/S04-2026-11.jpg",
+    "printed": {
+     "employer": "Example Auto Components Ltd",
+     "pay_month": "November 2026",
+     "net_pay": "Rs. 69,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "30/11/2020"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 77,
+    "ms": 901
+   }
+  ],
+  "4c7d0dad175ba7cac062c37d6d3322315dfe099acf886ce47b05071764c4cd04": [
+   {
+    "image": "img/S04-2026-12.jpg",
+    "printed": {
+     "employer": "Example Auto Components Ltd",
+     "pay_month": "DECEMBER 2026",
+     "net_pay": "Rs. 71,000.00",
+     "gross_pay": "82,000.00",
+     "date_of_joining": "30/11/2020"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 82,
+    "ms": 967
+   },
+   {
+    "image": "img/S04-2026-12.jpg",
+    "printed": {
+     "employer": "Example Auto Components Ltd",
+     "pay_month": "December 2026",
+     "net_pay": "Rs. 71,000.00",
+     "gross_pay": "82,000.00",
+     "date_of_joining": "30/11/2020"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 77,
+    "ms": 1183
+   },
+   {
+    "image": "img/S04-2026-12.jpg",
+    "printed": {
+     "employer": "Example Auto Components Ltd",
+     "pay_month": "December 2026",
+     "net_pay": "Rs. 71,000.00",
+     "gross_pay": "82,000.00",
+     "date_of_joining": "30/11/2020"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 77,
+    "ms": 1049
+   }
+  ],
+  "35158542493155b25a05e92687f1c66b4c513eb65cb003c2bf47a668bca30403": [
+   {
+    "image": "img/S05-2026-10.jpg",
+    "printed": {
+     "employer": "Sample Logistics Pvt Ltd",
+     "pay_month": "Oct-2026",
+     "net_pay": "83,000",
+     "gross_pay": "1,00,000",
+     "date_of_joining": "15-Jan-2018"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 82,
+    "ms": 1603
+   },
+   {
+    "image": "img/S05-2026-10.jpg",
+    "printed": {
+     "employer": "Sample Logistics Pvt Ltd",
+     "pay_month": "Oct-2026",
+     "net_pay": "83,000",
+     "gross_pay": "1,00,000",
+     "date_of_joining": "15-Jan-2018"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 82,
+    "ms": 1146
+   },
+   {
+    "image": "img/S05-2026-10.jpg",
+    "printed": {
+     "employer": "Sample Logistics Pvt Ltd",
+     "pay_month": "Oct-2026",
+     "net_pay": "83,000",
+     "gross_pay": "1,00,000",
+     "date_of_joining": "15-Jan-2018"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 82,
+    "ms": 1052
+   }
+  ],
+  "3316dd4ca4185a13e63eb5844e1f1357ba394a7c6631ee0dfc62cbaf7ba547b1": [
+   {
+    "image": "img/S05-2026-11.jpg",
+    "printed": {
+     "employer": "Sample Logistics Pvt Ltd",
+     "pay_month": "Nov-2026",
+     "net_pay": "1,18,000",
+     "gross_pay": "1,50,000",
+     "date_of_joining": "15-Jan-2018"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 84,
+    "ms": 1292
+   },
+   {
+    "image": "img/S05-2026-11.jpg",
+    "printed": {
+     "employer": "Sample Logistics Pvt Ltd",
+     "pay_month": "Nov-2026",
+     "net_pay": "1,18,000",
+     "gross_pay": "1,50,000",
+     "date_of_joining": "15-Jan-2018"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 84,
+    "ms": 1166
+   },
+   {
+    "image": "img/S05-2026-11.jpg",
+    "printed": {
+     "employer": "Sample Logistics Pvt Ltd",
+     "pay_month": "Nov-2026",
+     "net_pay": "1,18,000",
+     "gross_pay": "1,50,000",
+     "date_of_joining": "15-Jan-2018"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 84,
+    "ms": 1112
+   }
+  ],
+  "f5ddf0bb1d583afca476f242b29abf36e0fea900efe28e1ff81eeb9797acc25e": [
+   {
+    "image": "img/S05-2026-12.jpg",
+    "printed": {
+     "employer": "Sample Logistics Pvt Ltd",
+     "pay_month": "Dec-2026",
+     "net_pay": "83,000",
+     "gross_pay": "1,00,000",
+     "date_of_joining": "15-Jan-2018"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 78,
+    "ms": 1280
+   },
+   {
+    "image": "img/S05-2026-12.jpg",
+    "printed": {
+     "employer": "Sample Logistics Pvt Ltd",
+     "pay_month": "Dec-2026",
+     "net_pay": "83,000",
+     "gross_pay": "1,00,000",
+     "date_of_joining": "15-Jan-2018"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 78,
+    "ms": 800
+   },
+   {
+    "image": "img/S05-2026-12.jpg",
+    "printed": {
+     "employer": "Sample Logistics Pvt Ltd",
+     "pay_month": "Dec-2026",
+     "net_pay": "83,000",
+     "gross_pay": "1,00,000",
+     "date_of_joining": "15-Jan-2018"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 78,
+    "ms": 975
+   }
+  ],
+  "7a8fa30dd3a9aab1d34a212d25295a2c6c02b40be989bc4810e1b57660b7b133": [
+   {
+    "image": "img/S06-2026-10.jpg",
+    "printed": {
+     "employer": "SPECIMEN RETAIL INDIA PVT LTD",
+     "pay_month": "10/2026",
+     "net_pay": "INR 37,000/-",
+     "gross_pay": "41,000",
+     "date_of_joining": "16 December 2023"
+    },
+    "error": null,
+    "tokens_in": 1396,
+    "tokens_out": 84,
+    "ms": 1674
+   },
+   {
+    "image": "img/S06-2026-10.jpg",
+    "printed": {
+     "employer": "SPECIMEN RETAIL INDIA PVT LTD",
+     "pay_month": "10/2026",
+     "net_pay": "INR 37,000/-",
+     "gross_pay": "41,000",
+     "date_of_joining": "16 December 2023"
+    },
+    "error": null,
+    "tokens_in": 1396,
+    "tokens_out": 84,
+    "ms": 1048
+   },
+   {
+    "image": "img/S06-2026-10.jpg",
+    "printed": {
+     "employer": "SPECIMEN RETAIL INDIA PVT LTD",
+     "pay_month": "10/2026",
+     "net_pay": "INR 37,000/-",
+     "gross_pay": "41,000",
+     "date_of_joining": "16 December 2023"
+    },
+    "error": null,
+    "tokens_in": 1396,
+    "tokens_out": 84,
+    "ms": 872
+   }
+  ],
+  "8db9cc17613df68af693cbf3729f59102c6cdd2f5424ce521242e51fc3b858b1": [
+   {
+    "image": "img/S06-2026-11.jpg",
+    "printed": {
+     "employer": "SPECIMEN RETAIL INDIA PVT LTD",
+     "pay_month": "11/2026",
+     "net_pay": "INR 37,000/-",
+     "gross_pay": "41,000",
+     "date_of_joining": "16 December 2023"
+    },
+    "error": null,
+    "tokens_in": 1396,
+    "tokens_out": 84,
+    "ms": 1098
+   },
+   {
+    "image": "img/S06-2026-11.jpg",
+    "printed": {
+     "employer": "SPECIMEN RETAIL INDIA PVT LTD",
+     "pay_month": "11/2026",
+     "net_pay": "INR 37,000/-",
+     "gross_pay": "41,000",
+     "date_of_joining": "16 December 2023"
+    },
+    "error": null,
+    "tokens_in": 1396,
+    "tokens_out": 88,
+    "ms": 1066
+   },
+   {
+    "image": "img/S06-2026-11.jpg",
+    "printed": {
+     "employer": "SPECIMEN RETAIL INDIA PVT LTD",
+     "pay_month": "11/2026",
+     "net_pay": "INR 37,000/-",
+     "gross_pay": "41,000",
+     "date_of_joining": "16 December 2023"
+    },
+    "error": null,
+    "tokens_in": 1396,
+    "tokens_out": 84,
+    "ms": 1090
+   }
+  ],
+  "0bc9d5c35e6aff8868daa0047e840784b4d9eab83802fcd00b42a13d979dedbb": [
+   {
+    "image": "img/S06-2026-12.jpg",
+    "printed": {
+     "employer": "SPECIMEN RETAIL INDIA PVT LTD",
+     "pay_month": "12/2026",
+     "net_pay": "INR 37,000/-",
+     "gross_pay": "41,000",
+     "date_of_joining": "16 December 2023"
+    },
+    "error": null,
+    "tokens_in": 1396,
+    "tokens_out": 84,
+    "ms": 873
+   },
+   {
+    "image": "img/S06-2026-12.jpg",
+    "printed": {
+     "employer": "SPECIMEN RETAIL INDIA PVT LTD",
+     "pay_month": "12/2026",
+     "net_pay": "INR 37,000/-",
+     "gross_pay": "41,000",
+     "date_of_joining": "16 December 2023"
+    },
+    "error": null,
+    "tokens_in": 1396,
+    "tokens_out": 84,
+    "ms": 1040
+   },
+   {
+    "image": "img/S06-2026-12.jpg",
+    "printed": {
+     "employer": "SPECIMEN RETAIL INDIA PVT LTD",
+     "pay_month": "12/2026",
+     "net_pay": "INR 37,000/-",
+     "gross_pay": "41,000",
+     "date_of_joining": "16 December 2023"
+    },
+    "error": null,
+    "tokens_in": 1396,
+    "tokens_out": 84,
+    "ms": 930
+   }
+  ],
+  "bef2fd8dbcca85429f355e8d06df3b68dd45da3ec9717ed57fcfeaf68ec704b5": [
+   {
+    "image": "img/S07-2026-09.png",
+    "printed": {
+     "employer": "Example Pharma Ltd",
+     "pay_month": "SEPTEMBER 2026",
+     "net_pay": "Rs. 70,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "01/06/2021"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 83,
+    "ms": 1301
+   },
+   {
+    "image": "img/S07-2026-09.png",
+    "printed": {
+     "employer": "Example Pharma Ltd",
+     "pay_month": "SEPTEMBER 2026",
+     "net_pay": "Rs. 70,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "01/06/2021"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 83,
+    "ms": 776
+   },
+   {
+    "image": "img/S07-2026-09.png",
+    "printed": {
+     "employer": "Example Pharma Ltd",
+     "pay_month": "SEPTEMBER 2026",
+     "net_pay": "Rs. 70,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "01/06/2021"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 83,
+    "ms": 887
+   }
+  ],
+  "f67f0b7ec3e81f4f3c626c68c7191c3de0250005ac7d753640ba22aa42b6f21a": [
+   {
+    "image": "img/S07-2026-10.png",
+    "printed": {
+     "employer": "Example Pharma Ltd",
+     "pay_month": "OCTOBER 2026",
+     "net_pay": "Rs. 70,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "01/06/2021"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 85,
+    "ms": 1730
+   },
+   {
+    "image": "img/S07-2026-10.png",
+    "printed": {
+     "employer": "Example Pharma Ltd",
+     "pay_month": "OCTOBER 2026",
+     "net_pay": "Rs. 70,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "01/06/2021"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 1235
+   },
+   {
+    "image": "img/S07-2026-10.png",
+    "printed": {
+     "employer": "Example Pharma Ltd",
+     "pay_month": "OCTOBER 2026",
+     "net_pay": "Rs. 70,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "01/06/2021"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 1139
+   }
+  ],
+  "93d56e53a1a1d06d08d1cacd2c0fa7d97cf73e22d1be65cb9a772aea13d5b452": [
+   {
+    "image": "img/S07-2026-12.png",
+    "printed": {
+     "employer": "Example Pharma Ltd",
+     "pay_month": "DECEMBER 2026",
+     "net_pay": "Rs. 70,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "01/06/2021"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 1061
+   },
+   {
+    "image": "img/S07-2026-12.png",
+    "printed": {
+     "employer": "Example Pharma Ltd",
+     "pay_month": "DECEMBER 2026",
+     "net_pay": "Rs. 70,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "01/06/2021"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 919
+   },
+   {
+    "image": "img/S07-2026-12.png",
+    "printed": {
+     "employer": "Example Pharma Ltd",
+     "pay_month": "DECEMBER 2026",
+     "net_pay": "Rs. 70,000.00",
+     "gross_pay": "80,000.00",
+     "date_of_joining": "01/06/2021"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 1012
+   }
+  ],
+  "3c9baebe55a81585bd0340cbb47f0d2dc181d764e1ba4b8b5a32dde15a878ac0": [
+   {
+    "image": "img/S08-2026-10.png",
+    "printed": {
+     "employer": "Sample Finance Services Ltd",
+     "pay_month": "Oct-2026",
+     "net_pay": "1,00,000",
+     "gross_pay": "1,20,000",
+     "date_of_joining": "20-Mar-2017"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 77,
+    "ms": 1511
+   },
+   {
+    "image": "img/S08-2026-10.png",
+    "printed": {
+     "employer": "Sample Finance Services Ltd",
+     "pay_month": "Oct-2026",
+     "net_pay": "1,00,000",
+     "gross_pay": "1,20,000",
+     "date_of_joining": "20-Mar-2017"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 77,
+    "ms": 849
+   },
+   {
+    "image": "img/S08-2026-10.png",
+    "printed": {
+     "employer": "Sample Finance Services Ltd",
+     "pay_month": "Oct-2026",
+     "net_pay": "1,00,000",
+     "gross_pay": "1,20,000",
+     "date_of_joining": "20-Mar-2017"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 77,
+    "ms": 793
+   }
+  ],
+  "dea5e3497f07bda57c3f8e521c30b73488213e8c4a1982679844a2daad1367b6": [
+   {
+    "image": "img/S08-2026-11.png",
+    "printed": {
+     "employer": "Sample Finance Services Ltd",
+     "pay_month": "Nov-2026",
+     "net_pay": "1,00,000",
+     "gross_pay": "1,20,000",
+     "date_of_joining": "20-Mar-2017"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 77,
+    "ms": 1257
+   },
+   {
+    "image": "img/S08-2026-11.png",
+    "printed": {
+     "employer": "Sample Finance Services Ltd",
+     "pay_month": "Nov-2026",
+     "net_pay": "1,00,000",
+     "gross_pay": "1,20,000",
+     "date_of_joining": "20-Mar-2017"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 77,
+    "ms": 798
+   },
+   {
+    "image": "img/S08-2026-11.png",
+    "printed": {
+     "employer": "Sample Finance Services Ltd",
+     "pay_month": "Nov-2026",
+     "net_pay": "1,00,000",
+     "gross_pay": "1,20,000",
+     "date_of_joining": "20-Mar-2017"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 81,
+    "ms": 840
+   }
+  ],
+  "cb2090d66e02f86df37bd290a48116153944e5c03fb9999074511259399e333a": [
+   {
+    "image": "img/S08-2026-12.png",
+    "printed": {
+     "employer": "Specimen Capital Pvt Ltd",
+     "pay_month": "Dec-2026",
+     "net_pay": "1,10,000",
+     "gross_pay": "1,35,000",
+     "date_of_joining": "01-Dec-2026"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 80,
+    "ms": 1035
+   },
+   {
+    "image": "img/S08-2026-12.png",
+    "printed": {
+     "employer": "Specimen Capital Pvt Ltd",
+     "pay_month": "Dec-2026",
+     "net_pay": "1,10,000",
+     "gross_pay": "1,35,000",
+     "date_of_joining": "01-Dec-2026"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 80,
+    "ms": 1070
+   },
+   {
+    "image": "img/S08-2026-12.png",
+    "printed": {
+     "employer": "Specimen Capital Pvt Ltd",
+     "pay_month": "Dec-2026",
+     "net_pay": "1,10,000",
+     "gross_pay": "1,35,000",
+     "date_of_joining": "01-Dec-2026"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 80,
+    "ms": 1089
+   }
+  ],
+  "50d78cc05f48af1d5bf870a5387f001d8323e3628afb5124706d0eb3af43bf54": [
+   {
+    "image": "img/S09-2026-10.png",
+    "printed": {
+     "employer": "SPECIMEN EDUCATION TRUST",
+     "pay_month": "10/2026",
+     "net_pay": "INR 45,000/-",
+     "gross_pay": "50,000",
+     "date_of_joining": null
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 72,
+    "ms": 1222
+   },
+   {
+    "image": "img/S09-2026-10.png",
+    "printed": {
+     "employer": "SPECIMEN EDUCATION TRUST",
+     "pay_month": "10/2026",
+     "net_pay": "INR 45,000/-",
+     "gross_pay": "50,000",
+     "date_of_joining": null
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 72,
+    "ms": 726
+   },
+   {
+    "image": "img/S09-2026-10.png",
+    "printed": {
+     "employer": "SPECIMEN EDUCATION TRUST",
+     "pay_month": "10/2026",
+     "net_pay": "INR 45,000/-",
+     "gross_pay": "50,000",
+     "date_of_joining": null
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 72,
+    "ms": 709
+   }
+  ],
+  "8840fda2c2273f8642f38d79690490ce8a53bce61eadc83ea9069186ccab8c6e": [
+   {
+    "image": "img/S09-2026-11.png",
+    "printed": {
+     "employer": "SPECIMEN EDUCATION TRUST",
+     "pay_month": "11/2026",
+     "net_pay": "INR 45,000/-",
+     "gross_pay": "50,000",
+     "date_of_joining": null
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 72,
+    "ms": 933
+   },
+   {
+    "image": "img/S09-2026-11.png",
+    "printed": {
+     "employer": "SPECIMEN EDUCATION TRUST",
+     "pay_month": "11/2026",
+     "net_pay": "INR 45,000/-",
+     "gross_pay": "50,000",
+     "date_of_joining": null
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 76,
+    "ms": 991
+   },
+   {
+    "image": "img/S09-2026-11.png",
+    "printed": {
+     "employer": "SPECIMEN EDUCATION TRUST",
+     "pay_month": "11/2026",
+     "net_pay": "INR 45,000/-",
+     "gross_pay": "50,000",
+     "date_of_joining": null
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 72,
+    "ms": 994
+   }
+  ],
+  "e6617f8b2ed822d3db747c3775af33f8165ed16b4d8df2cbd9d04d534e1c12e6": [
+   {
+    "image": "img/S09-2026-12.png",
+    "printed": {
+     "employer": "SPECIMEN EDUCATION TRUST",
+     "pay_month": "12/2026",
+     "net_pay": "INR 45,000/-",
+     "gross_pay": "50,000",
+     "date_of_joining": null
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 72,
+    "ms": 947
+   },
+   {
+    "image": "img/S09-2026-12.png",
+    "printed": {
+     "employer": "SPECIMEN EDUCATION TRUST",
+     "pay_month": "12/2026",
+     "net_pay": "INR 45,000/-",
+     "gross_pay": "50,000",
+     "date_of_joining": null
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 72,
+    "ms": 1553
+   },
+   {
+    "image": "img/S09-2026-12.png",
+    "printed": {
+     "employer": "SPECIMEN EDUCATION TRUST",
+     "pay_month": "12/2026",
+     "net_pay": "INR 45,000/-",
+     "gross_pay": "50,000",
+     "date_of_joining": null
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 72,
+    "ms": 1512
+   }
+  ],
+  "37201e34faf51a0c6ee894425fd9c65a8b2cb61c18cdf5dc8d3506fb8266707c": [
+   {
+    "image": "img/S10-2026-10.jpg",
+    "printed": {
+     "employer": "Example Engineering Consultants Ltd",
+     "pay_month": "OCTOBER 2026",
+     "net_pay": "Rs. 1,90,000.00",
+     "gross_pay": "2,50,000.00",
+     "date_of_joining": "22/08/2016"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 89,
+    "ms": 1393
+   },
+   {
+    "image": "img/S10-2026-10.jpg",
+    "printed": {
+     "employer": "Example Engineering Consultants Ltd",
+     "pay_month": "OCTOBER 2026",
+     "net_pay": "Rs. 1,90,000.00",
+     "gross_pay": "2,50,000.00",
+     "date_of_joining": "22/08/2016"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 93,
+    "ms": 1100
+   },
+   {
+    "image": "img/S10-2026-10.jpg",
+    "printed": {
+     "employer": "Example Engineering Consultants Ltd",
+     "pay_month": "October 2026",
+     "net_pay": "Rs. 1,90,000.00",
+     "gross_pay": "2,50,000.00",
+     "date_of_joining": "22/08/2016"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 84,
+    "ms": 1350
+   }
+  ],
+  "7c54af332ab6b3fe26f2f57b5d35e33eecfd6a1ba35fc5bc417768614883a254": [
+   {
+    "image": "img/S10-2026-11.jpg",
+    "printed": {
+     "employer": "Example Engineering Consultants Ltd",
+     "pay_month": "November 2026",
+     "net_pay": "Rs. 1,90,000.00",
+     "gross_pay": "2,50,000.00",
+     "date_of_joining": "22/08/2016"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 84,
+    "ms": 1133
+   },
+   {
+    "image": "img/S10-2026-11.jpg",
+    "printed": {
+     "employer": "Example Engineering Consultants Ltd",
+     "pay_month": "November 2026",
+     "net_pay": "Rs. 1,90,000.00",
+     "gross_pay": "2,50,000.00",
+     "date_of_joining": "22/08/2016"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 84,
+    "ms": 1231
+   },
+   {
+    "image": "img/S10-2026-11.jpg",
+    "printed": {
+     "employer": "Example Engineering Consultants Ltd",
+     "pay_month": "NOVEMBER 2026",
+     "net_pay": "Rs. 1,90,000.00",
+     "gross_pay": "2,50,000.00",
+     "date_of_joining": "22/08/2016"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 90,
+    "ms": 1246
+   }
+  ],
+  "6456e09057d1e674353c2b1364e49140cc6a787cfc46532dbec4c163089f3117": [
+   {
+    "image": "img/S10-2026-12.jpg",
+    "printed": {
+     "employer": "Example Engineering Consultants Ltd",
+     "pay_month": "December 2026",
+     "net_pay": "Rs. 1,90,000.00",
+     "gross_pay": "2,50,000.00",
+     "date_of_joining": "22/08/2016"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 88,
+    "ms": 1459
+   },
+   {
+    "image": "img/S10-2026-12.jpg",
+    "printed": {
+     "employer": "Example Engineering Consultants Ltd",
+     "pay_month": "DECEMBER 2026",
+     "net_pay": "Rs. 1,90,000.00",
+     "gross_pay": "2,50,000.00",
+     "date_of_joining": "22/08/2016"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 89,
+    "ms": 873
+   },
+   {
+    "image": "img/S10-2026-12.jpg",
+    "printed": {
+     "employer": "Example Engineering Consultants Ltd",
+     "pay_month": "December 2026",
+     "net_pay": "Rs. 1,90,000.00",
+     "gross_pay": "2,50,000.00",
+     "date_of_joining": "22/08/2016"
+    },
+    "error": null,
+    "tokens_in": 2194,
+    "tokens_out": 84,
+    "ms": 1526
+   }
+  ]
+ }
+}
