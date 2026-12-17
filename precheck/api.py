@@ -12,6 +12,7 @@
 #   POST   /applications/{id}/documents?version=&applicant=   the image as the body (PNG or JPEG) -> the record
 #   GET    /applications/{id}/documents/{doc}/image           the image, for the officer to read against
 #   POST   /applications/{id}/documents/{doc}/confirm {version, fields}  -> the record; the officer's five values
+#   POST   /applications/{id}/documents/{doc}/count {version, reason}    -> the record; count a month well above the rest
 #   DELETE /applications/{id}/documents/{doc}?version=        -> the record; facts it had filled leave the file too
 #   GET    /applications/{id}/income/{applicant}              what the confirmed slips would fill, and what stops them
 #   POST   /applications/{id}/income/{applicant}/fill {version} -> the record; facts sourced to the slips
@@ -99,6 +100,10 @@ class Answers(_In):
 class Confirm(_In):
     version: int = Field(ge=1)
     fields: D.SlipFields
+
+class Count(_In):
+    version: int = Field(ge=1)
+    reason: str | None = Field(description="Why this month is regular pay; null leaves it out again. No names")
 
 class PrecheckOut(BaseModel):
     application: A.Application
@@ -226,6 +231,12 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         cur = _get(aid)
         _document(cur, doc)
         return _save(lambda: A.confirm_document(cur, doc, body.fields.model_dump(mode="json")), cur, body.version)
+
+    @api.post("/applications/{aid}/documents/{doc}/count", response_model=A.Application)
+    def count(aid: str, doc: str, body: Count):
+        cur = _get(aid)
+        _document(cur, doc)
+        return _save(lambda: A.count_month(cur, doc, body.reason), cur, body.version)
 
     @api.delete("/applications/{aid}/documents/{doc}", response_model=A.Application)
     def discard(aid: str, doc: str, version: int = Query(ge=1)):

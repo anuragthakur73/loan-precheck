@@ -186,12 +186,12 @@
    "layout": "B",
    "look": "scan",
    "facts": {
-    "net_monthly_income": 94666,
+    "net_monthly_income": 83000,
     "current_employer_months": 108
    },
    "problems": [],
    "notices": [
-    "net_varies"
+    "month_left_out"
    ],
    "slips": [
     {

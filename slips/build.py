@@ -47,7 +47,7 @@ SETS = {
                 slips=[_s("2026-10", 60000, 24000, 16000, 7200, 200, 9600),
                        _s("2026-11", 60000, 24000, 16000, 7200, 200, 24600, bonus=50000),
                        _s("2026-12", 60000, 24000, 16000, 7200, 200, 9600, bonus=0)],
-                facts={"net_monthly_income": 94666, "current_employer_months": 108}, notices=["net_varies"]),
+                facts={"net_monthly_income": 83000, "current_employer_months": 108}, notices=["month_left_out"]),
     "S06": dict(layout="C", look="dim", employer="Specimen Retail India Pvt Ltd", doj="2023-12-16",
                 slips=_three(25000, 10000, 6000, 3000, 200, 800),
                 facts={"net_monthly_income": 37000, "current_employer_months": 36}),

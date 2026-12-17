@@ -151,6 +151,52 @@ def test_the_checklist_waits_for_every_salaried_earner_and_unticks_when_one_goes
     assert a.loan_file["documents"] == ["kyc"]
     assert a.loan_file["applicants"][1]["net_monthly_income"] == 26140 and "net_monthly_income" not in primary(a)
 
+# ------------------------------------------------------------------ bonus and arrears (Anurag, 17 Dec 2026)
+def nets(*pay, product="home_loan"):
+    a = app(product)
+    for m, p in zip(("2026-10", "2026-11", "2026-12"), pay):
+        a = add(a, slip(pay_month=m, net_pay=p, gross_pay=200_000))
+        a = A.confirm_document(a, a.documents[-1].id, slip(pay_month=m, net_pay=p, gross_pay=200_000), at=T0)
+    return a
+
+@pytest.mark.parametrize("pay,income,codes", [
+    ((83000, 118000, 83000), 83000, ["month_left_out"]),
+    ((90000, 90000, 120000), 90000, ["month_left_out"]),           # exactly 20% over the average of 1,00,000
+    ((95000, 95000, 110000), 100000, []),                         # exactly 10% over: counted
+    ((94999, 95000, 110001), 94999, ["month_left_out"]),          # a rupee more: left out
+    ((105000, 105000, 90000), 100000, []),                        # exactly 10% under: counted, nothing said
+    ((100000, 100000, 80000), 93333, ["net_varies"]),             # a low month is counted, and said
+])
+def test_a_month_well_above_the_others_is_left_out(pay, income, codes):
+    s = A.income(nets(*pay), 0)
+    assert s.facts["net_monthly_income"] == income and [n.code for n in s.notices] == codes
+
+def test_the_officer_can_count_a_month_only_with_a_reason_on_record():
+    a = nets(60000, 60000, 75000)
+    for bad in ("", "        ", "  ok    ", f"see {S.PAN}"):
+        with pytest.raises(A.ApplicationError):
+            A.count_month(a, "D3", bad, at=T0)
+    b = A.count_month(a, "D3", "Increment from December", at=T0)
+    s = A.income(b, 0)
+    assert s.facts["net_monthly_income"] == 65000 and [n.code for n in s.notices] == ["month_counted"]
+    assert "Increment from December" in s.notices[0].text
+    assert b.events[-1].kind == "month_counted" and b.events[-1].detail["reason"] == "Increment from December"
+    b = A.fill_income(b, 0, at=T0)
+    assert primary(b)["net_monthly_income"] == 65000
+    b = A.count_month(b, "D3", None, at=T0)                        # taken back: the filled figure goes with it
+    assert "net_monthly_income" not in primary(b) and A.income(b, 0).facts["net_monthly_income"] == 60000
+
+def test_a_reason_belongs_to_the_figures_it_was_given_for():
+    a = A.count_month(nets(60000, 60000, 75000), "D3", "Increment from December", at=T0)
+    same = A.confirm_document(a, "D3", a.documents[2].confirmed.model_dump(mode="json"), at=T0)
+    assert same.documents[2].count_reason == "Increment from December"
+    a = A.confirm_document(a, "D3", slip(net_pay=150_000, gross_pay=200_000), at=T0)
+    assert a.documents[2].count_reason is None and A.income(a, 0).facts["net_monthly_income"] == 60000
+
+def test_count_needs_a_confirmed_slip():
+    with pytest.raises(A.Refused, match="not confirmed"):
+        A.count_month(add(app(), slip()), "D1", "Increment from December", at=T0)
+
 # ------------------------------------------------------------------ taking back
 @pytest.mark.parametrize("how", ["discard", "correct"])
 def test_a_fact_leaves_the_file_with_the_document_behind_it(how):
@@ -216,7 +262,8 @@ def test_documents_are_frozen_with_the_file_and_tied_to_their_applicant():
     data = a.model_dump(mode="json") | {"state": "checked", "precheck": {"at": T0.isoformat(), "status": OK, "policy_version": "x", "report": {}}}
     frozen = A.Application.model_validate(data)
     for change in (lambda: add(frozen, slip(net_pay=1)), lambda: A.confirm_document(frozen, "D1", slip(), at=T0),
-                   lambda: A.discard_document(frozen, "D1", at=T0), lambda: A.fill_income(frozen, 0, at=T0)):
+                   lambda: A.discard_document(frozen, "D1", at=T0), lambda: A.fill_income(frozen, 0, at=T0),
+                   lambda: A.count_month(frozen, "D1", "Increment from December", at=T0)):
         with pytest.raises(A.Refused, match="can't be changed in state"):
             change()
 
@@ -289,6 +336,21 @@ def test_api_refusals_change_nothing_and_keep_no_image(c):
     for bad in (slip(net_pay=-1), slip(pay_month="Dec 2026"), slip() | {"pan": S.PAN}, {"employer": "x y"}):
         assert c.post(f"{u}/documents/D1/confirm", json={"version": a["version"], "fields": bad}).status_code == 422
     assert c.get(u).json() == a
+
+def test_api_count_a_month(c):
+    a = start(c)
+    u = f"/applications/{a['application_id']}"
+    for i, s in enumerate(SETS["S05"]["slips"]):
+        a = c.post(f"{u}/documents", params={"version": a["version"]}, content=image("S05", i)).json()
+        a = c.post(f"{u}/documents/D{i + 1}/confirm", json={"version": a["version"], "fields": s["fields"]}).json()
+    assert c.get(f"{u}/income/0").json()["facts"]["net_monthly_income"] == 83000
+    v = a["version"]
+    assert c.post(f"{u}/documents/D2/count", json={"version": v}).status_code == 422
+    assert c.post(f"{u}/documents/D2/count", json={"version": v, "reason": ""}).status_code == 422
+    assert c.post(f"{u}/documents/D2/count", json={"version": v - 1, "reason": "Paid every quarter"}).status_code == 409
+    assert c.get(u).json() == a
+    assert c.post(f"{u}/documents/D2/count", json={"version": v, "reason": "Paid every quarter"}).status_code == 200
+    assert c.get(f"{u}/income/0").json()["facts"]["net_monthly_income"] == 94666
 
 def test_images_on_disk(tmp_path):
     im = Images(tmp_path / "docs")

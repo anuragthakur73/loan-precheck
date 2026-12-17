@@ -17,8 +17,10 @@ DOC_CODE = "salary_slips_3m"
 MAX_SLIPS = 3
 # Home loan and LAP ask for the last 3 months' slips (DB-HL-024, DB-LAP-021), car loan for the latest (DB-VL-017).
 NEEDED = {"home_loan": 3, "lap": 3, "vehicle_loan": 1}
+# Both limits approved by Anurag, 17 Dec 2026.
 OLDEST_MONTHS = 3                                      # a slip's month is at most this many before the file's date
-VARIES_PCT = 10                                        # say so when a month is this far from the average (a notice only)
+VARIES_PCT = 10                                        # a month this far above the average is left out of it (bonus,
+                                                       # arrears) unless the officer gives a reason; below: a notice
 _IDENTITY = re.compile(r"[A-Z]{5}\d{4}[A-Z]|\d{4}[ -]?\d{4}[ -]?\d{4}", re.I)      # a PAN or an Aadhaar number
 
 class _Strict(BaseModel):
@@ -61,8 +63,17 @@ class Document(_Strict):
     confirmed_by: str | None = None
     confirmed_at: datetime.datetime | None = None
     corrected: dict[str, list[str]] = {}               # reader -> the fields the officer had to change
+    count_reason: str | None = Field(None, min_length=5, max_length=200,
+                                     description="Why a month well above the others is regular pay (e.g. increment)")
     filled: list[str] = []                             # facts in the loan file that rest on this slip
     ticked: bool = False                               # and whether it ticked "salary slips, 3 months"
+
+    @field_validator("count_reason")
+    @classmethod
+    def _reason_no_identity(cls, v):
+        if v and _IDENTITY.search(v):
+            raise ValueError("the reason looks like it holds a PAN or Aadhaar number")
+        return v
 
 class Note(_Strict):
     code: str
@@ -133,11 +144,24 @@ def summarise(docs: list[Document], product: str, as_on: datetime.date, applican
         elif joined and min(joined) > as_on:
             stop("joined_after_slip", f"the joining date {min(joined)} is after the file's date")
         if not problems:
-            avg = sum(x.net_pay for x in v) // len(v)  # rounded down to the rupee
+            # Bonus and arrears are not regular income (Anurag, 17 Dec 2026): a month more than VARIES_PCT above the
+            # average of all the slips is left out, unless the officer has recorded why it counts.
+            total, n = sum(x.net_pay for x in v), len(v)
+            high = [d for d in slips if d.confirmed.net_pay * n * 100 > (100 + VARIES_PCT) * total]
+            out = [d for d in high if not d.count_reason]
+            kept = [d.confirmed.net_pay for d in slips if d not in out]
+            avg = sum(kept) // len(kept)               # rounded down to the rupee
             facts["net_monthly_income"] = avg
-            if any(abs(x.net_pay - avg) * 100 > VARIES_PCT * avg for x in v):
-                say("net_varies", "net pay varies from month to month (bonus, arrears or leave?): "
-                    + ", ".join(f"{x.pay_month} {_rs(x.net_pay)}" for x in v) + f"; average {_rs(avg)}")
+            show = lambda ds: ", ".join(f"{d.confirmed.pay_month} {_rs(d.confirmed.net_pay)}" for d in ds)
+            if out:
+                say("month_left_out", f"well above the other months, so left out of the income (bonus or arrears?): "
+                    f"{show(out)}; income taken as {_rs(avg)}. To count it, record why it is regular pay")
+            for d in high:
+                if d.count_reason:
+                    say("month_counted", f"well above the other months, counted by the officer: {show([d])} ({d.count_reason})")
+            low = [d for d in slips if d.confirmed.net_pay * len(kept) * 100 < (100 - VARIES_PCT) * sum(kept)]
+            if low:
+                say("net_varies", f"well below the average (unpaid leave?), and counted: {show(low)}")
             if joined:
                 facts["current_employer_months"] = _months_between(min(joined), as_on)
             else:

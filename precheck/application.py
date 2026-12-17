@@ -54,7 +54,7 @@ class _Strict(BaseModel):
 class Event(_Strict):
     at: datetime.datetime
     kind: Literal["created", "file_updated", "state_changed", "precheck_paused", "precheck_recorded",
-                  "document_added", "document_confirmed", "document_discarded", "facts_filled"]
+                  "document_added", "document_confirmed", "document_discarded", "month_counted", "month_not_counted", "facts_filled"]
     by: Actor
     detail: dict[str, Any] = {}
 
@@ -228,8 +228,25 @@ def confirm_document(app: Application, doc_id: str, fields: dict, by: Actor = "o
         app = _withdraw(app, doc_id, by, at)
         doc = _doc(app, doc_id)
     corrected = {name: D.corrections(r, values) for name, r in doc.readings.items()}
-    new = doc.model_copy(update={"confirmed": values, "confirmed_by": by, "confirmed_at": at, "corrected": corrected})
+    new = doc.model_copy(update={"confirmed": values, "confirmed_by": by, "confirmed_at": at, "corrected": corrected,
+                                  "count_reason": doc.count_reason if doc.confirmed == values else None})
     return _with(app, by, at, "document_confirmed", {"document": doc_id, "corrected": corrected},
+                 documents=_docs_with(app, new), paused_run=None)
+
+def count_month(app: Application, doc_id: str, reason: str | None, by: Actor = "officer", at=None) -> Application:
+    """Count a month that stands well above the others (an increment, say), with the reason; None takes it back."""
+    at = at or _now()
+    _editable(app)
+    doc = _doc(app, doc_id)
+    if doc.confirmed is None:
+        raise Refused(f"{doc_id} is not confirmed yet")
+    reason = reason.strip() if reason is not None else None                         # so blanks fail the length check
+    if doc.filled and reason != doc.count_reason:
+        app = _withdraw(app, doc_id, by, at)
+        doc = _doc(app, doc_id)
+    new = doc.model_copy(update={"count_reason": reason})
+    return _with(app, by, at, "month_not_counted" if reason is None else "month_counted",
+                 {"document": doc_id} | ({"reason": reason} if reason else {}),
                  documents=_docs_with(app, new), paused_run=None)
 
 def discard_document(app: Application, doc_id: str, by: Actor = "officer", at=None) -> Application:
