@@ -19,12 +19,14 @@
 #   - a value read from a document enters the loan file only after the officer has confirmed every field of that
 #     document (fill_income uses the confirmed values and nothing else); when a document is discarded or its values
 #     corrected, or the file's date changes, the facts it had filled leave the file.
+#   - a pulled bureau report changes nothing in the file until the officer has decided every open loan on it; a pre-check
+#     can't run while a report is undecided, out of date, or leaves out a joint loan nobody counts (Week 15 S4, ADR-012).
 #   - every change is an event; a refused change raises ApplicationError and changes nothing.
 #   - no identity fields anywhere (LoanFile's DPDP guard, applied to the whole record too).
 import copy, datetime, sqlite3, threading, uuid
 from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from precheck import documents as D
+from precheck import bureau as B, documents as D
 from precheck.engine import OK, DEV
 from precheck.schema import LoanFile, Product, _identity_keys
 
@@ -54,7 +56,8 @@ class _Strict(BaseModel):
 class Event(_Strict):
     at: datetime.datetime
     kind: Literal["created", "file_updated", "state_changed", "precheck_paused", "precheck_recorded",
-                  "document_added", "document_confirmed", "document_discarded", "month_counted", "month_not_counted", "facts_filled"]
+                  "document_added", "document_confirmed", "document_discarded", "month_counted", "month_not_counted", "facts_filled",
+                  "bureau_pulled", "bureau_confirmed", "bureau_discarded"]
     by: Actor
     detail: dict[str, Any] = {}
 
@@ -77,7 +80,7 @@ class Application(_Strict):
     loan_file: dict                                    # a LoanFile in JSON mode; validated on every change
     facts_source: dict[str, FactSource] = {}           # leaf path ("applicants[0].credit_score") -> where it came from
     documents: list[D.Document] = []                   # readers' values and the officer's, kept apart (Week 15)
-    bureau: dict | None = None                         # Week 15
+    bureau: dict[Literal["0", "1", "2", "3"], B.Record] | None = None      # by applicant (Week 15 S4)
     precheck: Precheck | None = None
     paused_run: str | None = None                      # a pre-check waiting for the officer's answers (S4); cleared
                                                        # by any change to the file or the state
@@ -156,11 +159,12 @@ def update_file(app: Application, loan_file: dict, by: Actor = "officer", at=Non
     if new.get("file_id", app.application_id) != app.application_id or new.get("product", app.product) != app.product:
         raise ApplicationError("file_id and product are fixed by the application")
     new["file_id"], new["product"] = app.application_id, app.product
-    for i in {d.applicant for d in app.documents}:     # slips belong to an applicant by position in the file
+    records = app.bureau or {}
+    for i in {d.applicant for d in app.documents} | {int(k) for k in records}:       # both belong to an applicant by position
         theirs = new.get("applicants")
         if not isinstance(theirs, list) or len(theirs) <= i or theirs[i].get("role") != app.loan_file["applicants"][i]["role"]:
-            raise Refused(f"applicant {i} has salary slips on the application; discard them before removing or "
-                          "replacing the applicant")
+            what = "salary slips" if any(d.applicant == i for d in app.documents) else "a bureau report"
+            raise Refused(f"applicant {i} has {what} on the application; discard before removing or replacing the applicant")
     redated = any(d.filled for d in app.documents) and new.get("as_on") != app.loan_file["as_on"]
     if redated:                                        # worked out for the old date: they leave, to be filled again
         for p in {p for d in app.documents for p in d.filled}:
@@ -170,6 +174,12 @@ def update_file(app: Application, loan_file: dict, by: Actor = "officer", at=Non
                 new["applicants"][i].pop(k, None)
         if any(d.ticked for d in app.documents):
             new["documents"] = [c for c in new.get("documents", []) if c != D.DOC_CODE]
+    redated_bureau = [k for k, r in records.items() if r.confirmed_at] if new.get("as_on") != app.loan_file["as_on"] else []
+    for k in redated_bureau:                           # decided for the old date: to be confirmed again
+        old, mine = app.loan_file["applicants"][int(k)], new["applicants"][int(k)]
+        for f in _from_bureau(app, int(k)):
+            if mine.get(f) == old.get(f):
+                mine.pop(f, None)
     before, after = _leaves(app.loan_file), _leaves(new)
     changed = sorted(p for p in after if p not in before or before[p] != after[p])
     removed = sorted(p for p in before if p not in after)
@@ -179,12 +189,13 @@ def update_file(app: Application, loan_file: dict, by: Actor = "officer", at=Non
     docs = [d.model_copy(update={"filled": [], "ticked": False}) if redated else d for d in app.documents]
     return _with(app, by, at, "file_updated", {"changed": changed, "removed": removed, "source": source},
                  loan_file=new, facts_source={p: s.model_dump(mode="json") for p, s in fs.items()}, paused_run=None,
-                 documents=[d.model_dump(mode="json") for d in docs])
+                 documents=[d.model_dump(mode="json") for d in docs],
+                 bureau=_bureau_with(app, **{k: _undecided(records[k]) for k in redated_bureau}))
 
 # ------------------------------------------------------------------ documents (Week 15 S1, ADR-009)
 def _editable(app: Application):
     if app.state not in EDITABLE:
-        raise Refused(f"documents can't be changed in state {app.state!r}; send it back to documents_pending first")
+        raise Refused(f"documents and bureau reports can't be changed in state {app.state!r}; send it back to documents_pending first")
 
 def _doc(app: Application, doc_id: str) -> D.Document:
     for d in app.documents:
@@ -312,6 +323,117 @@ def fill_income(app: Application, applicant: int, by: Actor = "officer", at=None
     return _with(app, by, at, "facts_filled", {"documents": [d.id for d in docs], "facts": paths, "ticked": ticked},
                  documents=_docs_with(app, *new), facts_source=fs)
 
+# ------------------------------------------------------------------ credit bureau (Week 15 S4, ADR-012)
+def _undecided(rec: B.Record) -> B.Record:
+    return rec.model_copy(update={"decisions": [], "also": [], "confirmed_by": None, "confirmed_at": None})
+
+def _bureau_with(app: Application, **changed: B.Record | None) -> dict | None:
+    """The records with some replaced; None drops one."""
+    new = {**(app.bureau or {}), **changed}
+    return {k: r.model_dump(mode="json") for k, r in new.items() if r is not None} or None
+
+def _from_bureau(app: Application, applicant: int) -> list[str]:
+    """The facts of this applicant that still stand as the bureau step filled them; one the officer typed over is his."""
+    out = []
+    for f in B.FILLS:
+        base = f"applicants[{applicant}].{f}"
+        held = [s.source for p, s in app.facts_source.items() if p == base or p.startswith(base + "[")]
+        if held and set(held) == {"bureau"}:
+            out.append(f)
+    return out
+
+def _record(app: Application, applicant: int) -> B.Record:
+    rec = (app.bureau or {}).get(str(applicant))
+    if rec is None:
+        raise ApplicationError(f"no bureau report for applicant {applicant}")
+    return rec
+
+def _take_back(app: Application, applicant: int, by: Actor, at) -> Application:
+    lf = copy.deepcopy(app.loan_file)
+    for f in _from_bureau(app, applicant):
+        lf["applicants"][applicant].pop(f, None)
+    return update_file(app, lf, by, at)
+
+def add_bureau(app: Application, applicant: int, report: B.Report, by: Actor = "officer", at=None) -> Application:
+    """A pulled report, in place of any earlier one. Nothing reaches the loan file; what the earlier one filled leaves it."""
+    at = at or _now()
+    _editable(app)
+    if not 0 <= applicant < len(app.loan_file["applicants"]):
+        raise ApplicationError(f"no applicant {applicant} on this application")
+    old = (app.bureau or {}).get(str(applicant))
+    if old and old.confirmed_at:
+        app = _take_back(app, applicant, by, at)
+    return _with(app, by, at, "bureau_pulled", {"applicant": applicant, "source": report.source, "case": report.case,
+                                                "pulled_on": report.pulled_on.isoformat(), "replaces": old is not None},
+                 bureau=_bureau_with(app, **{str(applicant): B.Record(report=report, pulled_at=at)}), paused_run=None)
+
+def confirm_bureau(app: Application, applicant: int, decisions: list[dict], also: list[dict] | None = None,
+                   by: Actor = "officer", at=None) -> Application:
+    """The officer's decision on every open loan; the score, EMIs, loans and card outstanding then go into the file."""
+    at = at or _now()
+    _editable(app)
+    rec = _record(app, applicant)
+    try:
+        mine = [B.Decision.model_validate(d) for d in decisions]
+        extra = [B.ExistingLoan.model_validate(x) for x in also or []]
+    except ValueError as e:
+        raise ApplicationError(str(e)) from None
+    if s := B.stale(rec.report, datetime.date.fromisoformat(app.loan_file["as_on"])):
+        raise Refused(s)
+    others = {int(k): r for k, r in app.bureau.items() if k != str(applicant)}
+    if wrong := B.problems(rec, mine, applicant, others, app.loan_file["loan"].get("purpose")):
+        raise ApplicationError("; ".join(wrong))
+    new_facts = B.facts(rec, mine, extra)
+    if "existing_emis" not in _from_bureau(app, applicant) and (
+            lost := B.unaccounted(rec, mine, extra, app.loan_file["applicants"][applicant])):
+        raise ApplicationError(f"{lost}; add the loan the report doesn't show, or clear the typed figure first")
+    lf = copy.deepcopy(app.loan_file)
+    for f in B.FILLS:
+        lf["applicants"][applicant].pop(f, None)
+    lf["applicants"][applicant].update(new_facts)
+    app = update_file(app, lf, by, at, source="bureau")
+    fs = {p: v.model_dump(mode="json") for p, v in app.facts_source.items()}
+    for p in fs:                                       # same value as before: now backed by the report all the same
+        if any(p == (b := f"applicants[{applicant}].{f}") or p.startswith(b + "[") for f in B.FILLS):
+            fs[p] = FactSource(source="bureau", by=by, at=at).model_dump(mode="json")
+    new = rec.model_copy(update={"decisions": mine, "also": extra, "confirmed_by": by, "confirmed_at": at})
+    emi = {a.ref: a.emi for a in rec.report.loans()}
+    return _with(app, by, at, "bureau_confirmed",
+                 {"applicant": applicant, "counted": sorted(new.counted()),
+                  "left_out": {d.ref: d.leave_out for d in mine if d.leave_out},
+                  "emi_changed": {d.ref: {"report": emi[d.ref], "used": d.emi} for d in mine if d.emi and d.emi != emi[d.ref]},
+                  "not_on_report": len(extra)},
+                 bureau=_bureau_with(app, **{str(applicant): new}), facts_source=fs)
+
+def discard_bureau(app: Application, applicant: int, by: Actor = "officer", at=None) -> Application:
+    at = at or _now()
+    _editable(app)
+    if _record(app, applicant).confirmed_at:
+        app = _take_back(app, applicant, by, at)
+    return _with(app, by, at, "bureau_discarded", {"applicant": applicant},
+                 bureau=_bureau_with(app, **{str(applicant): None}), paused_run=None)
+
+def bureau_summary(app: Application, applicant: int) -> B.Summary:
+    people = app.loan_file["applicants"]
+    return B.summarise(_record(app, applicant), people[applicant], datetime.date.fromisoformat(app.loan_file["as_on"]), len(people) - 1)
+
+def bureau_open(app: Application) -> list[str]:
+    """What must be settled on the bureau reports before a pre-check. A report that was pulled can't simply be ignored."""
+    out, records = [], {int(k): r for k, r in (app.bureau or {}).items()}
+    for i, r in sorted(records.items()):
+        if r.confirmed_at is None:
+            out.append(f"applicant {i}: the bureau report is waiting for the officer's decisions (or discard it)")
+        elif s := B.stale(r.report, datetime.date.fromisoformat(app.loan_file["as_on"])):
+            out.append(f"applicant {i}: {s}")
+        for d in r.decisions:
+            if d.leave_out == "on_other_applicant" and not any(d.ref in o.counted() for j, o in records.items() if j != i):
+                out.append(f"applicant {i}: {d.ref} was left out as counted with another applicant, and no longer is")
+    return out
+
+def _settled(app: Application):
+    if wrong := bureau_open(app):
+        raise Refused("; ".join(wrong))
+
 def move(app: Application, to: str, by: Actor = "officer", at=None, reason: str | None = None) -> Application:
     """A plain state change. checked is reached only through record_precheck."""
     at = at or _now()
@@ -321,6 +443,8 @@ def move(app: Application, to: str, by: Actor = "officer", at=None, reason: str 
         raise Refused(f"can't move from {app.state!r} to {to!r}")
     if to == "ready_to_submit" and app.precheck.status not in SUBMITTABLE:
         raise Refused(f"can't submit: the last pre-check says {app.precheck.status!r}")
+    if to == "ready_for_precheck":
+        _settled(app)
     extra = {"precheck": None} if to == "documents_pending" else {}
     detail = {"from": app.state, "to": to} | ({"reason": reason[:200]} if reason else {})
     return _with(app, by, at, "state_changed", detail, state=to, paused_run=None, **extra)
@@ -339,6 +463,7 @@ def record_precheck(app: Application, report: dict, by: Actor = "officer", at=No
         raise Refused(f"a pre-check runs only in {sorted(CHECKABLE)}, not {app.state!r}")
     if report.get("file_id") != app.application_id:
         raise ApplicationError("the report is for another file")
+    _settled(app)
     pc = Precheck(at=at, status=report["status"], policy_version=report.get("policy_version"), report=report)
     return _with(app, by, at, "precheck_recorded",
                  {"from": app.state, "status": pc.status, "policy_version": pc.policy_version},

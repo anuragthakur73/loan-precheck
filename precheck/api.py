@@ -16,6 +16,10 @@
 #   DELETE /applications/{id}/documents/{doc}?version=        -> the record; facts it had filled leave the file too
 #   GET    /applications/{id}/income/{applicant}              what the confirmed slips would fill, and what stops them
 #   POST   /applications/{id}/income/{applicant}/fill {version} -> the record; facts sourced to the slips
+#   POST   /applications/{id}/bureau/{applicant} {version, case?}  -> the record; pulls a report from the MOCK bureau (S4)
+#   GET    /applications/{id}/bureau/{applicant}              the report, the open loans to decide, what to look at
+#   POST   /applications/{id}/bureau/{applicant}/confirm {version, decisions, also?} -> the record; facts sourced to the bureau
+#   DELETE /applications/{id}/bureau/{applicant}?version=     -> the record; facts it had filled leave the file too
 #
 # Errors: 404 no such application; 409 the state or version doesn't allow it (Refused: reload, or move the
 # application first); 422 the data is invalid (malformed file, identity field). A refused change changes nothing.
@@ -38,7 +42,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
-from precheck import application as A, documents as D, graph as G, readers as R
+from precheck import application as A, bureau as B, documents as D, graph as G, readers as R
 from precheck.flow import Rejected, _set
 from precheck.onea import HttpOneA, MaskUnavailable
 from precheck.rules import SnapshotRules
@@ -108,6 +112,15 @@ class Count(_In):
     version: int = Field(ge=1)
     reason: str | None = Field(description="Why this month is regular pay; null leaves it out again. No names")
 
+class Pull(_In):
+    version: int = Field(ge=1)
+    case: str | None = Field(None, max_length=40, description="A case in precheck/mock_bureau.json; else one picked by id")
+
+class Decide(_In):
+    version: int = Field(ge=1)
+    decisions: list[B.Decision] = Field(max_length=40, description="One for every open loan on the report")
+    also: list[B.ExistingLoan] = Field([], max_length=10, description="Loans the report doesn't show")
+
 class PrecheckOut(BaseModel):
     application: A.Application
     report: dict | None = None                         # when the pre-check finished
@@ -127,7 +140,7 @@ def _plain(x):
     return json.loads(json.dumps(x, default=str))      # dates -> ISO strings, as the CLI's --json prints them
 
 def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer=None,
-               images: Images | None = None, readers: dict | None = None) -> FastAPI:
+               images: Images | None = None, readers: dict | None = None, bureau=None) -> FastAPI:
     if store is None:
         LOGS.mkdir(exist_ok=True)
         images = images or Images(pathlib.Path(os.environ.get("LOANPRECHECK_IMAGES", str(IMAGES))))
@@ -143,6 +156,7 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         onea = HttpOneA(os.environ["LOANPRECHECK_1A"])
     images = images or Images()
     readers = R.from_env() if readers is None else readers
+    bureau = bureau or B.MockBureau()
     rules = rules or SnapshotRules()
     graph = G.build(rules, checkpointer, onea)
     api = FastAPI(title="loan-precheck applications", version="0.2 (Project 2, Week 15)",
@@ -269,6 +283,45 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         _applicant(cur, applicant)
         return _save(lambda: A.fill_income(cur, applicant), cur, body.version)
 
+    # -------------------------------------------------------------- credit bureau, mock (Week 15 S4)
+    def _reported(cur: A.Application, i: int):
+        _applicant(cur, i)
+        if str(i) not in (cur.bureau or {}):
+            raise HTTPException(404, f"no bureau report for applicant {i} on {cur.application_id}")
+
+    @api.post("/applications/{aid}/bureau/{applicant}", status_code=201, response_model=A.Application)
+    def pull(aid: str, applicant: int, body: Pull):
+        cur = _get(aid)
+        _applicant(cur, applicant)
+        def go():
+            on = datetime.date.fromisoformat(cur.loan_file["as_on"])       # the mock's reports are dated as the file
+            return A.add_bureau(cur, applicant, bureau.pull(aid, applicant, on, body.case))
+        try:
+            return _save(go, cur, body.version)
+        except B.Unavailable as e:
+            raise HTTPException(503, str(e)) from None
+        except KeyError as e:
+            raise HTTPException(422, f"the mock bureau has no case {e}; it has: {', '.join(sorted(bureau.cases))}") from None
+
+    @api.get("/applications/{aid}/bureau/{applicant}", response_model=B.Summary)
+    def bureau_report(aid: str, applicant: int):
+        cur = _get(aid)
+        _reported(cur, applicant)
+        return A.bureau_summary(cur, applicant)
+
+    @api.post("/applications/{aid}/bureau/{applicant}/confirm", response_model=A.Application)
+    def decide(aid: str, applicant: int, body: Decide):
+        cur = _get(aid)
+        _reported(cur, applicant)
+        return _save(lambda: A.confirm_bureau(cur, applicant, [d.model_dump() for d in body.decisions],
+                                              [x.model_dump() for x in body.also]), cur, body.version)
+
+    @api.delete("/applications/{aid}/bureau/{applicant}", response_model=A.Application)
+    def drop_report(aid: str, applicant: int, version: int = Query(ge=1)):
+        cur = _get(aid)
+        _reported(cur, applicant)
+        return _save(lambda: A.discard_bureau(cur, applicant), cur, version)
+
     def _finish(cur: A.Application, run: str, out: dict) -> PrecheckOut:
         """The graph stopped: either it asks the officer again, or the report is ready."""
         q = G.paused(graph, run)
@@ -302,6 +355,8 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
                                      "reload and retry")
         if cur.state not in A.CHECKABLE:
             raise HTTPException(409, f"a pre-check runs only in {sorted(A.CHECKABLE)}, not {cur.state!r}")
+        if wrong := A.bureau_open(cur):
+            raise HTTPException(409, "; ".join(wrong))
 
     @api.post("/applications/{aid}/precheck", response_model=PrecheckOut)
     def precheck(aid: str, body: PrecheckRun):

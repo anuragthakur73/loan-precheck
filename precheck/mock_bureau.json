@@ -1,0 +1,30 @@
+{
+ "about": "Invented bureau reports for the mock bureau (Week 15 S4, ADR-012). No real person, lender or account. refs are made up.",
+ "cases": {
+  "clean": {"says": "good score, no loans", "score": 780, "accounts": []},
+  "two_loans": {"says": "a car loan and a personal loan running, one closed loan", "score": 760, "accounts": [
+    {"ref": "AC-CAR01", "kind": "car", "holder": "single", "status": "open", "emi": 12000, "outstanding": 310000},
+    {"ref": "AC-PER01", "kind": "personal", "holder": "single", "status": "open", "emi": 20000, "outstanding": 420000},
+    {"ref": "AC-TWO01", "kind": "two_wheeler", "holder": "single", "status": "closed", "emi": 2800, "outstanding": 0}]},
+  "no_history": {"says": "new to credit", "score": -1, "accounts": []},
+  "cards": {"says": "score just under 700, two cards and a small loan", "score": 690, "accounts": [
+    {"ref": "AC-CRD01", "kind": "credit_card", "holder": "single", "status": "open", "emi": null, "outstanding": 62000},
+    {"ref": "AC-CRD02", "kind": "credit_card", "holder": "single", "status": "open", "emi": null, "outstanding": 18000},
+    {"ref": "AC-TWO02", "kind": "two_wheeler", "holder": "single", "status": "open", "emi": 3200, "outstanding": 41000}]},
+  "emi_missing": {"says": "a running loan the lender reported without its EMI", "score": 765, "accounts": [
+    {"ref": "AC-EDU01", "kind": "education", "holder": "single", "status": "open", "emi": null, "outstanding": 540000}]},
+  "overdue": {"says": "weak score, payment 45 days late", "score": 655, "accounts": [
+    {"ref": "AC-PER02", "kind": "personal", "holder": "single", "status": "open", "emi": 9500, "outstanding": 160000, "days_past_due": 45}]},
+  "reported_twice": {"says": "a home loan moved to another lender; both still report it", "score": 748, "accounts": [
+    {"ref": "AC-HOM01", "kind": "home", "holder": "single", "status": "open", "emi": 24500, "outstanding": 2360000},
+    {"ref": "AC-HOM02", "kind": "home", "holder": "single", "status": "open", "emi": 24500, "outstanding": 2410000}]},
+  "guarantor": {"says": "own loan, and guarantor on someone else's", "score": 755, "accounts": [
+    {"ref": "AC-CAR02", "kind": "car", "holder": "single", "status": "open", "emi": 8700, "outstanding": 205000},
+    {"ref": "AC-BUS01", "kind": "business", "holder": "guarantor", "status": "open", "emi": 31000, "outstanding": 1480000}]},
+  "joint_husband": {"says": "joint home loan with the spouse (joint_wife), and a car loan", "score": 772, "accounts": [
+    {"ref": "AC-JNT01", "kind": "home", "holder": "joint", "status": "open", "emi": 18000, "outstanding": 1650000},
+    {"ref": "AC-CAR03", "kind": "car", "holder": "single", "status": "open", "emi": 9000, "outstanding": 240000}]},
+  "joint_wife": {"says": "the same joint home loan, weak score", "score": 688, "accounts": [
+    {"ref": "AC-JNT01", "kind": "home", "holder": "joint", "status": "open", "emi": 18000, "outstanding": 1650000}]}
+ }
+}
