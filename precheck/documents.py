@@ -49,6 +49,12 @@ class Reading(_Strict):
     net_pay: int | None = None
     gross_pay: int | None = None
     date_of_joining: str | None = Field(None, max_length=20)
+    by: str | None = Field(None, max_length=80)        # model or engine, and prompt or rules version (Week 15 S2)
+    error: str | None = Field(None, max_length=200)    # why nothing was read; the five fields are then blank
+    ms: int | None = None
+    tokens_in: int | None = None
+    tokens_out: int | None = None
+    cost_usd: float | None = None
 
 class Document(_Strict):
     id: str = Field(pattern=r"^D\d{1,4}$")

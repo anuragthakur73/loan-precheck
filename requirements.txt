@@ -1,15 +1,17 @@
 # Lock file, Python 3.12 (same pins as bank-policy-qa where shared). Week 7 S4; Week 8 S1 adds LangGraph + SQLite checkpointer.
 # Week 14 S3 (Project 2): FastAPI + uvicorn for the application service, same pins as bank-policy-qa.
-# Week 15 S1: Pillow draws the synthetic salary slips.
+# Week 15 S1: Pillow draws the synthetic salary slips. S2: anthropic (same pins as bank-policy-qa) for the model reader.
 aiosqlite==0.22.1
 annotated-doc==0.0.7
 annotated-types==0.8.0
+anthropic==2.10.0
 anyio==4.16.0
 certifi==2026.10.23
 charset-normalizer==3.5.2
 click==8.5.1
 colorama==0.4.6
 distro==1.9.0
+docstring_parser==0.18.0
 fastapi==0.162.5
 h11==0.16.0
 httpcore==1.0.9
@@ -19,6 +21,7 @@ httpx-sse==0.4.3
 httpx2==2.16.2
 idna==3.20
 iniconfig==2.3.1
+jiter==0.19.0
 jsonpatch==1.47
 jsonpointer==3.12
 langchain-core==1.8.3

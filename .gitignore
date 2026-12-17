@@ -6,3 +6,4 @@ logs/
 /reports/
 /build/
 /web/node_modules/
+KILL_SWITCH*

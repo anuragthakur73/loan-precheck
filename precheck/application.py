@@ -211,7 +211,7 @@ def add_document(app: Application, applicant: int, sha256: str, media_type: str,
     doc = D.Document(id=f"D{n}", applicant=applicant, added_at=at, sha256=sha256, media_type=media_type, size=size,
                      readings=readings or {})
     return _with(app, by, at, "document_added", {"document": doc.id, "type": doc.type, "applicant": applicant,
-                                                 "readers": sorted(doc.readings)},
+                                                 "readers": {k: r.error or "read" for k, r in sorted(doc.readings.items())}},
                  documents=[d.model_dump(mode="json") for d in app.documents] + [doc.model_dump(mode="json")],
                  paused_run=None)
 
@@ -227,7 +227,7 @@ def confirm_document(app: Application, doc_id: str, fields: dict, by: Actor = "o
     if doc.filled and doc.confirmed != values:
         app = _withdraw(app, doc_id, by, at)
         doc = _doc(app, doc_id)
-    corrected = {name: D.corrections(r, values) for name, r in doc.readings.items()}
+    corrected = {name: D.corrections(r, values) for name, r in doc.readings.items() if not r.error}  # a failed read is not a misread
     new = doc.model_copy(update={"confirmed": values, "confirmed_by": by, "confirmed_at": at, "corrected": corrected,
                                   "count_reason": doc.count_reason if doc.confirmed == values else None})
     return _with(app, by, at, "document_confirmed", {"document": doc_id, "corrected": corrected},

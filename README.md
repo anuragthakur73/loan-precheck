@@ -102,7 +102,8 @@ Design decisions are in [docs/adr](docs/adr/): [001](docs/adr/001-loan-file-sche
 [002](docs/adr/002-checks-deviations-status.md) checks and status · [003](docs/adr/003-langgraph-workflow.md) workflow ·
 [004](docs/adr/004-officer-report-and-eval.md) report and eval · [005](docs/adr/005-judgement-checks.md) judgement checks ·
 [006](docs/adr/006-options.md) options · [007](docs/adr/007-lap.md) LAP · [008](docs/adr/008-application-record.md) application record ·
-[009](docs/adr/009-salary-slips.md) salary slips (Project 2).
+[009](docs/adr/009-salary-slips.md) salary slips ·
+[010](docs/adr/010-model-reader.md) model reader (Project 2).
 
 ## 4. How well it works
 
@@ -168,6 +169,8 @@ Project 2 (started 12 Dec 2026, [ADR-008](docs/adr/008-application-record.md)): 
 uvicorn --factory precheck.api:create_app --host 127.0.0.1 --port 8100   # then http://127.0.0.1:8100/docs
 # /applications: create, fill, move; /applications/{id}/precheck: the same workflow, pause and answers included
 # /applications/{id}/documents: salary slips (synthetic only); the officer confirms each field, then fills the income
+# $env:LOANPRECHECK_READER = "model" first (and --env-file <.env with ANTHROPIC_API_KEY>) has Claude read each slip: the image is sent out
+python -m eval.slips                                  # the reader's accuracy on the 30 synthetic slips, once recorded live
 ```
 
 With 1A running (`uvicorn app.api:app` in `bank-policy-qa`), the same checks run live:
@@ -232,6 +235,7 @@ after a change to `golden/build.py` ([list of golden files and how to review one
 | `precheck/rules.py`, `rules_snapshot/` | Rules by product and date: saved from 1A, or live |
 | `precheck/report.py`, `docs/reports/` | The officer's report (Markdown + HTML); example reports, rebuilt and checked in CI |
 | `precheck/application.py`, `documents.py`, `api.py` | Project 2: the application record, salary slips with the officer-confirm step, the API |
+| `precheck/readers.py`, `slip_text.py`, `killswitch.py` | Project 2: the model reader, print to value, kill switches |
 | `slips/` | 30 synthetic salary slips with known values, built by `slips/build.py` |
 | `golden/` | 54 golden files built from `golden/build.py`; [list and review guide](golden/README.md) |
 | `banker/` | The banker set: files, expected results, live answers, results |

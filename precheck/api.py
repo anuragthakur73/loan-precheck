@@ -31,11 +31,13 @@
 #
 # Documents (Week 15 S1, ADR-009): images are kept in logs/documents/, outside the record, and deleted when discarded.
 # A document works with no reader at all: the officer types the five fields from the image. Synthetic slips only.
+# LOANPRECHECK_READER=model (S2, ADR-010) has Claude read each slip on upload - THE IMAGE LEAVES THIS PC. Off by default.
 import copy, datetime, hashlib, json, os, pathlib, sqlite3
 from typing import Any
 from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
-from precheck import application as A, documents as D, graph as G
+from precheck import application as A, documents as D, graph as G, readers as R
 from precheck.flow import Rejected, _set
 from precheck.onea import HttpOneA, MaskUnavailable
 from precheck.rules import SnapshotRules
@@ -124,7 +126,7 @@ def _plain(x):
     return json.loads(json.dumps(x, default=str))      # dates -> ISO strings, as the CLI's --json prints them
 
 def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer=None,
-               images: Images | None = None) -> FastAPI:
+               images: Images | None = None, readers: dict | None = None) -> FastAPI:
     if store is None:
         LOGS.mkdir(exist_ok=True)
         images = images or Images(pathlib.Path(os.environ.get("LOANPRECHECK_IMAGES", str(IMAGES))))
@@ -139,6 +141,7 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
     if onea is None and os.environ.get("LOANPRECHECK_1A"):
         onea = HttpOneA(os.environ["LOANPRECHECK_1A"])
     images = images or Images()
+    readers = R.from_env() if readers is None else readers
     rules = rules or SnapshotRules()
     graph = G.build(rules, checkpointer, onea)
     api = FastAPI(title="loan-precheck applications", version="0.2 (Project 2, Week 15)",
@@ -152,11 +155,14 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         return app
 
     def _save(change, current: A.Application, version: int) -> A.Application:
+        return _allowed(lambda: store.save(change(), current.version), current, version)
+
+    def _allowed(change, current: A.Application, version: int) -> A.Application:
         if version != current.version:
             raise HTTPException(409, f"{current.application_id} is at version {current.version}, not {version}; "
                                      "reload and retry")
         try:
-            return store.save(change(), current.version)
+            return change()
         except A.Refused as e:
             raise HTTPException(409, str(e)) from None
         except A.ApplicationError as e:
@@ -213,7 +219,11 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         if kind is None:
             raise HTTPException(415, "send a PNG or JPEG image")
         sha = hashlib.sha256(data).hexdigest()
-        new = _save(lambda: A.add_document(cur, applicant, sha, kind, len(data)), cur, version)
+        add = lambda readings=None: A.add_document(cur, applicant, sha, kind, len(data), readings)
+        if readers:                                    # refuse first: an upload that can't be kept is never sent to a model
+            _allowed(add, cur, version)
+        readings = {name: await run_in_threadpool(r.read, data, kind) for name, r in readers.items()}
+        new = _save(lambda: add(readings), cur, version)
         images.put(aid, sha, data)                     # after the save: a refused upload leaves no image behind
         return new
 
