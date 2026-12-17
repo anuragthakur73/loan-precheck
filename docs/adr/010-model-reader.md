@@ -1,6 +1,7 @@
 # ADR-010: The model reader for salary slips (Project 2)
 
-Date: 17 Dec 2026 · Status: proposed (Week 15 S2); **accuracy not measured yet, waiting for the first live run** · Builds on ADR-009
+Date: 17 Dec 2026 · Status: accepted (Week 15 S2); first live run 17 Dec 2026: 450 of 450 values right (30 slips,
+3 runs), USD 0.00025 a slip. Those slips turned out too easy to tell good from very good: see ADR-011 · Builds on ADR-009
 
 ## Context
 ADR-009 keeps a reader's values apart from the officer's. This adds the first reader: a model that looks at the image. The

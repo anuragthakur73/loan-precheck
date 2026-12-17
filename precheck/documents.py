@@ -7,7 +7,7 @@
 #
 # Five fields per slip, nothing else. A slip also prints the employee's name and PAN; a reader that returns them is
 # refused (extra="forbid"), and the confirm step has nowhere to put them.
-import datetime, re
+import datetime, re, time
 from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from precheck.report import rupees as _rs
@@ -55,6 +55,16 @@ class Reading(_Strict):
     tokens_in: int | None = None
     tokens_out: int | None = None
     cost_usd: float | None = None
+
+def _now() -> datetime.datetime:
+    return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+
+def _ms(t: float) -> int:
+    return int((time.perf_counter() - t) * 1000)
+
+def failed(why: str, **kw) -> Reading:
+    """A read that gave nothing, and why: the slip is kept and the officer types the fields."""
+    return Reading(at=_now(), error=why, **kw)
 
 class Document(_Strict):
     id: str = Field(pattern=r"^D\d{1,4}$")

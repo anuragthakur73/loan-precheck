@@ -110,6 +110,8 @@ def test_readers_are_off_unless_asked_for(monkeypatch):
     assert R.from_env() == {}
     monkeypatch.setenv("LOANPRECHECK_READER", "model")
     assert list(R.from_env()) == ["model"]
+    monkeypatch.setenv("LOANPRECHECK_READER", "model, ocr")
+    assert list(R.from_env()) == ["model", "ocr"]
     monkeypatch.setenv("LOANPRECHECK_READER", "modle")
     with pytest.raises(SystemExit, match="modle"):
         R.from_env()
@@ -202,21 +204,24 @@ def test_stale_prompt_is_said():
     assert "STALE" in E.show(rec, E.score(rec, EXP)) and "STALE" not in E.show(recording(), E.score(recording(), EXP))
 
 def test_record_keeps_every_reply_and_nothing_when_it_cannot_run(capsys, monkeypatch, tmp_path):
-    rec = E.record(R.ModelReader(Fake()), 2, EXP, "2026-12-17")
+    rec = E.record("model", R.ModelReader(Fake()), 2, EXP, "2026-12-17")
     assert len(rec["reads"]) == 30 and all(len(v) == 2 and v[0]["printed"] == PRINTED for v in rec["reads"].values())
-    assert rec["source"] == f"live: {R.MODEL}, recorded 2026-12-17"
+    assert rec["source"].startswith(f"live: {R.MODEL}, recorded 2026-12-17 on ")
     with pytest.raises(SystemExit, match="no API key"):
-        E.record(R.ModelReader(), 1, EXP, "2026-12-17")
+        E.record("model", R.ModelReader(), 1, EXP, "2026-12-17")
     with pytest.raises(SystemExit, match="every call failed"):
-        E.record(R.ModelReader(Fake(boom=TimeoutError())), 1, EXP, "2026-12-17")
-    monkeypatch.setattr(E, "RECORDING", tmp_path / "none.json")
+        E.record("model", R.ModelReader(Fake(boom=TimeoutError())), 1, EXP, "2026-12-17")
+    monkeypatch.setattr(E, "load", lambda *a: None)
     E.main([])
-    assert "no accuracy figure" in capsys.readouterr().out
+    assert capsys.readouterr().out.count("no accuracy figure") == 4
 
-def test_the_committed_recording_is_live_and_holds_no_identity():
-    if not E.RECORDING.is_file():
-        pytest.skip("no live run recorded yet")
-    text = E.RECORDING.read_text(encoding="utf-8")
-    rec = json.loads(text)
-    assert rec["source"].startswith("live:") and S.PAN not in text and S.EMPLOYEE not in text
-    assert set(rec["reads"]) == {s["sha256"] for st in EXP["sets"].values() for s in st["slips"]}
+@pytest.mark.parametrize("which", list(E.SETS))
+@pytest.mark.parametrize("reader", list(R.READERS))
+def test_the_committed_recordings_are_live_complete_and_current(reader, which):
+    rec = E.load(reader, which)
+    if rec is None:
+        pytest.skip("not run yet")
+    assert rec["source"].startswith("live:") and rec["prompt_version"] == R.READERS[reader].version
+    assert set(rec["reads"]) == {s["sha256"] for st in E.expected(which)["sets"].values() for s in st["slips"]}
+    printed = json.dumps([x["printed"] for v in rec["reads"].values() for x in v])
+    assert S.PAN not in printed and S.EMPLOYEE not in printed            # what reaches the record; OCR's raw words do hold them

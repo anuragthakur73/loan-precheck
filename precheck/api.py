@@ -31,7 +31,8 @@
 #
 # Documents (Week 15 S1, ADR-009): images are kept in logs/documents/, outside the record, and deleted when discarded.
 # A document works with no reader at all: the officer types the five fields from the image. Synthetic slips only.
-# LOANPRECHECK_READER=model (S2, ADR-010) has Claude read each slip on upload - THE IMAGE LEAVES THIS PC. Off by default.
+# LOANPRECHECK_READER=model (S2, ADR-010) has Claude read each slip on upload - THE IMAGE LEAVES THIS PC. =ocr (S3, ADR-011)
+# reads it here with Tesseract; =model,ocr does both. Off by default.
 import copy, datetime, hashlib, json, os, pathlib, sqlite3
 from typing import Any
 from fastapi import FastAPI, HTTPException, Query, Request, Response

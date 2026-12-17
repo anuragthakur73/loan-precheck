@@ -1,0 +1,282 @@
+{
+ "as_on": "2027-01-15",
+ "synthetic": true,
+ "held_out_from": {
+  "ocr_rules": "ocr-v1",
+  "model_prompt": "slip-v1"
+ },
+ "sets": {
+  "H01": {
+   "layout": "D",
+   "look": "clean",
+   "facts": {
+    "net_monthly_income": 81000,
+    "current_employer_months": 67
+   },
+   "problems": [],
+   "notices": [],
+   "slips": [
+    {
+     "image": "held_out/H01-2026-10.png",
+     "sha256": "9c97f66d9625f19c7b61636c4879c5cd6292b34854dabbc56184d9154047cb9d",
+     "fields": {
+      "employer": "Model Infotech Pvt Ltd",
+      "pay_month": "2026-10",
+      "net_pay": 81000,
+      "gross_pay": 95000,
+      "date_of_joining": "2021-06-14"
+     }
+    },
+    {
+     "image": "held_out/H01-2026-11.png",
+     "sha256": "607b3964b44db89ef18afeed64b19568a202879183f22ed95c7a3e72a1a835ff",
+     "fields": {
+      "employer": "Model Infotech Pvt Ltd",
+      "pay_month": "2026-11",
+      "net_pay": 81000,
+      "gross_pay": 95000,
+      "date_of_joining": "2021-06-14"
+     }
+    },
+    {
+     "image": "held_out/H01-2026-12.png",
+     "sha256": "f37442ea76937e28b47a93745525d5c41c5abe422f36fc4d7354838ca47b43cd",
+     "fields": {
+      "employer": "Model Infotech Pvt Ltd",
+      "pay_month": "2026-12",
+      "net_pay": 81000,
+      "gross_pay": 95000,
+      "date_of_joining": "2021-06-14"
+     }
+    }
+   ]
+  },
+  "H02": {
+   "layout": "D",
+   "look": "shade",
+   "facts": {
+    "net_monthly_income": 45000,
+    "current_employer_months": 35
+   },
+   "problems": [],
+   "notices": [],
+   "slips": [
+    {
+     "image": "held_out/H02-2026-10.jpg",
+     "sha256": "e20bdb0a94b132e79cfac6784c3ee5b2d2861d6470767b6deb74f4835e79fd4f",
+     "fields": {
+      "employer": "Model Hospitality Ltd",
+      "pay_month": "2026-10",
+      "net_pay": 46000,
+      "gross_pay": 51000,
+      "date_of_joining": "2024-02-05"
+     }
+    },
+    {
+     "image": "held_out/H02-2026-11.jpg",
+     "sha256": "0f1c52c6190077aa63b29bd767b788bd708633c04b3cf187b7732b1fcc63f127",
+     "fields": {
+      "employer": "Model Hospitality Ltd",
+      "pay_month": "2026-11",
+      "net_pay": 46000,
+      "gross_pay": 51000,
+      "date_of_joining": "2024-02-05"
+     }
+    },
+    {
+     "image": "held_out/H02-2026-12.jpg",
+     "sha256": "40baf4e577f46b25c61a0231a430eb677635cf7971e135eb6e3eaa1272173154",
+     "fields": {
+      "employer": "Model Hospitality Ltd",
+      "pay_month": "2026-12",
+      "net_pay": 43000,
+      "gross_pay": 48000,
+      "date_of_joining": "2024-02-05"
+     }
+    }
+   ]
+  },
+  "H03": {
+   "layout": "E",
+   "look": "clean",
+   "facts": {
+    "net_monthly_income": 84000,
+    "current_employer_months": 205
+   },
+   "problems": [],
+   "notices": [],
+   "slips": [
+    {
+     "image": "held_out/H03-2026-10.png",
+     "sha256": "f3cee3a0db8224e05a3c5736446ef3329f996c7a642c1a66b1fd6d823530ebf4",
+     "fields": {
+      "employer": "Model State Transport Corporation",
+      "pay_month": "2026-10",
+      "net_pay": 84000,
+      "gross_pay": 98580,
+      "date_of_joining": "2009-12-01"
+     }
+    },
+    {
+     "image": "held_out/H03-2026-11.png",
+     "sha256": "6ed4452c1dbdd0b5fe28e5ecfd9b957a048cfe6fba4acbb473620329bb1b88c4",
+     "fields": {
+      "employer": "Model State Transport Corporation",
+      "pay_month": "2026-11",
+      "net_pay": 84000,
+      "gross_pay": 98580,
+      "date_of_joining": "2009-12-01"
+     }
+    },
+    {
+     "image": "held_out/H03-2026-12.png",
+     "sha256": "91721c2bb928306b6efeeb91eec8004bd75b636278ce03d2b0781ceb6de34040",
+     "fields": {
+      "employer": "Model State Transport Corporation",
+      "pay_month": "2026-12",
+      "net_pay": 84000,
+      "gross_pay": 98580,
+      "date_of_joining": "2009-12-01"
+     }
+    }
+   ]
+  },
+  "H04": {
+   "layout": "E",
+   "look": "fax",
+   "facts": {
+    "net_monthly_income": 67000,
+    "current_employer_months": 137
+   },
+   "problems": [],
+   "notices": [],
+   "slips": [
+    {
+     "image": "held_out/H04-2026-10.png",
+     "sha256": "103e98e9855cc0f83befb11605c86c4be413d6999f2a49909af009cfcb31179e",
+     "fields": {
+      "employer": "Model District Cooperative Bank",
+      "pay_month": "2026-10",
+      "net_pay": 67000,
+      "gross_pay": 76320,
+      "date_of_joining": "2015-07-27"
+     }
+    },
+    {
+     "image": "held_out/H04-2026-11.png",
+     "sha256": "ac2b01743647ef78d49cbfe7d4369fca46cccb13e6c21ac5af6fc18eb3a2e66c",
+     "fields": {
+      "employer": "Model District Cooperative Bank",
+      "pay_month": "2026-11",
+      "net_pay": 67000,
+      "gross_pay": 76320,
+      "date_of_joining": "2015-07-27"
+     }
+    },
+    {
+     "image": "held_out/H04-2026-12.png",
+     "sha256": "f95f542dc19735ca4058164f0d720034b0215e46a398831c33d51bc758e5f65b",
+     "fields": {
+      "employer": "Model District Cooperative Bank",
+      "pay_month": "2026-12",
+      "net_pay": 67000,
+      "gross_pay": 76320,
+      "date_of_joining": "2015-07-27"
+     }
+    }
+   ]
+  },
+  "H05": {
+   "layout": "F",
+   "look": "clean",
+   "facts": {
+    "net_monthly_income": 27280,
+    "current_employer_months": 50
+   },
+   "problems": [],
+   "notices": [],
+   "slips": [
+    {
+     "image": "held_out/H05-2026-10.png",
+     "sha256": "89b8f1e86d9fe0c2ae33283a781cb956c1cce29a23602824ecbc9cb28d9462e3",
+     "fields": {
+      "employer": "Anand Model Stores",
+      "pay_month": "2026-10",
+      "net_pay": 27280,
+      "gross_pay": 30000,
+      "date_of_joining": "2022-10-19"
+     }
+    },
+    {
+     "image": "held_out/H05-2026-11.png",
+     "sha256": "d1cb85a2dac5793a098ee899d21246ae6e1828f85166bc434325bcd1a2fb5fed",
+     "fields": {
+      "employer": "Anand Model Stores",
+      "pay_month": "2026-11",
+      "net_pay": 27280,
+      "gross_pay": 30000,
+      "date_of_joining": "2022-10-19"
+     }
+    },
+    {
+     "image": "held_out/H05-2026-12.png",
+     "sha256": "eb516ada8c5fd12a083adf7fcb8f67729c151fbe0eb4d7adf89071bd877c7201",
+     "fields": {
+      "employer": "Anand Model Stores",
+      "pay_month": "2026-12",
+      "net_pay": 27280,
+      "gross_pay": 30000,
+      "date_of_joining": "2022-10-19"
+     }
+    }
+   ]
+  },
+  "H06": {
+   "layout": "F",
+   "look": "fax",
+   "facts": {
+    "net_monthly_income": 44000,
+    "current_employer_months": 94
+   },
+   "problems": [],
+   "notices": [
+    "month_left_out"
+   ],
+   "slips": [
+    {
+     "image": "held_out/H06-2026-10.png",
+     "sha256": "7d0e35fcf2156d65dfe4d52db1f8d729c21efff9e8f4005a437d8809f3c7d939",
+     "fields": {
+      "employer": "Model Precision Works",
+      "pay_month": "2026-10",
+      "net_pay": 71000,
+      "gross_pay": 80000,
+      "date_of_joining": "2019-03-08"
+     }
+    },
+    {
+     "image": "held_out/H06-2026-11.png",
+     "sha256": "58c5ff0f085dbaf816270560c81bcba4843a72fa0825de5f5d1975f7aaa76048",
+     "fields": {
+      "employer": "Model Precision Works",
+      "pay_month": "2026-11",
+      "net_pay": 44000,
+      "gross_pay": 50000,
+      "date_of_joining": "2019-03-08"
+     }
+    },
+    {
+     "image": "held_out/H06-2026-12.png",
+     "sha256": "2bb410f66a94f96e8e219dd505485cb67e8c3d46aa163b1d050b17dd2869ecd8",
+     "fields": {
+      "employer": "Model Precision Works",
+      "pay_month": "2026-12",
+      "net_pay": 44000,
+      "gross_pay": 50000,
+      "date_of_joining": "2019-03-08"
+     }
+    }
+   ]
+  }
+ }
+}

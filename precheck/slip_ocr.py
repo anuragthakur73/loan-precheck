@@ -7,7 +7,7 @@
 # Change a rule = change RULES_VERSION and record again.
 import os, pathlib, re, shutil, subprocess, time
 from precheck import killswitch
-from precheck.documents import Reading
+from precheck.documents import Reading, _ms, _now, failed
 from precheck.slip_text import _NAME, money, month, values
 
 RULES_VERSION = "ocr-v1"
@@ -119,7 +119,6 @@ class OcrReader:
         return self._engine
 
     def read(self, image: bytes, media_type: str) -> Reading:
-        from precheck.readers import _ms, failed, _now
         self.last = self.last_lines = None
         own = self._run == self._tesseract
         if killswitch.off("ocr_reader"):
