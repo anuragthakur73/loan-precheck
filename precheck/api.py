@@ -9,6 +9,12 @@
 #   POST /applications/{id}/state           {version, to, reason?}             -> the record
 #   POST /applications/{id}/precheck        {version}                          -> report, or the officer's questions
 #   POST /applications/{id}/precheck/answers {version, run, answers}           -> report, or more questions
+#   POST   /applications/{id}/documents?version=&applicant=   the image as the body (PNG or JPEG) -> the record
+#   GET    /applications/{id}/documents/{doc}/image           the image, for the officer to read against
+#   POST   /applications/{id}/documents/{doc}/confirm {version, fields}  -> the record; the officer's five values
+#   DELETE /applications/{id}/documents/{doc}?version=        -> the record; facts it had filled leave the file too
+#   GET    /applications/{id}/income/{applicant}              what the confirmed slips would fill, and what stops them
+#   POST   /applications/{id}/income/{applicant}/fill {version} -> the record; facts sourced to the slips
 #
 # Errors: 404 no such application; 409 the state or version doesn't allow it (Refused: reload, or move the
 # application first); 422 the data is invalid (malformed file, identity field). A refused change changes nothing.
@@ -21,18 +27,50 @@
 # or null = not available yet). Answered facts are written into the loan file as typed by the officer; the report is
 # stored and the application moves to checked. Notes are masked by 1A first (LOANPRECHECK_1A=http://127.0.0.1:8000);
 # without 1A a file with notes is refused with 503 and nothing is processed (fail closed, as the CLI).
-import copy, datetime, json, os, pathlib, sqlite3
+#
+# Documents (Week 15 S1, ADR-009): images are kept in logs/documents/, outside the record, and deleted when discarded.
+# A document works with no reader at all: the officer types the five fields from the image. Synthetic slips only.
+import copy, datetime, hashlib, json, os, pathlib, sqlite3
 from typing import Any
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from precheck import application as A, graph as G
+from precheck import application as A, documents as D, graph as G
 from precheck.flow import Rejected, _set
 from precheck.onea import HttpOneA, MaskUnavailable
 from precheck.rules import SnapshotRules
 from precheck.schema import Product
 
 LOGS = pathlib.Path(__file__).resolve().parent.parent / "logs"
-DB, RUNS = LOGS / "applications.sqlite", LOGS / "precheck_runs.sqlite"
+DB, RUNS, IMAGES = LOGS / "applications.sqlite", LOGS / "precheck_runs.sqlite", LOGS / "documents"
+MAX_IMAGE = 5 * 1024 * 1024
+MAGIC = {b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg"}      # decided by content, not by what the caller says
+
+class Images:
+    """Document images, one file each; in memory when no folder is given (tests)."""
+    def __init__(self, folder: pathlib.Path | None = None):
+        self.folder, self._mem = folder, {}
+
+    def _path(self, aid: str, sha: str) -> pathlib.Path:
+        return self.folder / aid / sha                 # both are checked patterns, never caller text
+
+    def put(self, aid: str, sha: str, data: bytes):
+        if self.folder is None:
+            self._mem[aid, sha] = data
+        else:
+            self._path(aid, sha).parent.mkdir(parents=True, exist_ok=True)
+            self._path(aid, sha).write_bytes(data)
+
+    def get(self, aid: str, sha: str) -> bytes | None:
+        if self.folder is None:
+            return self._mem.get((aid, sha))
+        p = self._path(aid, sha)
+        return p.read_bytes() if p.exists() else None
+
+    def drop(self, aid: str, sha: str):
+        if self.folder is None:
+            self._mem.pop((aid, sha), None)
+        else:
+            self._path(aid, sha).unlink(missing_ok=True)
 
 class _In(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -58,6 +96,10 @@ class Answers(_In):
     run: str = Field(max_length=40)
     answers: dict[str, Any] = Field(description="question id -> value, or null if not available yet")
 
+class Confirm(_In):
+    version: int = Field(ge=1)
+    fields: D.SlipFields
+
 class PrecheckOut(BaseModel):
     application: A.Application
     report: dict | None = None                         # when the pre-check finished
@@ -76,9 +118,11 @@ class Line(BaseModel):
 def _plain(x):
     return json.loads(json.dumps(x, default=str))      # dates -> ISO strings, as the CLI's --json prints them
 
-def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer=None) -> FastAPI:
+def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer=None,
+               images: Images | None = None) -> FastAPI:
     if store is None:
         LOGS.mkdir(exist_ok=True)
+        images = images or Images(pathlib.Path(os.environ.get("LOANPRECHECK_IMAGES", str(IMAGES))))
         store = A.Store(os.environ.get("LOANPRECHECK_DB", str(DB)))
         if checkpointer is None:
             from langgraph.checkpoint.sqlite import SqliteSaver
@@ -89,11 +133,12 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         checkpointer = InMemorySaver()
     if onea is None and os.environ.get("LOANPRECHECK_1A"):
         onea = HttpOneA(os.environ["LOANPRECHECK_1A"])
+    images = images or Images()
     rules = rules or SnapshotRules()
     graph = G.build(rules, checkpointer, onea)
-    api = FastAPI(title="loan-precheck applications", version="0.1 (Project 2, Week 14)",
+    api = FastAPI(title="loan-precheck applications", version="0.2 (Project 2, Week 15)",
                   description="Demo Bank (fictional), synthetic files only. Never predicts the credit decision.")
-    api.state.store = store
+    api.state.store, api.state.images = store, images
 
     def _get(aid: str) -> A.Application:
         app = store.get(aid)
@@ -138,6 +183,69 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
     def change_state(aid: str, body: StateChange):
         cur = _get(aid)
         return _save(lambda: A.move(cur, body.to, reason=body.reason), cur, body.version)
+
+    # -------------------------------------------------------------- documents (Week 15 S1)
+    def _document(cur: A.Application, doc: str) -> D.Document:
+        found = next((d for d in cur.documents if d.id == doc), None)
+        if found is None:
+            raise HTTPException(404, f"no document {doc} on {cur.application_id}")
+        return found
+
+    def _applicant(cur: A.Application, i: int):
+        if not 0 <= i < len(cur.loan_file["applicants"]):
+            raise HTTPException(404, f"no applicant {i} on {cur.application_id}")
+
+    @api.post("/applications/{aid}/documents", status_code=201, response_model=A.Application)
+    async def add_document(aid: str, request: Request, version: int = Query(ge=1), applicant: int = Query(0, ge=0)):
+        cur = _get(aid)
+        _applicant(cur, applicant)
+        data = b""
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > MAX_IMAGE:
+                raise HTTPException(413, f"the image is over {MAX_IMAGE // 1024 // 1024} MB")
+        kind = next((k for m, k in MAGIC.items() if data.startswith(m)), None)
+        if kind is None:
+            raise HTTPException(415, "send a PNG or JPEG image")
+        sha = hashlib.sha256(data).hexdigest()
+        new = _save(lambda: A.add_document(cur, applicant, sha, kind, len(data)), cur, version)
+        images.put(aid, sha, data)                     # after the save: a refused upload leaves no image behind
+        return new
+
+    @api.get("/applications/{aid}/documents/{doc}/image")
+    def image(aid: str, doc: str):
+        d = _document(_get(aid), doc)
+        data = images.get(aid, d.sha256)
+        if data is None:
+            raise HTTPException(404, f"the image of {doc} is no longer stored")
+        return Response(data, media_type=d.media_type, headers={"X-Content-Type-Options": "nosniff",
+                                                                "Cache-Control": "no-store"})
+
+    @api.post("/applications/{aid}/documents/{doc}/confirm", response_model=A.Application)
+    def confirm(aid: str, doc: str, body: Confirm):
+        cur = _get(aid)
+        _document(cur, doc)
+        return _save(lambda: A.confirm_document(cur, doc, body.fields.model_dump(mode="json")), cur, body.version)
+
+    @api.delete("/applications/{aid}/documents/{doc}", response_model=A.Application)
+    def discard(aid: str, doc: str, version: int = Query(ge=1)):
+        cur = _get(aid)
+        d = _document(cur, doc)
+        new = _save(lambda: A.discard_document(cur, doc), cur, version)
+        images.drop(aid, d.sha256)
+        return new
+
+    @api.get("/applications/{aid}/income/{applicant}", response_model=D.Summary)
+    def income(aid: str, applicant: int):
+        cur = _get(aid)
+        _applicant(cur, applicant)
+        return A.income(cur, applicant)
+
+    @api.post("/applications/{aid}/income/{applicant}/fill", response_model=A.Application)
+    def fill(aid: str, applicant: int, body: PrecheckRun):
+        cur = _get(aid)
+        _applicant(cur, applicant)
+        return _save(lambda: A.fill_income(cur, applicant), cur, body.version)
 
     def _finish(cur: A.Application, run: str, out: dict) -> PrecheckOut:
         """The graph stopped: either it asks the officer again, or the report is ready."""

@@ -1,8 +1,8 @@
 # The application record (Project 2, Week 14 S2; design v0.3 section 5, ADR-008).
 #
 # An application is a case that moves a loan file from intake to "ready to submit". It wraps 1B's LoanFile unchanged
-# (the golden files stay valid) and adds: a state, where each fact came from, documents and a bureau report (empty
-# until Week 15), the last pre-check, and an event log that feeds the audit view (Week 16).
+# (the golden files stay valid) and adds: a state, where each fact came from, documents (Week 15 S1, ADR-009), a bureau
+# report (Week 15 S4), the last pre-check, and an event log that feeds the audit view (Week 16).
 #
 #   draft -> documents_pending -> ready_for_precheck -> checked -> ready_to_submit
 #                  ^                     |                 |
@@ -16,11 +16,15 @@
 #     which also clears the last pre-check (a report never describes a file other than the one on record).
 #   - a pre-check that pauses for missing facts is remembered (paused_run) until the officer answers; any other
 #     change cancels it, so answers always go to a run of the file on record.
+#   - a value read from a document enters the loan file only after the officer has confirmed every field of that
+#     document (fill_income uses the confirmed values and nothing else); when a document is discarded or its values
+#     corrected, or the file's date changes, the facts it had filled leave the file.
 #   - every change is an event; a refused change raises ApplicationError and changes nothing.
 #   - no identity fields anywhere (LoanFile's DPDP guard, applied to the whole record too).
 import copy, datetime, sqlite3, threading, uuid
 from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from precheck import documents as D
 from precheck.engine import OK, DEV
 from precheck.schema import LoanFile, Product, _identity_keys
 
@@ -49,7 +53,8 @@ class _Strict(BaseModel):
 
 class Event(_Strict):
     at: datetime.datetime
-    kind: Literal["created", "file_updated", "state_changed", "precheck_paused", "precheck_recorded"]
+    kind: Literal["created", "file_updated", "state_changed", "precheck_paused", "precheck_recorded",
+                  "document_added", "document_confirmed", "document_discarded", "facts_filled"]
     by: Actor
     detail: dict[str, Any] = {}
 
@@ -71,7 +76,7 @@ class Application(_Strict):
     state: State = "draft"
     loan_file: dict                                    # a LoanFile in JSON mode; validated on every change
     facts_source: dict[str, FactSource] = {}           # leaf path ("applicants[0].credit_score") -> where it came from
-    documents: list[dict] = []                         # Week 15
+    documents: list[D.Document] = []                   # readers' values and the officer's, kept apart (Week 15)
     bureau: dict | None = None                         # Week 15
     precheck: Precheck | None = None
     paused_run: str | None = None                      # a pre-check waiting for the officer's answers (S4); cleared
@@ -151,14 +156,144 @@ def update_file(app: Application, loan_file: dict, by: Actor = "officer", at=Non
     if new.get("file_id", app.application_id) != app.application_id or new.get("product", app.product) != app.product:
         raise ApplicationError("file_id and product are fixed by the application")
     new["file_id"], new["product"] = app.application_id, app.product
+    for i in {d.applicant for d in app.documents}:     # slips belong to an applicant by position in the file
+        theirs = new.get("applicants")
+        if not isinstance(theirs, list) or len(theirs) <= i or theirs[i].get("role") != app.loan_file["applicants"][i]["role"]:
+            raise Refused(f"applicant {i} has salary slips on the application; discard them before removing or "
+                          "replacing the applicant")
+    redated = any(d.filled for d in app.documents) and new.get("as_on") != app.loan_file["as_on"]
+    if redated:                                        # worked out for the old date: they leave, to be filled again
+        for p in {p for d in app.documents for p in d.filled}:
+            i, k = int(p[len("applicants["):p.index("]")]), p.rsplit(".", 1)[1]
+            held = app.facts_source.get(p)
+            if held and held.source != "typed" and new["applicants"][i].get(k) == app.loan_file["applicants"][i].get(k):
+                new["applicants"][i].pop(k, None)
+        if any(d.ticked for d in app.documents):
+            new["documents"] = [c for c in new.get("documents", []) if c != D.DOC_CODE]
     before, after = _leaves(app.loan_file), _leaves(new)
     changed = sorted(p for p in after if p not in before or before[p] != after[p])
     removed = sorted(p for p in before if p not in after)
     fs = {p: s for p, s in app.facts_source.items() if p in after}
     for p in changed:
         fs[p] = FactSource(source=source, by=by, at=at)
+    docs = [d.model_copy(update={"filled": [], "ticked": False}) if redated else d for d in app.documents]
     return _with(app, by, at, "file_updated", {"changed": changed, "removed": removed, "source": source},
-                 loan_file=new, facts_source={p: s.model_dump(mode="json") for p, s in fs.items()}, paused_run=None)
+                 loan_file=new, facts_source={p: s.model_dump(mode="json") for p, s in fs.items()}, paused_run=None,
+                 documents=[d.model_dump(mode="json") for d in docs])
+
+# ------------------------------------------------------------------ documents (Week 15 S1, ADR-009)
+def _editable(app: Application):
+    if app.state not in EDITABLE:
+        raise Refused(f"documents can't be changed in state {app.state!r}; send it back to documents_pending first")
+
+def _doc(app: Application, doc_id: str) -> D.Document:
+    for d in app.documents:
+        if d.id == doc_id:
+            return d
+    raise ApplicationError(f"no document {doc_id!r} on this application")
+
+def _docs_with(app: Application, *changed: D.Document) -> list[dict]:
+    new = {d.id: d for d in changed}
+    return [new.get(d.id, d).model_dump(mode="json") for d in app.documents]
+
+def add_document(app: Application, applicant: int, sha256: str, media_type: str, size: int,
+                 readings: dict[str, D.Reading] | None = None, by: Actor = "officer", at=None) -> Application:
+    """A salary slip for one applicant, with what the readers made of it. Nothing reaches the loan file here."""
+    at = at or _now()
+    _editable(app)
+    if not 0 <= applicant < len(app.loan_file["applicants"]):
+        raise ApplicationError(f"no applicant {applicant} on this application")
+    if any(d.sha256 == sha256 for d in app.documents):
+        raise Refused("this image is already on the application")
+    if sum(d.applicant == applicant for d in app.documents) >= D.MAX_SLIPS:
+        raise Refused(f"applicant {applicant} already has {D.MAX_SLIPS} salary slips; discard one first")
+    n = 1 + sum(e.kind == "document_added" for e in app.events)                     # a number is never used twice
+    doc = D.Document(id=f"D{n}", applicant=applicant, added_at=at, sha256=sha256, media_type=media_type, size=size,
+                     readings=readings or {})
+    return _with(app, by, at, "document_added", {"document": doc.id, "type": doc.type, "applicant": applicant,
+                                                 "readers": sorted(doc.readings)},
+                 documents=[d.model_dump(mode="json") for d in app.documents] + [doc.model_dump(mode="json")],
+                 paused_run=None)
+
+def confirm_document(app: Application, doc_id: str, fields: dict, by: Actor = "officer", at=None) -> Application:
+    """The officer's values for all five fields. Where they differ from a reader's, that is recorded as a correction."""
+    at = at or _now()
+    _editable(app)
+    doc = _doc(app, doc_id)
+    try:
+        values = D.SlipFields.model_validate(fields)
+    except ValueError as e:
+        raise ApplicationError(str(e)) from None
+    if doc.filled and doc.confirmed != values:
+        app = _withdraw(app, doc_id, by, at)
+        doc = _doc(app, doc_id)
+    corrected = {name: D.corrections(r, values) for name, r in doc.readings.items()}
+    new = doc.model_copy(update={"confirmed": values, "confirmed_by": by, "confirmed_at": at, "corrected": corrected})
+    return _with(app, by, at, "document_confirmed", {"document": doc_id, "corrected": corrected},
+                 documents=_docs_with(app, new), paused_run=None)
+
+def discard_document(app: Application, doc_id: str, by: Actor = "officer", at=None) -> Application:
+    at = at or _now()
+    _editable(app)
+    if _doc(app, doc_id).filled:
+        app = _withdraw(app, doc_id, by, at)
+    return _with(app, by, at, "document_discarded", {"document": doc_id},
+                 documents=[d.model_dump(mode="json") for d in app.documents if d.id != doc_id], paused_run=None)
+
+def _withdraw(app: Application, doc_id: str, by: Actor, at) -> Application:
+    """Take back what this document filled: a fact never stays on file after the document behind it has gone. A fact
+    the officer has since typed over is his, and stays."""
+    group = [d for d in app.documents if d.applicant == _doc(app, doc_id).applicant and d.filled]
+    source = D.source(group)
+    lf = copy.deepcopy(app.loan_file)
+    for path in group[0].filled:
+        held = app.facts_source.get(path)
+        if held and held.source == source:
+            lf["applicants"][group[0].applicant].pop(path.rsplit(".", 1)[1], None)
+    if any(d.ticked for d in app.documents):           # ticked for every earner, so one earner's going unticks it
+        lf["documents"] = [c for c in lf.get("documents", []) if c != D.DOC_CODE]
+    app = update_file(app, lf, by, at)
+    return app.model_copy(update={"documents": [
+        d.model_copy(update={"filled": [] if d in group else d.filled, "ticked": False}) for d in app.documents]})
+
+def income(app: Application, applicant: int) -> D.Summary:
+    """What this applicant's confirmed slips would put in the file, and what stops them."""
+    if not 0 <= applicant < len(app.loan_file["applicants"]):
+        raise ApplicationError(f"no applicant {applicant} on this application")
+    return D.summarise([d for d in app.documents if d.applicant == applicant], app.product,
+                       datetime.date.fromisoformat(app.loan_file["as_on"]), app.loan_file["applicants"][applicant])
+
+def fill_income(app: Application, applicant: int, by: Actor = "officer", at=None) -> Application:
+    """Put the income facts from the confirmed slips into the loan file, each with the slips as its source."""
+    at = at or _now()
+    _editable(app)
+    s = income(app, applicant)
+    if not s.ready:
+        raise Refused("the slips can't fill the file: " + "; ".join(p.text for p in s.problems))
+    docs = [d for d in app.documents if d.applicant == applicant]
+    lf = copy.deepcopy(app.loan_file)
+    lf["applicants"][applicant].update(s.facts)
+    # Home loan and LAP list "salary slips, 3 months" once for the whole file, so it is ticked only when every
+    # salaried earner's slips are in. A car loan's "income proof" also needs Form 16 or ITR: the officer ticks it.
+    earners = [i for i, a in enumerate(lf["applicants"])
+               if a.get("type") == "salaried" and (a["role"] == "primary" or a.get("income_counted", True))]
+    done = {d.applicant for d in app.documents if d.filled} | {applicant}
+    codes = lf.setdefault("documents", [])
+    ticked = app.product != "vehicle_loan" and D.DOC_CODE not in codes and set(earners) <= done
+    if ticked:
+        codes.append(D.DOC_CODE)
+    paths = [f"applicants[{applicant}].{k}" for k in s.facts]
+    was, checklist = any(d.ticked for d in docs), app.facts_source.get("documents")
+    app = update_file(app, lf, by, at, source=D.source(docs))
+    # facts that already held the same value don't show up as changed; they are now backed by the slips all the same
+    fs = {p: v.model_dump(mode="json") for p, v in app.facts_source.items()}
+    for p in paths:
+        fs[p] = FactSource(source=D.source(docs), by=by, at=at).model_dump(mode="json")
+    if checklist:                                      # the checklist stays the officer's; the tick is in the event
+        fs["documents"] = checklist.model_dump(mode="json")
+    new = [d.model_copy(update={"filled": paths, "ticked": ticked or was}) for d in docs]
+    return _with(app, by, at, "facts_filled", {"documents": [d.id for d in docs], "facts": paths, "ticked": ticked},
+                 documents=_docs_with(app, *new), facts_source=fs)
 
 def move(app: Application, to: str, by: Actor = "officer", at=None, reason: str | None = None) -> Application:
     """A plain state change. checked is reached only through record_precheck."""

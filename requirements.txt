@@ -1,5 +1,6 @@
 # Lock file, Python 3.12 (same pins as bank-policy-qa where shared). Week 7 S4; Week 8 S1 adds LangGraph + SQLite checkpointer.
 # Week 14 S3 (Project 2): FastAPI + uvicorn for the application service, same pins as bank-policy-qa.
+# Week 15 S1: Pillow draws the synthetic salary slips.
 aiosqlite==0.22.1
 annotated-doc==0.0.7
 annotated-types==0.8.0
@@ -32,6 +33,7 @@ opentelemetry-api==1.45.2
 orjson==3.13.0
 ormsgpack==1.13.1
 packaging==26.3
+pillow==13.0.0
 pluggy==1.7.0
 pydantic==2.14.3
 pydantic-settings==2.16.3
