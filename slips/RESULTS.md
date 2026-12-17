@@ -22,7 +22,7 @@ Written by `python -m eval.slips --write` from the recordings; do not edit. Synt
 | **If the officer accepted everything: sets with a wrong figure in the file** | **0 of 18** | **0 of 6** |
 | Sets he would have to type something in | 0 | 6 |
 | Cost a slip (USD) | 0.00023 | 0 |
-| Median time a slip | 1.1 s | 0.2 s |
+| Median time a slip | 1.2 s | 0.2 s |
 | Does the image leave the machine? | yes, name and PAN included | no |
 
 **Why OCR leaves blanks (one run):** of 52 blanks, Tesseract had read the value in 39, and the rules did not know its label or did not trust it. In the other 13 it could not read the value.
