@@ -163,7 +163,7 @@ def update_file(app: Application, loan_file: dict, by: Actor = "officer", at=Non
     for i in {d.applicant for d in app.documents} | {int(k) for k in records}:       # both belong to an applicant by position
         theirs = new.get("applicants")
         if not isinstance(theirs, list) or len(theirs) <= i or theirs[i].get("role") != app.loan_file["applicants"][i]["role"]:
-            what = "salary slips" if any(d.applicant == i for d in app.documents) else "a bureau report"
+            what = "documents" if any(d.applicant == i for d in app.documents) else "a bureau report"
             raise Refused(f"applicant {i} has {what} on the application; discard before removing or replacing the applicant")
     redated = any(d.filled for d in app.documents) and new.get("as_on") != app.loan_file["as_on"]
     if redated:                                        # worked out for the old date: they leave, to be filled again
@@ -172,8 +172,8 @@ def update_file(app: Application, loan_file: dict, by: Actor = "officer", at=Non
             held = app.facts_source.get(p)
             if held and held.source != "typed" and new["applicants"][i].get(k) == app.loan_file["applicants"][i].get(k):
                 new["applicants"][i].pop(k, None)
-        if any(d.ticked for d in app.documents):
-            new["documents"] = [c for c in new.get("documents", []) if c != D.DOC_CODE]
+        codes = {D.KINDS[d.type][3] for d in app.documents if d.ticked}
+        new["documents"] = [c for c in new.get("documents", []) if c not in codes]
     redated_bureau = [k for k, r in records.items() if r.confirmed_at] if new.get("as_on") != app.loan_file["as_on"] else []
     for k in redated_bureau:                           # decided for the old date: to be confirmed again
         old, mine = app.loan_file["applicants"][int(k)], new["applicants"][int(k)]
@@ -208,18 +208,21 @@ def _docs_with(app: Application, *changed: D.Document) -> list[dict]:
     return [new.get(d.id, d).model_dump(mode="json") for d in app.documents]
 
 def add_document(app: Application, applicant: int, sha256: str, media_type: str, size: int,
-                 readings: dict[str, D.Reading] | None = None, by: Actor = "officer", at=None) -> Application:
-    """A salary slip for one applicant, with what the readers made of it. Nothing reaches the loan file here."""
+                 readings: dict | None = None, by: Actor = "officer", at=None, kind: str = "salary_slip") -> Application:
+    """A salary slip or ITR for one applicant, with what the readers made of it. Nothing reaches the loan file here."""
     at = at or _now()
     _editable(app)
     if not 0 <= applicant < len(app.loan_file["applicants"]):
         raise ApplicationError(f"no applicant {applicant} on this application")
     if any(d.sha256 == sha256 for d in app.documents):
         raise Refused("this image is already on the application")
-    if sum(d.applicant == applicant for d in app.documents) >= D.MAX_SLIPS:
-        raise Refused(f"applicant {applicant} already has {D.MAX_SLIPS} salary slips; discard one first")
+    if kind not in D.KINDS:
+        raise ApplicationError(f"unknown document kind {kind!r}")
+    most = D.KINDS[kind][4]
+    if sum(d.applicant == applicant and d.type == kind for d in app.documents) >= most:
+        raise Refused(f"applicant {applicant} already has {most} documents of kind {kind}; discard one first")
     n = 1 + sum(e.kind == "document_added" for e in app.events)                     # a number is never used twice
-    doc = D.Document(id=f"D{n}", applicant=applicant, added_at=at, sha256=sha256, media_type=media_type, size=size,
+    doc = D.Document(id=f"D{n}", type=kind, applicant=applicant, added_at=at, sha256=sha256, media_type=media_type, size=size,
                      readings=readings or {})
     return _with(app, by, at, "document_added", {"document": doc.id, "type": doc.type, "applicant": applicant,
                                                  "readers": {k: r.error or "read" for k, r in sorted(doc.readings.items())}},
@@ -232,7 +235,7 @@ def confirm_document(app: Application, doc_id: str, fields: dict, by: Actor = "o
     _editable(app)
     doc = _doc(app, doc_id)
     try:
-        values = D.SlipFields.model_validate(fields)
+        values = D.KINDS[doc.type][2].model_validate(fields)
     except ValueError as e:
         raise ApplicationError(str(e)) from None
     if doc.filled and doc.confirmed != values:
@@ -249,6 +252,8 @@ def count_month(app: Application, doc_id: str, reason: str | None, by: Actor = "
     at = at or _now()
     _editable(app)
     doc = _doc(app, doc_id)
+    if doc.type != "salary_slip":
+        raise Refused(f"{doc_id} is not a salary slip; only a month's pay is counted with a reason")
     if doc.confirmed is None:
         raise Refused(f"{doc_id} is not confirmed yet")
     reason = reason.strip() if reason is not None else None                         # so blanks fail the length check
@@ -271,25 +276,32 @@ def discard_document(app: Application, doc_id: str, by: Actor = "officer", at=No
 def _withdraw(app: Application, doc_id: str, by: Actor, at) -> Application:
     """Take back what this document filled: a fact never stays on file after the document behind it has gone. A fact
     the officer has since typed over is his, and stays."""
-    group = [d for d in app.documents if d.applicant == _doc(app, doc_id).applicant and d.filled]
+    this = _doc(app, doc_id)
+    group = [d for d in app.documents if d.applicant == this.applicant and d.type == this.type and d.filled]
     source = D.source(group)
     lf = copy.deepcopy(app.loan_file)
     for path in group[0].filled:
         held = app.facts_source.get(path)
         if held and held.source == source:
             lf["applicants"][group[0].applicant].pop(path.rsplit(".", 1)[1], None)
-    if any(d.ticked for d in app.documents):           # ticked for every earner, so one earner's going unticks it
-        lf["documents"] = [c for c in lf.get("documents", []) if c != D.DOC_CODE]
+    code = D.KINDS[this.type][3]
+    if any(d.ticked and d.type == this.type for d in app.documents):   # ticked for every earner: one earner's going unticks it
+        lf["documents"] = [c for c in lf.get("documents", []) if c != code]
     app = update_file(app, lf, by, at)
     return app.model_copy(update={"documents": [
-        d.model_copy(update={"filled": [] if d in group else d.filled, "ticked": False}) for d in app.documents]})
+        d.model_copy(update={"filled": [] if d in group else d.filled, "ticked": d.ticked and d.type != this.type})
+        for d in app.documents]})
+
+def kind_of(app: Application, applicant: int) -> str:
+    """Which documents carry this applicant's income: ITRs if any are on file, else salary slips."""
+    return "itr" if any(d.applicant == applicant and d.type == "itr" for d in app.documents) else "salary_slip"
 
 def income(app: Application, applicant: int) -> D.Summary:
-    """What this applicant's confirmed slips would put in the file, and what stops them."""
+    """What this applicant's confirmed slips or returns would put in the file, and what stops them."""
     if not 0 <= applicant < len(app.loan_file["applicants"]):
         raise ApplicationError(f"no applicant {applicant} on this application")
-    return D.summarise([d for d in app.documents if d.applicant == applicant], app.product,
-                       datetime.date.fromisoformat(app.loan_file["as_on"]), app.loan_file["applicants"][applicant])
+    return D.summarise_any([d for d in app.documents if d.applicant == applicant], kind_of(app, applicant), app.product,
+                           datetime.date.fromisoformat(app.loan_file["as_on"]), app.loan_file["applicants"][applicant])
 
 def fill_income(app: Application, applicant: int, by: Actor = "officer", at=None) -> Application:
     """Put the income facts from the confirmed slips into the loan file, each with the slips as its source."""
@@ -298,18 +310,23 @@ def fill_income(app: Application, applicant: int, by: Actor = "officer", at=None
     s = income(app, applicant)
     if not s.ready:
         raise Refused("the slips can't fill the file: " + "; ".join(p.text for p in s.problems))
-    docs = [d for d in app.documents if d.applicant == applicant]
+    kind = kind_of(app, applicant)
+    code = D.KINDS[kind][3]
+    docs = [d for d in app.documents if d.applicant == applicant and d.type == kind]
     lf = copy.deepcopy(app.loan_file)
     lf["applicants"][applicant].update(s.facts)
-    # Home loan and LAP list "salary slips, 3 months" once for the whole file, so it is ticked only when every
-    # salaried earner's slips are in. A car loan's "income proof" also needs Form 16 or ITR: the officer ticks it.
+    # Home loan and LAP list "salary slips, 3 months" and "ITR, 2 years" once for the whole file, so each is ticked only when
+    # every earner of that kind is in (and, for ITRs, with 2 years). A car loan's "income proof" needs more: the officer ticks it.
+    salaried = kind == "salary_slip"
     earners = [i for i, a in enumerate(lf["applicants"])
-               if a.get("type") == "salaried" and (a["role"] == "primary" or a.get("income_counted", True))]
-    done = {d.applicant for d in app.documents if d.filled} | {applicant}
+               if (a.get("type") == "salaried") == salaried and a.get("type")
+               and (a["role"] == "primary" or a.get("income_counted", True))]
+    done = {d.applicant for d in app.documents if d.filled and d.type == kind} | {applicant}
+    enough = salaried or all((lf["applicants"][i].get("itr_years") or 0) >= 2 for i in earners if i in done)
     codes = lf.setdefault("documents", [])
-    ticked = app.product != "vehicle_loan" and D.DOC_CODE not in codes and set(earners) <= done
+    ticked = app.product != "vehicle_loan" and code not in codes and set(earners) <= done and enough
     if ticked:
-        codes.append(D.DOC_CODE)
+        codes.append(code)
     paths = [f"applicants[{applicant}].{k}" for k in s.facts]
     was, checklist = any(d.ticked for d in docs), app.facts_source.get("documents")
     app = update_file(app, lf, by, at, source=D.source(docs))

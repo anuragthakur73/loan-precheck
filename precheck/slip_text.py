@@ -66,3 +66,28 @@ READ = {"employer": employer, "pay_month": month, "net_pay": money, "gross_pay":
 def values(printed: dict) -> dict:
     """The five fields as values; anything else in `printed` is dropped."""
     return {f: READ[f](printed.get(f)) for f in FIELDS}
+
+# ------------------------------------------------------------------ ITRs (Week 15 S5, ADR-013)
+def assessment_year(s) -> str | None:
+    """'A.Y. 2026-27', 'AY 2026-2027', 'Assessment Year: 2026-27' -> '2026-27'. Not a financial year: 'F.Y.' alone is None."""
+    if not isinstance(s, str) or re.search(r"\bf\.?\s?y\b|financial", s, re.I) and not re.search(r"\ba\.?\s?y\b|assessment", s, re.I):
+        return None
+    found = {(int(a), b) for a, b in re.findall(r"\b(20\d\d)\s*[-–/]\s*(\d{2}|20\d\d)\b", s)}
+    if len(found) != 1:
+        return None
+    a, b = found.pop()
+    b2 = int(b) % 100
+    return f"{a}-{b2:02d}" if (a + 1) % 100 == b2 else None
+
+def itr_form(s) -> str | None:
+    """'ITR-3', 'ITR 4 (SUGAM)', 'Form ITR3' -> 'ITR-3'. Two forms, or none of 1 to 4, is None."""
+    if not isinstance(s, str):
+        return None
+    found = set(re.findall(r"\bITR\s*[-–]?\s*([1-7])\b", s, re.I))
+    return f"ITR-{found.pop()}" if len(found) == 1 and found <= {"1", "2", "3", "4"} else None
+
+ITR_READ = {"assessment_year": assessment_year, "itr_form": itr_form, "gross_total_income": money, "total_income": money,
+            "filed_on": date}
+
+def itr_values(printed: dict) -> dict:
+    return {f: ITR_READ[f](printed.get(f)) for f in ITR_READ}

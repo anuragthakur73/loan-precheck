@@ -3,3 +3,4 @@ golden/*.json text eol=lf
 slips/expected.json text eol=lf
 *.png binary
 *.jpg binary
+itr/expected.json text eol=lf

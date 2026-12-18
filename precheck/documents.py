@@ -1,4 +1,4 @@
-# Salary slips: what a reader says, what the officer confirms, and what that puts in the file (Project 2, Week 15 S1;
+# Salary slips and ITRs: what a reader says, what the officer confirms, and what that puts in the file (Project 2, Week 15 S1;
 # design v0.3 section 6, ADR-009). This module holds the data and the checks; precheck/application.py makes the changes.
 #
 # Two values are kept for each field and never mixed: a reader's (Document.readings) and the officer's
@@ -7,9 +7,12 @@
 #
 # Five fields per slip, nothing else. A slip also prints the employee's name and PAN; a reader that returns them is
 # refused (extra="forbid"), and the confirm step has nowhere to put them.
+#
+# ITRs (Week 15 S5, ADR-013): the same steps for a self-employed applicant. Five fields per return; the confirmed returns
+# fill years of ITR and the latest year's income. Read by the model only (design decision, 10 Dec).
 import datetime, re, time
 from typing import Any, Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from precheck.report import rupees as _rs
 
 FIELDS = ("employer", "pay_month", "net_pay", "gross_pay", "date_of_joining")
@@ -41,14 +44,30 @@ class SlipFields(_Strict):
             raise ValueError("employer looks like it holds a PAN or Aadhaar number; enter the employer's name only")
         return v.strip()
 
-class Reading(_Strict):
-    """One reader's values, as read: a field it could not read is None. Never used to fill the file."""
+ITR_FIELDS = ("assessment_year", "itr_form", "gross_total_income", "total_income", "filed_on")
+BUSINESS_FORMS = ("ITR-3", "ITR-4")                    # Anurag, 18 Dec 2026: the forms for business or professional income
+MAX_ITRS = 3
+
+class ItrFields(_Strict):
+    """The officer's values for one return."""
+    assessment_year: str = Field(pattern=r"^20\d\d-\d\d$", description="As printed: 2026-27")
+    itr_form: Literal["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
+    gross_total_income: int = Field(ge=0, le=10_000_000_000, description="Rupees, before Chapter VI-A deductions")
+    total_income: int = Field(ge=0, le=10_000_000_000, description="Rupees, the taxable income the return ends with")
+    filed_on: datetime.date
+
+    @field_validator("assessment_year")
+    @classmethod
+    def _two_years(cls, v):
+        if (int(v[:4]) + 1) % 100 != int(v[5:]):
+            raise ValueError(f"{v} is not an assessment year (the second year follows the first: 2026-27)")
+        return v
+
+    def start(self) -> int:
+        return int(self.assessment_year[:4])
+
+class _Read(_Strict):
     at: datetime.datetime
-    employer: str | None = Field(None, max_length=200)
-    pay_month: str | None = Field(None, max_length=20)
-    net_pay: int | None = None
-    gross_pay: int | None = None
-    date_of_joining: str | None = Field(None, max_length=20)
     by: str | None = Field(None, max_length=80)        # model or engine, and prompt or rules version (Week 15 S2)
     error: str | None = Field(None, max_length=200)    # why nothing was read; the five fields are then blank
     ms: int | None = None
@@ -56,26 +75,45 @@ class Reading(_Strict):
     tokens_out: int | None = None
     cost_usd: float | None = None
 
+class Reading(_Read):
+    """One reader's values for a salary slip, as read: a field it could not read is None. Never used to fill the file."""
+    employer: str | None = Field(None, max_length=200)
+    pay_month: str | None = Field(None, max_length=20)
+    net_pay: int | None = None
+    gross_pay: int | None = None
+    date_of_joining: str | None = Field(None, max_length=20)
+
+class ItrReading(_Read):
+    """The same for a return."""
+    assessment_year: str | None = Field(None, max_length=20)
+    itr_form: str | None = Field(None, max_length=20)
+    gross_total_income: int | None = None
+    total_income: int | None = None
+    filed_on: str | None = Field(None, max_length=20)
+
+KINDS = {"salary_slip": (FIELDS, Reading, SlipFields, DOC_CODE, MAX_SLIPS),
+         "itr": (ITR_FIELDS, ItrReading, ItrFields, "itr_2y", MAX_ITRS)}
+
 def _now() -> datetime.datetime:
     return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
 
 def _ms(t: float) -> int:
     return int((time.perf_counter() - t) * 1000)
 
-def failed(why: str, **kw) -> Reading:
-    """A read that gave nothing, and why: the slip is kept and the officer types the fields."""
-    return Reading(at=_now(), error=why, **kw)
+def failed(why: str, kind: str = "salary_slip", **kw):
+    """A read that gave nothing, and why: the document is kept and the officer types the fields."""
+    return KINDS[kind][1](at=_now(), error=why, **kw)
 
 class Document(_Strict):
     id: str = Field(pattern=r"^D\d{1,4}$")
-    type: Literal["salary_slip"] = "salary_slip"
+    type: Literal["salary_slip", "itr"] = "salary_slip"
     applicant: int = Field(ge=0, le=3)
     added_at: datetime.datetime
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")     # of the image; the image itself is kept outside the record
     media_type: Literal["image/png", "image/jpeg"]
     size: int = Field(gt=0)
-    readings: dict[Literal["model", "ocr"], Reading] = {}
-    confirmed: SlipFields | None = None
+    readings: dict[Literal["model", "ocr"], Reading | ItrReading] = {}
+    confirmed: SlipFields | ItrFields | None = None
     confirmed_by: str | None = None
     confirmed_at: datetime.datetime | None = None
     corrected: dict[str, list[str]] = {}               # reader -> the fields the officer had to change
@@ -83,6 +121,28 @@ class Document(_Strict):
                                      description="Why a month well above the others is regular pay (e.g. increment)")
     filled: list[str] = []                             # facts in the loan file that rest on this slip
     ticked: bool = False                               # and whether it ticked "salary slips, 3 months"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _as_its_kind(cls, data):
+        """Readings and confirmed values are read as the document's own kind (a failed reading fits both shapes)."""
+        if isinstance(data, dict):
+            _, reading, fields, *_ = KINDS.get(data.get("type", "salary_slip"), KINDS["salary_slip"])
+            data = dict(data)
+            if isinstance(data.get("readings"), dict):
+                data["readings"] = {k: reading.model_validate(v) if isinstance(v, dict) else v for k, v in data["readings"].items()}
+            if isinstance(data.get("confirmed"), dict):
+                data["confirmed"] = fields.model_validate(data["confirmed"])
+        return data
+
+    @model_validator(mode="after")
+    def _one_kind(self):
+        _, reading, fields, *_ = KINDS[self.type]
+        if any(not isinstance(r, reading) for r in self.readings.values()) or not isinstance(self.confirmed, (fields, type(None))):
+            raise ValueError(f"a {self.type} document holds another kind's values")
+        if self.count_reason and self.type != "salary_slip":
+            raise ValueError("only a salary slip month can be counted with a reason")
+        return self
 
     @field_validator("count_reason")
     @classmethod
@@ -110,9 +170,9 @@ def _firm(name: str) -> str:
     s = re.sub(r"[^a-z0-9 ]", " ", name.lower().replace("&", " and "))
     return " ".join({"private": "pvt", "limited": "ltd"}.get(w, w) for w in s.split())
 
-def corrections(reading: Reading, values: SlipFields) -> list[str]:
+def corrections(reading, values) -> list[str]:
     said, mine = reading.model_dump(mode="json"), values.model_dump(mode="json")
-    return [f for f in FIELDS if (_firm(said[f] or "") != _firm(mine[f]) if f == "employer" else said[f] != mine[f])]
+    return [f for f in type(values).model_fields if (_firm(said[f] or "") != _firm(mine[f]) if f == "employer" else said[f] != mine[f])]
 
 def _index(month: str) -> int:
     y, m = month.split("-")
@@ -187,3 +247,65 @@ def summarise(docs: list[Document], product: str, as_on: datetime.date, applican
                 if k in facts and applicant.get(k) not in (None, facts[k]):
                     say("replaces", f"replaces the {label} on file: {applicant[k]} becomes {facts[k]}")
     return Summary(documents=[d.id for d in docs], facts=facts, problems=problems, notices=notices, ready=not problems)
+
+
+# ------------------------------------------------------------------ ITRs (Week 15 S5, ADR-013)
+# Claude's defaults, 18 Dec 2026, to be approved by Anurag (not Demo Bank policy text):
+FILED_BY_MONTH = 11        # from November, the return for the assessment year that began that April is expected (due dates
+                           # 31 July and 31 October; Income-tax Act s.139(1)); before November, the year before will do
+JUMP_PCT = 25              # say so when the latest year's income is this much above the year before (one-off income?)
+
+def latest_expected(as_on: datetime.date) -> int:
+    """The first year of the latest assessment year a return should be on file for, on this date."""
+    return as_on.year if as_on.month >= FILED_BY_MONTH else as_on.year - 1
+
+def summarise_itr(docs: list[Document], product: str, as_on: datetime.date, applicant: dict) -> Summary:
+    problems, notices, facts = [], [], {}
+    def stop(code, text): problems.append(Note(code=code, text=text))
+    def say(code, text): notices.append(Note(code=code, text=text))
+    if not str(applicant.get("type") or "").startswith("self_employed"):
+        stop("not_self_employed", "the applicant is not recorded as self-employed")
+    if not docs:
+        stop("too_few", "no return on the application")
+    if waiting := [d.id for d in docs if d.confirmed is None]:
+        stop("not_confirmed", "not confirmed by the officer yet: " + ", ".join(waiting))
+    rets = sorted((d.confirmed for d in docs if d.confirmed), key=lambda x: x.start())
+    if rets:
+        years = [x.start() for x in rets]
+        if len(set(years)) < len(years):
+            stop("same_year_twice", "two returns are for the same assessment year")
+        elif years[-1] - years[0] != len(years) - 1:
+            stop("years_not_consecutive", "the returns are not for consecutive years: " + ", ".join(x.assessment_year for x in rets))
+        want = latest_expected(as_on)
+        if years[-1] > as_on.year or (years[-1] == as_on.year and as_on.month < 4):
+            stop("future_year", f"assessment year {rets[-1].assessment_year} has not begun on the file's date")
+        elif years[-1] < want:
+            stop("too_old", f"the latest return is for {rets[-1].assessment_year}; on {as_on} the one for "
+                 f"{want}-{(want + 1) % 100:02d} is expected")
+        if bad := [x.assessment_year for x in rets if x.itr_form not in BUSINESS_FORMS]:
+            stop("not_business_form", f"not a business or professional return ({' or '.join(BUSINESS_FORMS)}): " + ", ".join(
+                f"{x.assessment_year} {x.itr_form}" for x in rets if x.assessment_year in bad))
+        if bad := [x.assessment_year for x in rets if x.total_income > x.gross_total_income]:
+            stop("total_over_gross", "total income is more than gross total income: " + ", ".join(bad))
+        if bad := [x.assessment_year for x in rets
+                   if not datetime.date(x.start(), 4, 1) <= x.filed_on <= as_on]:
+            stop("filed_date", "the filing date is outside the assessment year or after the file's date: " + ", ".join(bad))
+        if not problems:
+            facts = {"itr_years": len(rets), "annual_income_itr": rets[-1].total_income}
+            if len(rets) > 1 and rets[-1].total_income * 100 > (100 + JUMP_PCT) * rets[-2].total_income:
+                say("income_jump", f"income in {rets[-1].assessment_year} ({_rs(rets[-1].total_income)}) is more than {JUMP_PCT}% "
+                    f"above {rets[-2].assessment_year} ({_rs(rets[-2].total_income)}): one-off income?")
+            late = [x for x in rets if x.filed_on > datetime.date(x.start(), 12, 31)]
+            if late:
+                say("late_filing", "filed after 31 December of the assessment year (a revised or updated return?): "
+                    + ", ".join(f"{x.assessment_year} on {x.filed_on}" for x in late))
+            recent = [x for x in rets if (as_on - x.filed_on).days < 90]
+            if recent:
+                say("filed_recently", "filed within 90 days of the file's date: " + ", ".join(x.assessment_year for x in recent))
+            for k, label in (("itr_years", "years of ITR"), ("annual_income_itr", "annual income (ITR)")):
+                if applicant.get(k) not in (None, facts[k]):
+                    say("replaces", f"replaces the {label} on file: {applicant[k]} becomes {facts[k]}")
+    return Summary(documents=[d.id for d in docs], facts=facts, problems=problems, notices=notices, ready=not problems)
+
+def summarise_any(docs: list[Document], kind: str, product: str, as_on: datetime.date, applicant: dict) -> Summary:
+    return (summarise_itr if kind == "itr" else summarise)([d for d in docs if d.type == kind], product, as_on, applicant)

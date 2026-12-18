@@ -105,7 +105,8 @@ Design decisions are in [docs/adr](docs/adr/): [001](docs/adr/001-loan-file-sche
 [009](docs/adr/009-salary-slips.md) salary slips ·
 [010](docs/adr/010-model-reader.md) model reader ·
 [011](docs/adr/011-ocr-reader.md) OCR reader and the comparison ·
-[012](docs/adr/012-mock-bureau.md) mock credit bureau (Project 2).
+[012](docs/adr/012-mock-bureau.md) mock credit bureau ·
+[013](docs/adr/013-itr.md) ITRs (Project 2).
 
 ## 4. How well it works
 
@@ -173,6 +174,8 @@ uvicorn --factory precheck.api:create_app --host 127.0.0.1 --port 8100   # then 
 # /applications/{id}/documents: salary slips (synthetic only); the officer confirms each field, then fills the income
 # /applications/{id}/bureau/{applicant}: a mock bureau report; the officer decides every open loan before its EMI counts
 # $env:LOANPRECHECK_READER = "model" first (and --env-file <.env with ANTHROPIC_API_KEY>) has Claude read each slip: the image is sent out
+# ?kind=itr uploads a self-employed applicant's return; $env:LOANPRECHECK_ITR_READER = "model" has Claude read it
+python -m eval.itr                                    # the ITR reader's accuracy, once recorded live
 # $env:LOANPRECHECK_READER = "ocr" reads it on this PC instead (needs Tesseract); "model,ocr" does both
 python -m eval.slips                                  # both readers' accuracy, from the recordings (slips/RESULTS.md)
 ```
@@ -241,6 +244,7 @@ after a change to `golden/build.py` ([list of golden files and how to review one
 | `precheck/application.py`, `documents.py`, `api.py` | Project 2: the application record, salary slips with the officer-confirm step, the API |
 | `precheck/readers.py`, `slip_ocr.py`, `slip_text.py`, `killswitch.py` | Project 2: the model reader, the OCR reader, print to value, kill switches |
 | `precheck/bureau.py`, `mock_bureau.json` | Project 2: the mock credit bureau, 10 invented reports, the officer's decision on each loan |
+| `itr/` | 15 synthetic income tax return documents with known values, built by `itr/build.py` |
 | `slips/` | 30 synthetic salary slips with known values, 18 held-out ones, and [both readers compared](slips/RESULTS.md) |
 | `golden/` | 54 golden files built from `golden/build.py`; [list and review guide](golden/README.md) |
 | `banker/` | The banker set: files, expected results, live answers, results |

@@ -252,12 +252,12 @@ def test_documents_are_frozen_with_the_file_and_tied_to_their_applicant():
     a = confirmed("S01")
     lf = json.loads(json.dumps(a.loan_file))
     lf["applicants"] = [{"role": "co_applicant"}, {"role": "primary"}]
-    with pytest.raises(A.Refused, match="has salary slips"):
+    with pytest.raises(A.Refused, match="has documents"):
         A.update_file(a, lf, at=T0)
     two = json.loads(json.dumps(app().loan_file))
     two["applicants"].append({"role": "co_applicant", "type": "salaried"})
     b = confirmed("S03", A.update_file(app(), two, at=T0), applicant=1)
-    with pytest.raises(A.Refused, match="applicant 1 has salary slips"):
+    with pytest.raises(A.Refused, match="applicant 1 has documents"):
         A.update_file(b, app().loan_file, at=T0)
     data = a.model_dump(mode="json") | {"state": "checked", "precheck": {"at": T0.isoformat(), "status": OK, "policy_version": "x", "report": {}}}
     frozen = A.Application.model_validate(data)

@@ -9,7 +9,8 @@
 #   POST /applications/{id}/state           {version, to, reason?}             -> the record
 #   POST /applications/{id}/precheck        {version}                          -> report, or the officer's questions
 #   POST /applications/{id}/precheck/answers {version, run, answers}           -> report, or more questions
-#   POST   /applications/{id}/documents?version=&applicant=   the image as the body (PNG or JPEG) -> the record
+#   POST   /applications/{id}/documents?version=&applicant=&kind=   the image as the body (PNG or JPEG) -> the record;
+#          kind salary_slip (default) or itr (Week 15 S5: a self-employed applicant's return)
 #   GET    /applications/{id}/documents/{doc}/image           the image, for the officer to read against
 #   POST   /applications/{id}/documents/{doc}/confirm {version, fields}  -> the record; the officer's five values
 #   POST   /applications/{id}/documents/{doc}/count {version, reason}    -> the record; count a month well above the rest
@@ -36,9 +37,10 @@
 # Documents (Week 15 S1, ADR-009): images are kept in logs/documents/, outside the record, and deleted when discarded.
 # A document works with no reader at all: the officer types the five fields from the image. Synthetic slips only.
 # LOANPRECHECK_READER=model (S2, ADR-010) has Claude read each slip on upload - THE IMAGE LEAVES THIS PC. =ocr (S3, ADR-011)
-# reads it here with Tesseract; =model,ocr does both. Off by default.
+# reads it here with Tesseract; =model,ocr does both. LOANPRECHECK_ITR_READER=model reads ITRs (S5, ADR-013; no OCR for ITRs).
+# Off by default.
 import copy, datetime, hashlib, json, os, pathlib, sqlite3
-from typing import Any
+from typing import Any, Literal
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
@@ -106,7 +108,7 @@ class Answers(_In):
 
 class Confirm(_In):
     version: int = Field(ge=1)
-    fields: D.SlipFields
+    fields: dict = Field(description="The five fields of a salary slip or a return, as the document's kind needs")
 
 class Count(_In):
     version: int = Field(ge=1)
@@ -140,7 +142,8 @@ def _plain(x):
     return json.loads(json.dumps(x, default=str))      # dates -> ISO strings, as the CLI's --json prints them
 
 def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer=None,
-               images: Images | None = None, readers: dict | None = None, bureau=None) -> FastAPI:
+               images: Images | None = None, readers: dict | None = None, bureau=None,
+               itr_readers: dict | None = None) -> FastAPI:
     if store is None:
         LOGS.mkdir(exist_ok=True)
         images = images or Images(pathlib.Path(os.environ.get("LOANPRECHECK_IMAGES", str(IMAGES))))
@@ -156,6 +159,7 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         onea = HttpOneA(os.environ["LOANPRECHECK_1A"])
     images = images or Images()
     readers = R.from_env() if readers is None else readers
+    itr_readers = R.itr_from_env() if itr_readers is None else itr_readers
     bureau = bureau or B.MockBureau()
     rules = rules or SnapshotRules()
     graph = G.build(rules, checkpointer, onea)
@@ -222,7 +226,8 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
             raise HTTPException(404, f"no applicant {i} on {cur.application_id}")
 
     @api.post("/applications/{aid}/documents", status_code=201, response_model=A.Application)
-    async def add_document(aid: str, request: Request, version: int = Query(ge=1), applicant: int = Query(0, ge=0)):
+    async def add_document(aid: str, request: Request, version: int = Query(ge=1), applicant: int = Query(0, ge=0),
+                           kind: Literal["salary_slip", "itr"] = Query("salary_slip")):
         cur = _get(aid)
         _applicant(cur, applicant)
         data = b""
@@ -230,14 +235,15 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
             data += chunk
             if len(data) > MAX_IMAGE:
                 raise HTTPException(413, f"the image is over {MAX_IMAGE // 1024 // 1024} MB")
-        kind = next((k for m, k in MAGIC.items() if data.startswith(m)), None)
-        if kind is None:
+        kind_of_image = next((k for m, k in MAGIC.items() if data.startswith(m)), None)
+        if kind_of_image is None:
             raise HTTPException(415, "send a PNG or JPEG image")
         sha = hashlib.sha256(data).hexdigest()
-        add = lambda readings=None: A.add_document(cur, applicant, sha, kind, len(data), readings)
-        if readers:                                    # refuse first: an upload that can't be kept is never sent to a model
+        media, use = kind_of_image, (readers if kind == "salary_slip" else itr_readers)
+        add = lambda readings=None: A.add_document(cur, applicant, sha, media, len(data), readings, kind=kind)
+        if use:                                        # refuse first: an upload that can't be kept is never sent to a model
             _allowed(add, cur, version)
-        readings = {name: await run_in_threadpool(r.read, data, kind) for name, r in readers.items()}
+        readings = {name: await run_in_threadpool(r.read, data, media) for name, r in use.items()}
         new = _save(lambda: add(readings), cur, version)
         images.put(aid, sha, data)                     # after the save: a refused upload leaves no image behind
         return new
@@ -255,7 +261,7 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
     def confirm(aid: str, doc: str, body: Confirm):
         cur = _get(aid)
         _document(cur, doc)
-        return _save(lambda: A.confirm_document(cur, doc, body.fields.model_dump(mode="json")), cur, body.version)
+        return _save(lambda: A.confirm_document(cur, doc, body.fields), cur, body.version)
 
     @api.post("/applications/{aid}/documents/{doc}/count", response_model=A.Application)
     def count(aid: str, doc: str, body: Count):

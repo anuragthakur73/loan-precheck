@@ -1,0 +1,277 @@
+{
+ "as_on": "2027-01-15",
+ "synthetic": true,
+ "sets": {
+  "I01": {
+   "layout": "A",
+   "look": "clean",
+   "type": "self_employed_non_professional",
+   "facts": {
+    "itr_years": 2,
+    "annual_income_itr": 1310000
+   },
+   "problems": [],
+   "notices": [],
+   "returns": [
+    {
+     "image": "img/I01-2025-26.png",
+     "sha256": "a53c5a5fba37ad094c1e999caabc14064d6f61c3eb153c51fd1c55972ae8678a",
+     "fields": {
+      "assessment_year": "2025-26",
+      "itr_form": "ITR-3",
+      "gross_total_income": 1390000,
+      "total_income": 1240000,
+      "filed_on": "2025-10-24"
+     }
+    },
+    {
+     "image": "img/I01-2026-27.png",
+     "sha256": "ba7bd47f7d0907f343de0840ad9d97d711aa5f68637e97e32cd048b94dfc852c",
+     "fields": {
+      "assessment_year": "2026-27",
+      "itr_form": "ITR-3",
+      "gross_total_income": 1460000,
+      "total_income": 1310000,
+      "filed_on": "2026-09-30"
+     }
+    }
+   ]
+  },
+  "I02": {
+   "layout": "B",
+   "look": "clean",
+   "type": "self_employed_non_professional",
+   "facts": {
+    "itr_years": 2,
+    "annual_income_itr": 685000
+   },
+   "problems": [],
+   "notices": [],
+   "returns": [
+    {
+     "image": "img/I02-2025-26.png",
+     "sha256": "47139d5d87babae0f11409cf003f3be5761ac75dd7b0b6df5c9c9e79baf17875",
+     "fields": {
+      "assessment_year": "2025-26",
+      "itr_form": "ITR-4",
+      "gross_total_income": 770000,
+      "total_income": 620000,
+      "filed_on": "2025-07-18"
+     }
+    },
+    {
+     "image": "img/I02-2026-27.png",
+     "sha256": "20e518f13828c3636508e587b1d2ed3e3e868478ed4cef70f42153cc11076d40",
+     "fields": {
+      "assessment_year": "2026-27",
+      "itr_form": "ITR-4",
+      "gross_total_income": 835000,
+      "total_income": 685000,
+      "filed_on": "2026-07-22"
+     }
+    }
+   ]
+  },
+  "I03": {
+   "layout": "C",
+   "look": "scan",
+   "type": "self_employed_professional",
+   "facts": {
+    "itr_years": 2,
+    "annual_income_itr": 1450000
+   },
+   "problems": [],
+   "notices": [
+    "income_jump"
+   ],
+   "returns": [
+    {
+     "image": "img/I03-2025-26.jpg",
+     "sha256": "43148b0c30ab3b586dc07460441b17c336fff2c87680f30a525d21f0ae3f73e5",
+     "fields": {
+      "assessment_year": "2025-26",
+      "itr_form": "ITR-3",
+      "gross_total_income": 1050000,
+      "total_income": 900000,
+      "filed_on": "2025-09-12"
+     }
+    },
+    {
+     "image": "img/I03-2026-27.jpg",
+     "sha256": "c0096de6d262410677ad916aa24fb3b16b4e297d3a94270693c749e282b780ae",
+     "fields": {
+      "assessment_year": "2026-27",
+      "itr_form": "ITR-3",
+      "gross_total_income": 1600000,
+      "total_income": 1450000,
+      "filed_on": "2026-09-28"
+     }
+    }
+   ]
+  },
+  "I04": {
+   "layout": "A",
+   "look": "scan",
+   "type": "self_employed_non_professional",
+   "facts": {
+    "itr_years": 1,
+    "annual_income_itr": 480000
+   },
+   "problems": [],
+   "notices": [],
+   "returns": [
+    {
+     "image": "img/I04-2026-27.jpg",
+     "sha256": "913ac105443cf9b4410bf630f1bcb6eee905d8dfcc7526d4d040c307b1621298",
+     "fields": {
+      "assessment_year": "2026-27",
+      "itr_form": "ITR-4",
+      "gross_total_income": 540000,
+      "total_income": 480000,
+      "filed_on": "2026-07-30"
+     }
+    }
+   ]
+  },
+  "I05": {
+   "layout": "B",
+   "look": "dim",
+   "type": "self_employed_non_professional",
+   "facts": null,
+   "problems": [
+    "years_not_consecutive"
+   ],
+   "notices": [],
+   "returns": [
+    {
+     "image": "img/I05-2024-25.jpg",
+     "sha256": "d6bf7ae95c0b48ce65a0afb3710d9bbe68d58c4b757e7b5ef247bf8fb493643a",
+     "fields": {
+      "assessment_year": "2024-25",
+      "itr_form": "ITR-3",
+      "gross_total_income": 980000,
+      "total_income": 830000,
+      "filed_on": "2024-10-29"
+     }
+    },
+    {
+     "image": "img/I05-2026-27.jpg",
+     "sha256": "6adda5f04cd53233c2112a103a8d793be04bc9379361f4e3734e95c6fdaad497",
+     "fields": {
+      "assessment_year": "2026-27",
+      "itr_form": "ITR-3",
+      "gross_total_income": 1120000,
+      "total_income": 970000,
+      "filed_on": "2026-10-30"
+     }
+    }
+   ]
+  },
+  "I06": {
+   "layout": "C",
+   "look": "clean",
+   "type": "self_employed_professional",
+   "facts": null,
+   "problems": [
+    "not_business_form"
+   ],
+   "notices": [],
+   "returns": [
+    {
+     "image": "img/I06-2025-26.png",
+     "sha256": "0f58cde966f14fccbcfdaa09a225d9cfbf6f63080d2f77af83c0b5ccfc9167a5",
+     "fields": {
+      "assessment_year": "2025-26",
+      "itr_form": "ITR-1",
+      "gross_total_income": 880000,
+      "total_income": 730000,
+      "filed_on": "2025-07-25"
+     }
+    },
+    {
+     "image": "img/I06-2026-27.png",
+     "sha256": "5c48cea306a722444b58e0ceb97e48202fc75f2c69ee260aab3c092d8da2a964",
+     "fields": {
+      "assessment_year": "2026-27",
+      "itr_form": "ITR-1",
+      "gross_total_income": 910000,
+      "total_income": 760000,
+      "filed_on": "2026-07-28"
+     }
+    }
+   ]
+  },
+  "I07": {
+   "layout": "A",
+   "look": "clean",
+   "type": "self_employed_non_professional",
+   "facts": null,
+   "problems": [
+    "too_old"
+   ],
+   "notices": [],
+   "returns": [
+    {
+     "image": "img/I07-2024-25.png",
+     "sha256": "a9c876e43358b0556c2290d49ee0cb86ae22c6f68ca16491806a297cc9d598cc",
+     "fields": {
+      "assessment_year": "2024-25",
+      "itr_form": "ITR-4",
+      "gross_total_income": 660000,
+      "total_income": 590000,
+      "filed_on": "2024-07-26"
+     }
+    },
+    {
+     "image": "img/I07-2025-26.png",
+     "sha256": "6d94c2a0d8e0e54b6dc4718f878a2dfbc79c69087fffe501e1518141f1a6b7d0",
+     "fields": {
+      "assessment_year": "2025-26",
+      "itr_form": "ITR-4",
+      "gross_total_income": 700000,
+      "total_income": 630000,
+      "filed_on": "2025-07-29"
+     }
+    }
+   ]
+  },
+  "I08": {
+   "layout": "B",
+   "look": "scan",
+   "type": "self_employed_non_professional",
+   "facts": {
+    "itr_years": 2,
+    "annual_income_itr": 1115000
+   },
+   "problems": [],
+   "notices": [
+    "late_filing",
+    "filed_recently"
+   ],
+   "returns": [
+    {
+     "image": "img/I08-2025-26.jpg",
+     "sha256": "3b35f404f8c8a45a3dff0c05f7c116541ad48d9a6d18ef72efd6a6a203c36f80",
+     "fields": {
+      "assessment_year": "2025-26",
+      "itr_form": "ITR-3",
+      "gross_total_income": 1210000,
+      "total_income": 1060000,
+      "filed_on": "2025-10-30"
+     }
+    },
+    {
+     "image": "img/I08-2026-27.jpg",
+     "sha256": "14380d09d9fecbf8c6190d4c3f4037d35aaa90ecd5b4bbdbec830ede179b729c",
+     "fields": {
+      "assessment_year": "2026-27",
+      "itr_form": "ITR-3",
+      "gross_total_income": 1265000,
+      "total_income": 1115000,
+      "filed_on": "2027-01-05"
+     }
+    }
+   ]
+  }
+ }
+}
