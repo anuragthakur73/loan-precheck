@@ -44,7 +44,7 @@ from typing import Any, Literal
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
-from precheck import application as A, bureau as B, documents as D, governance, graph as G, killswitch, readers as R
+from precheck import application as A, audit, bureau as B, documents as D, governance, graph as G, killswitch, readers as R
 from precheck.flow import Rejected, _set
 from precheck.onea import HttpOneA, MaskUnavailable
 from precheck.rules import SnapshotRules
@@ -97,6 +97,11 @@ class StateChange(_In):
     version: int = Field(ge=1)
     to: A.State
     reason: str | None = Field(None, max_length=200, description="Why it goes back; no names or identifiers")
+
+class Close(_In):
+    version: int = Field(ge=1)
+    outcome: A.Outcome
+    reason: str | None = Field(None, max_length=200, description="Needed for declined or withdrawn; no names or identifiers")
 
 class PrecheckRun(_In):
     version: int = Field(ge=1)
@@ -214,6 +219,18 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         cur = _get(aid)
         return _save(lambda: A.move(cur, body.to, reason=body.reason), cur, body.version)
 
+    @api.post("/applications/{aid}/close", response_model=A.Application)
+    def close(aid: str, body: Close):
+        """Submitted, declined (the officer did not submit it; never a credit decision) or withdrawn. Starts the retention
+        clock: the document images are deleted 30 days later (Week 16 S3, ADR-016)."""
+        cur = _get(aid)
+        return _save(lambda: A.close(cur, body.outcome, body.reason), cur, body.version)
+
+    @api.get("/applications/{aid}/audit")
+    def audit_view(aid: str):
+        """Where every fact came from, readers vs officer, switches, pre-check, retention, events (Week 16 S3)."""
+        return audit.view(_get(aid))
+
     # -------------------------------------------------------------- documents (Week 15 S1)
     def _document(cur: A.Application, doc: str) -> D.Document:
         found = next((d for d in cur.documents if d.id == doc), None)
@@ -251,6 +268,9 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
     @api.get("/applications/{aid}/documents/{doc}/image")
     def image(aid: str, doc: str):
         d = _document(_get(aid), doc)
+        if d.image_deleted_at:                         # retention (ADR-016): gone on purpose, not lost
+            raise HTTPException(410, f"the image of {doc} was deleted on {d.image_deleted_at.date()} under the retention "
+                                     "rule; its figures and SHA-256 are on record")
         data = images.get(aid, d.sha256)
         if data is None:
             raise HTTPException(404, f"the image of {doc} is no longer stored")
@@ -384,6 +404,11 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         if cur.paused_run is None or body.run != cur.paused_run or not G.paused(graph, body.run):
             raise HTTPException(409, f"no pre-check of {aid} is waiting for run {body.run!r}; start one")
         return _guard(lambda: _finish(cur, body.run, G.resume(graph, body.run, body.answers)))
+
+    @api.get("/governance/readers")
+    def reader_counts():
+        """Each reader across every application: fields proposed, kept or changed by the officer (MRM para 57)."""
+        return {"readers": audit.reader_counts(store.list()), "note": audit.AUTOMATION_BIAS}
 
     @api.get("/governance/switches")
     def switches():

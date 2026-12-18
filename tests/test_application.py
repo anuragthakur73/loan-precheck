@@ -67,13 +67,14 @@ ALLOWED = {("draft", "documents_pending"), ("documents_pending", "ready_for_prec
 def test_only_listed_moves_are_allowed(frm, to):
     a = _filled(OK)
     path = {"draft": [], "documents_pending": [], "ready_for_precheck": [], "checked": ["check"],
-            "ready_to_submit": ["check", "ready_to_submit"]}
+            "ready_to_submit": ["check", "ready_to_submit"], "closed": ["close"]}        # closed: Week 16 S3, only via close()
     if frm in ("draft", "documents_pending"):
         a = A.create("home_loan", AS_ON, at=T0, application_id="A-0000abcd")
         if frm == "documents_pending":
             a = A.move(a, "documents_pending", at=T0)
     for step in path[frm]:
-        a = _check(a) if step == "check" else A.move(a, step, at=T0)
+        a = (_check(a) if step == "check" else A.close(a, "withdrawn", "customer withdrew", at=T0) if step == "close"
+             else A.move(a, step, at=T0))
     assert a.state == frm
     if (frm, to) in ALLOWED:
         assert A.move(a, to, at=T0).state == to

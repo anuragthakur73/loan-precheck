@@ -7,6 +7,9 @@
 #   draft -> documents_pending -> ready_for_precheck -> checked -> ready_to_submit
 #                  ^                     |                 |
 #                  +---------------------+-----------------+   (back to the officer)
+#   any of these -> closed (Week 16 S3, ADR-016): submitted (only from ready_to_submit), declined or withdrawn (with a
+#   reason). "declined" means the officer did not submit the file; it is never a credit decision. Closed is final: the
+#   retention job (precheck/retention.py) later deletes its document images.
 #
 # Rules this module enforces (tests/test_application.py):
 #   - ready_to_submit only from checked, and only when the last pre-check said Eligible or Deviation Approval Required.
@@ -30,14 +33,17 @@ from precheck import bureau as B, documents as D
 from precheck.engine import OK, DEV
 from precheck.schema import LoanFile, Product, _identity_keys
 
-State = Literal["draft", "documents_pending", "ready_for_precheck", "checked", "ready_to_submit"]
+State = Literal["draft", "documents_pending", "ready_for_precheck", "checked", "ready_to_submit", "closed"]
+Outcome = Literal["submitted", "declined", "withdrawn"]
+OUTCOMES: tuple[str, ...] = Outcome.__args__
 STATES: tuple[str, ...] = State.__args__
 MOVES: dict[str, set[str]] = {                         # plain state changes the officer may ask for
     "draft": {"documents_pending"},
     "documents_pending": {"ready_for_precheck"},
     "ready_for_precheck": {"documents_pending"},
     "checked": {"ready_to_submit", "documents_pending"},
-    "ready_to_submit": set(),                          # end of the flow in Week 14 (submission is out of scope)
+    "ready_to_submit": set(),                          # leaves only by close(): submitted, declined or withdrawn
+    "closed": set(),                                   # final (Week 16 S3)
 }
 EDITABLE: set[str] = {"draft", "documents_pending", "ready_for_precheck"}
 CHECKABLE: set[str] = {"ready_for_precheck"}          # to re-check a checked file, send it back first (S4, 12 Dec)
@@ -57,7 +63,7 @@ class Event(_Strict):
     at: datetime.datetime
     kind: Literal["created", "file_updated", "state_changed", "precheck_paused", "precheck_recorded",
                   "document_added", "document_confirmed", "document_discarded", "month_counted", "month_not_counted", "facts_filled",
-                  "bureau_pulled", "bureau_confirmed", "bureau_discarded", "switched_off"]
+                  "bureau_pulled", "bureau_confirmed", "bureau_discarded", "switched_off", "closed", "images_deleted"]
     by: Actor
     detail: dict[str, Any] = {}
 
@@ -82,6 +88,8 @@ class Application(_Strict):
     documents: list[D.Document] = []                   # readers' values and the officer's, kept apart (Week 15)
     bureau: dict[Literal["0", "1", "2", "3"], B.Record] | None = None      # by applicant (Week 15 S4)
     precheck: Precheck | None = None
+    outcome: Outcome | None = None                     # set when closed (Week 16 S3)
+    closed_at: datetime.datetime | None = None
     paused_run: str | None = None                      # a pre-check waiting for the officer's answers (S4); cleared
                                                        # by any change to the file or the state
     events: list[Event] = []
@@ -106,6 +114,12 @@ class Application(_Strict):
             raise ValueError("ready_to_submit needs a pre-check that is Eligible or Deviation Approval Required")
         if self.state == "checked" and self.precheck is None:
             raise ValueError("checked needs a recorded pre-check")
+        if (self.state == "closed") != (self.outcome is not None) or (self.outcome is None) != (self.closed_at is None):
+            raise ValueError("a closed application has an outcome and a closing time, and only a closed one")
+        if self.outcome == "submitted" and (self.precheck is None or self.precheck.status not in SUBMITTABLE):
+            raise ValueError("submitted needs a pre-check that is Eligible or Deviation Approval Required")
+        if any(d.image_deleted_at for d in self.documents) and self.state != "closed":
+            raise ValueError("images are deleted only from a closed application")
         return self
 
 # ------------------------------------------------------------------ changes (each returns a new record)
@@ -466,6 +480,40 @@ def move(app: Application, to: str, by: Actor = "officer", at=None, reason: str 
     extra = {"precheck": None} if to == "documents_pending" else {}
     detail = {"from": app.state, "to": to} | ({"reason": reason[:200]} if reason else {})
     return _with(app, by, at, "state_changed", detail, state=to, paused_run=None, **extra)
+
+def close(app: Application, outcome: str, reason: str | None = None, by: Actor = "officer", at=None) -> Application:
+    """End the case (Week 16 S3, ADR-016). submitted: handed to the bank's loan system, only from ready_to_submit.
+    declined: the officer is not submitting it (say why); never a credit decision. withdrawn: the customer or the officer
+    stopped (say why). The retention clock starts here (Anurag, 18 Dec 2026)."""
+    at = at or _now()
+    if app.state == "closed":
+        raise Refused(f"{app.application_id} is already closed ({app.outcome})")
+    if outcome not in OUTCOMES:
+        raise ApplicationError(f"unknown outcome {outcome!r} (known: {', '.join(OUTCOMES)})")
+    if outcome == "submitted" and app.state != "ready_to_submit":
+        raise Refused(f"only a file ready to submit can be submitted; this one is {app.state!r}")
+    reason = reason.strip() if reason else None
+    if outcome != "submitted":
+        if not reason or not 5 <= len(reason) <= 200:
+            raise ApplicationError(f"{outcome}: give the reason in 5 to 200 characters")
+        if D._IDENTITY.search(reason):
+            raise ApplicationError("the reason looks like it holds a PAN or Aadhaar number")
+    detail = {"from": app.state, "outcome": outcome} | ({"reason": reason} if reason else {})
+    return _with(app, by, at, "closed", detail, state="closed", outcome=outcome, closed_at=at, paused_run=None)
+
+def delete_images(app: Application, by: Actor = "system", at=None) -> Application:
+    """Record that the document images are gone (the caller deletes the files). Kept: confirmed figures, each image's
+    SHA-256, who confirmed what and when. Cleared with the image: employer name and date of joining (Anurag, 18 Dec
+    2026, decision 3d), in the readers' values and the officer's."""
+    at = at or _now()
+    if app.state != "closed":
+        raise Refused("images are deleted only from a closed application")
+    todo = [d for d in app.documents if d.image_deleted_at is None]
+    if not todo:
+        raise Refused("no images left to delete")
+    return _with(app, by, at, "images_deleted",
+                 {"documents": [d.id for d in todo], "cleared": list(D.CLEARED_WITH_IMAGE)},
+                 documents=_docs_with(app, *[D.without_image(d, at) for d in todo]))
 
 def record_pause(app: Application, run: str, questions: list[str], by: Actor = "officer", at=None) -> Application:
     """The pre-check stopped to ask the officer for missing facts (the LangGraph pause): remember the run."""

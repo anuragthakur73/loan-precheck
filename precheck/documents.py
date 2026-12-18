@@ -119,6 +119,7 @@ class Document(_Strict):
     corrected: dict[str, list[str]] = {}               # reader -> the fields the officer had to change
     count_reason: str | None = Field(None, min_length=5, max_length=200,
                                      description="Why a month well above the others is regular pay (e.g. increment)")
+    image_deleted_at: datetime.datetime | None = None  # retention (Week 16 S3, ADR-016): the image is gone, sha256 stays
     filled: list[str] = []                             # facts in the loan file that rest on this slip
     ticked: bool = False                               # and whether it ticked "salary slips, 3 months"
 
@@ -142,6 +143,8 @@ class Document(_Strict):
             raise ValueError(f"a {self.type} document holds another kind's values")
         if self.count_reason and self.type != "salary_slip":
             raise ValueError("only a salary slip month can be counted with a reason")
+        if isinstance(self.confirmed, SlipFields) and (self.confirmed.employer == DELETED) != (self.image_deleted_at is not None):
+            raise ValueError("the deleted-employer marker is written only when the image is deleted")
         return self
 
     @field_validator("count_reason")
@@ -150,6 +153,19 @@ class Document(_Strict):
         if v and _IDENTITY.search(v):
             raise ValueError("the reason looks like it holds a PAN or Aadhaar number")
         return v
+
+# Retention (Week 16 S3, ADR-016): what goes with the image. Only slips print these two; an ITR keeps its five figures.
+CLEARED_WITH_IMAGE = ("employer", "date_of_joining")
+DELETED = "(deleted with the image)"                   # the officer's employer, after deletion; nobody can type it in
+
+def without_image(doc: Document, at: datetime.datetime) -> Document:
+    """The document once its image is deleted: employer and joining date cleared, every figure and the hash kept."""
+    if doc.type != "salary_slip":
+        return doc.model_copy(update={"image_deleted_at": at})
+    gone = dict.fromkeys(CLEARED_WITH_IMAGE)
+    return Document.model_validate({**doc.model_dump(mode="json"), "image_deleted_at": at.isoformat(),
+        "readings": {k: {**r.model_dump(mode="json"), **gone} for k, r in doc.readings.items()},
+        "confirmed": None if doc.confirmed is None else {**doc.confirmed.model_dump(mode="json"), **gone, "employer": DELETED}})
 
 class Note(_Strict):
     code: str
