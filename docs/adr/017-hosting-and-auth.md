@@ -39,9 +39,17 @@ spend the API credit. Fly.io has no Indian region (docs.fly.io/reference/regions
 ## Consequences
 - **Measured (Claude's machine, 18 Dec, not on Fly yet):** loan-precheck idle ~93 MB; 1A 887 MB with the NER model loaded,
   3.7 s from start to healthy and 2.6 s more on the first masking call. So 1A gets 2 GB and stops when idle; loan-precheck
-  gets 512 MB and stays up.
+  gets 512 MB and stays up. (1A's stop-when-idle was reversed the same day: see "Cold start" below.)
 - **Cost (MY ARITHMETIC from Fly's listed Ashburn rates, 18 Dec; Singapore rates not on the pricing page):** ~USD 16 a month
   with both machines always on; 1A stopping when idle lowers it. To replace with the real bill (Week 17 S3).
+- **Cold start, measured on Fly (18 Dec, Anurag's run):** 1A stopped when idle; a pre-check with notes woke it (machine up
+  in 0.6 s, app reachable ~7 s after the wake), but the first `/v1/mask` never answered within this service's 30 s wait:
+  503, notes not processed (fail closed, as designed). Likely the masking model loading on a shared CPU (the logs show no
+  mask response at all, so not proven). **Decided (Claude, at Anurag's request): 1A always on** (auto stop off, one
+  machine) **and the masking model loaded before 1A opens its port** (`ONEA_PRELOAD_MASKING=1`), with "masking ready in N s"
+  logged. A longer wait was rejected: the load time on Fly is unknown and a slow or failing first pre-check is the wrong
+  thing to demonstrate. Cost: the 2 GB machine runs all month (my estimate ~USD 12-13 at Ashburn rates; S3 replaces it with
+  the bill).
 - Limits are per machine and reset on restart; enough for one machine, not for several.
 - 1A is protected twice: no public address, and the service token. It has no per-user login of its own: every call is
   on behalf of this service, which records the user. The token is one shared secret; rotating it means setting both apps.
