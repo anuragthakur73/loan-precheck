@@ -17,6 +17,7 @@
 # put back to the officer, never passed.
 # Only MASKED notes reach here (graph.intake masks before the graph), and 1A masks every question again (ADR-015).
 import re
+from precheck import killswitch
 from precheck.onea import AnswerUnavailable
 
 # (question, what the rule covers - so a model answering about one rule does not judge the other's ground)
@@ -204,13 +205,20 @@ def verdict(resp: dict, rule_id: str, version: str, notes_cut: bool = False, rul
         return "pass", "model, citing the rule: the notes show nothing excluded"
     return "needs_judgement", "the answer did not start with Yes, No or Unclear"
 
-def judge(rule_id: str, f, pol, onea) -> tuple[str, str, dict]:
-    """Ask 1A once; (status, note for the report, record for the audit trail and the cost line)."""
+def judge(rule_id: str, f, pol, onea, withheld: bool = False) -> tuple[str, str, dict]:
+    """Ask 1A once; (status, note for the report, record for the audit trail and the cost line).
+    Switched off (KILL_SWITCH_JUDGEMENT_CHECKS) or notes withheld (masking switched off): no call, the officer confirms."""
     rule = pol.rule(rule_id)
     title = rule["title"]
     q, cut = question(rule_id, title, f)
     rec = {"rule_id": rule_id, "question": q, "notes_cut": cut, "request_id": None, "answer": None, "why": None, "cited": [],
            "cost_usd": 0.0, "verdict": "needs_judgement", "reason": ""}
+    if withheld:
+        rec["reason"], rec["not_read"] = "masking is switched off: the notes were withheld", "masking switched off"
+        return "needs_judgement", "notes not read (masking switched off): officer to confirm", rec
+    if killswitch.off("judgement_checks"):
+        rec["reason"], rec["not_read"] = "judgement checks are switched off", "switched off"
+        return "needs_judgement", "notes not read (judgement checks switched off): officer to confirm", rec
     if onea is None:
         rec["reason"], rec["not_read"] = "no 1A client to read the notes", "no 1A connection"
         return "needs_judgement", "notes not read (no 1A connection): officer to confirm", rec

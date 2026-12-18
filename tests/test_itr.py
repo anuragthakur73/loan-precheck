@@ -17,7 +17,7 @@ AS_ON = datetime.date(2027, 1, 15)
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
-    for k in ("KILL_SWITCH", "KILL_SWITCH_MODEL_READER", "LOANPRECHECK_ITR_READER"):
+    for k in ("KILL_SWITCH", "KILL_SWITCH_MODEL_READER", "KILL_SWITCH_ITR_READER", "LOANPRECHECK_ITR_READER"):
         monkeypatch.delenv(k, raising=False)
 
 def app(t="self_employed_non_professional", product="home_loan", **primary):
@@ -186,7 +186,9 @@ def test_itr_reader_off_by_default_and_named(monkeypatch):
     monkeypatch.setenv("LOANPRECHECK_ITR_READER", "ocr")
     with pytest.raises(SystemExit):
         R.itr_from_env()
-    monkeypatch.setenv("KILL_SWITCH_MODEL_READER", "1")
+    monkeypatch.setenv("KILL_SWITCH_MODEL_READER", "1")                 # Week 16 S2 (ADR-015): the slip reader's switch
+    assert R.ItrModelReader(Fake(PRINTED)).read(b"i", "image/png").error is None      # no longer stops the ITR reader
+    monkeypatch.setenv("KILL_SWITCH_ITR_READER", "1")
     assert R.ItrModelReader(Fake(PRINTED)).read(b"i", "image/png").error == "switched off"
 
 def test_api_end_to_end_with_the_itr_reader():

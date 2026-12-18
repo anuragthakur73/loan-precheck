@@ -48,6 +48,8 @@ FAULTS = [
     ("missing validator hidden", dict(cid="model_reader", findings=["No approver"]), "no validator"),
     ("missing approver hidden", dict(cid="ocr_reader", findings=["No independent validation"]), "no approver"),
     ("an in-house model with no switch", dict(cid="ocr_reader", switch=None), "needs a kill switch"),
+    ("a 1A-backed model with no switch", dict(cid="masking", switch=None), "needs a kill switch"),
+    ("two readers sharing a switch", dict(cid="itr_reader", switch="model_reader"), "itr_reader' is in the code but no entry"),
     ("a review more than a year out", dict(cid="bureau", next_review="2028-12-18"), "within a year"),
     ("review before commissioning", dict(cid="bureau", next_review="2026-01-01"), "within a year"),
     ("a bad date", dict(cid="bureau", commissioned="18-12-2026"), "YYYY-MM-DD"),

@@ -268,9 +268,12 @@ def test_api(c, monkeypatch):
     r = c.post(f"{u}/bureau/0", json={"version": 1, "case": "nope"})
     assert r.status_code == 422 and "two_loans" in r.text
     monkeypatch.setenv("KILL_SWITCH_BUREAU", "1")
-    assert c.post(f"{u}/bureau/0", json={"version": 1}).status_code == 503
+    r = c.post(f"{u}/bureau/0", json={"version": 1})
+    assert r.status_code == 503 and "version 2" in r.json()["detail"]
+    ev = c.get(u).json()["events"][-1]                 # Week 16 S2 (ADR-015): the refusal is on record
+    assert ev["kind"] == "switched_off" and ev["detail"]["component"] == "bureau"
     monkeypatch.delenv("KILL_SWITCH_BUREAU")
-    r = c.post(f"{u}/bureau/0", json={"version": 1, "case": "two_loans"})
+    r = c.post(f"{u}/bureau/0", json={"version": 2, "case": "two_loans"})
     assert r.status_code == 201 and r.json()["loan_file"] == a["loan_file"]
     assert c.get(f"{u}/bureau/0").json()["to_decide"] == ["AC-CAR01", "AC-PER01"]
     v = r.json()["version"]

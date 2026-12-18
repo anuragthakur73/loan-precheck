@@ -44,7 +44,7 @@ from typing import Any, Literal
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
-from precheck import application as A, bureau as B, documents as D, graph as G, readers as R
+from precheck import application as A, bureau as B, documents as D, governance, graph as G, killswitch, readers as R
 from precheck.flow import Rejected, _set
 from precheck.onea import HttpOneA, MaskUnavailable
 from precheck.rules import SnapshotRules
@@ -304,8 +304,9 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
             return A.add_bureau(cur, applicant, bureau.pull(aid, applicant, on, body.case))
         try:
             return _save(go, cur, body.version)
-        except B.Unavailable as e:
-            raise HTTPException(503, str(e)) from None
+        except B.Unavailable as e:                     # switched off: the refusal is an event (ADR-015), then 503
+            _save(lambda: A.record_switched_off(cur, "bureau", f"bureau pull for applicant {applicant}"), cur, body.version)
+            raise HTTPException(503, f"{e} (recorded; reload: the application is now at version {body.version + 1})") from None
         except KeyError as e:
             raise HTTPException(422, f"the mock bureau has no case {e}; it has: {', '.join(sorted(bureau.cases))}") from None
 
@@ -342,7 +343,9 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
                 _set(lf, a["id"], a["value"])
             nxt = A.update_file(nxt, lf)
         report = _plain(out["report"])
-        new = store.save(A.record_precheck(nxt, report), cur.version)
+        off = (["masking"] if out.get("notes_withheld") else []) + \
+              (["judgement_checks"] if any(j.get("not_read") == "switched off" for j in out.get("judgements") or []) else [])
+        new = store.save(A.record_precheck(nxt, report, switched_off=off), cur.version)
         return PrecheckOut(application=new, report=report)
 
     def _guard(fn):
@@ -381,5 +384,15 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         if cur.paused_run is None or body.run != cur.paused_run or not G.paused(graph, body.run):
             raise HTTPException(409, f"no pre-check of {aid} is waiting for run {body.run!r}; start one")
         return _guard(lambda: _finish(cur, body.run, G.resume(graph, body.run, body.answers)))
+
+    @api.get("/governance/switches")
+    def switches():
+        """Every inventoried component with a kill switch, and whether it is off now (Week 16 S2, ADR-015)."""
+        inv = governance.load()
+        return {"all_off": killswitch.global_off(),
+                "components": [{"id": c["id"], "name": c["name"], "switch": f"KILL_SWITCH_{c['switch'].upper()}",
+                                "own_switch_on": killswitch.own_off(c["switch"]), "off": killswitch.off(c["switch"]),
+                                "fallback": c["fallback"]}
+                               for c in inv["components"] if c["switch"]]}
 
     return api

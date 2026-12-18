@@ -57,6 +57,9 @@ class ModelReader:
         self._client = client
         self.last: dict | None = None                  # what the last call returned as printed (the eval records it)
 
+    def _switched_off(self) -> bool:
+        return killswitch.off("model_reader")          # the slip reader's own switch (Week 16 S2: no longer the ITR reader's)
+
     def _get_client(self):
         if self._client is None:
             import anthropic
@@ -65,7 +68,7 @@ class ModelReader:
 
     def read(self, image: bytes, media_type: str) -> Reading:
         self.last, by, k = None, f"{self.model} {self.version}", self.kind
-        if killswitch.off("model_reader"):
+        if self._switched_off():
             return failed("switched off", k, by=by)
         if self._client is None and not os.environ.get("ANTHROPIC_API_KEY"):
             return failed("no API key", k, by=by)
@@ -98,6 +101,9 @@ class ItrModelReader(ModelReader):
     version = ITR_VERSION
     kind, fields, system, schema, ask, reading, convert = (
         "itr", ITR_FIELDS, ITR_SYSTEM, ITR_SCHEMA, "Read this income tax return document.", ItrReading, staticmethod(itr_values))
+
+    def _switched_off(self) -> bool:
+        return killswitch.off("itr_reader")            # own switch (Week 16 S2, ADR-015): stopping one reader leaves the other
 
 def itr_from_env() -> dict:
     """LOANPRECHECK_ITR_READER=model; nothing unless asked for."""

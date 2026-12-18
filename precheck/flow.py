@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from precheck import engine
 from precheck.completeness import pending, Pending
 from precheck.engine import Check, Report, GOVERNANCE, JUDGEMENT, NE, Q, DEV
-from precheck import judge as J
+from precheck import judge as J, killswitch
 from precheck.schema import LoanFile
 from precheck.onea import MaskUnavailable
 from precheck.options import options
@@ -20,6 +20,7 @@ class State(TypedDict, total=False):
     file: dict                 # the loan file (notes already masked), JSON mode
     notes_masked: bool         # True once intake masked the notes (or there were none)
     mask_entities: list        # entity types 1A masked (types only, never the text)
+    notes_withheld: bool       # masking switched off: the notes were replaced, every notes check goes to the officer
     pending: list              # completeness result, Pending.dict()
     deferred: list             # field paths the officer said are not available yet
     answers: list              # [{id, value, round}] - what the officer supplied, for the report's audit trail
@@ -30,6 +31,8 @@ class State(TypedDict, total=False):
     judgements: list           # one record per model call (rule, masked question, verdict, citations, cost)
     report: dict               # engine.Report as dict
     trace: list                # node names in the order they ran
+
+WITHHELD = "[Notes withheld: masking is switched off. The officer reads the notes.]"
 
 class Rejected(ValueError):
     """The loan file is malformed or carries an identity field: rejected before any step (ADR-001)."""
@@ -45,12 +48,16 @@ def intake(data: dict, onea=None, as_on: datetime.date | None = None) -> State:
     if as_on:
         f = f.model_copy(update={"as_on": as_on})
     ents: list = []
-    if f.notes:
+    withheld = False
+    if f.notes and killswitch.off("masking"):      # Week 16 S2 (ADR-015): nothing is sent to 1A. The notes are replaced,
+        f = f.model_copy(update={"notes": WITHHELD})   # not removed: with no notes DB-HL-002 would pass ("nothing shown")
+        withheld = True
+    elif f.notes:
         if onea is None:
             raise MaskUnavailable("the file has notes but no 1A client to mask them; nothing was processed")
         masked, ents = onea.mask(f.notes)          # raises MaskUnavailable: nothing goes further
         f = f.model_copy(update={"notes": masked})
-    return {"file": f.model_dump(mode="json"), "notes_masked": True, "mask_entities": ents, "deferred": [],
+    return {"file": f.model_dump(mode="json"), "notes_masked": True, "notes_withheld": withheld, "mask_entities": ents, "deferred": [],
             "answers": [], "trace": []}
 
 # ------------------------------------------------------------------ helpers
@@ -176,7 +183,7 @@ def judge_step(state, in_force, onea) -> dict:
         c = checks.get(rid)
         if not c or c["status"] != "needs_judgement":
             continue                              # decided by code (pass / fail / pending): no model call
-        st, note, rec = J.judge(rid, f, pol, onea)
+        st, note, rec = J.judge(rid, f, pol, onea, withheld=bool(state.get("notes_withheld")))
         checks[rid] = {**c, "status": st, "note": note}
         recs.append(rec)
     return {"checks": checks, "judgements": recs, "trace": _t(state, "judge")}

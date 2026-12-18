@@ -57,7 +57,7 @@ class Event(_Strict):
     at: datetime.datetime
     kind: Literal["created", "file_updated", "state_changed", "precheck_paused", "precheck_recorded",
                   "document_added", "document_confirmed", "document_discarded", "month_counted", "month_not_counted", "facts_filled",
-                  "bureau_pulled", "bureau_confirmed", "bureau_discarded"]
+                  "bureau_pulled", "bureau_confirmed", "bureau_discarded", "switched_off"]
     by: Actor
     detail: dict[str, Any] = {}
 
@@ -225,7 +225,8 @@ def add_document(app: Application, applicant: int, sha256: str, media_type: str,
     doc = D.Document(id=f"D{n}", type=kind, applicant=applicant, added_at=at, sha256=sha256, media_type=media_type, size=size,
                      readings=readings or {})
     return _with(app, by, at, "document_added", {"document": doc.id, "type": doc.type, "applicant": applicant,
-                                                 "readers": {k: r.error or "read" for k, r in sorted(doc.readings.items())}},
+                                                 "readers": {k: r.error or "read" for k, r in sorted(doc.readings.items())},
+                                                 "switched_off": sorted(k for k, r in doc.readings.items() if r.error == "switched off")},
                  documents=[d.model_dump(mode="json") for d in app.documents] + [doc.model_dump(mode="json")],
                  paused_run=None)
 
@@ -473,8 +474,15 @@ def record_pause(app: Application, run: str, questions: list[str], by: Actor = "
         raise Refused(f"a pre-check runs only in {sorted(CHECKABLE)}, not {app.state!r}")
     return _with(app, by, at, "precheck_paused", {"run": run, "questions": questions}, paused_run=run)
 
-def record_precheck(app: Application, report: dict, by: Actor = "officer", at=None) -> Application:
-    """Store a pre-check of the file on record and move to checked."""
+def record_switched_off(app: Application, component: str, action: str, by: Actor = "officer", at=None) -> Application:
+    """A step refused because its kill switch is on (Week 16 S2, ADR-015): the refusal is on record even though nothing
+    else changed (RAAI Guidance paras 162-164: fallbacks are tested and their use is traceable)."""
+    return _with(app, by, at or _now(), "switched_off", {"component": component, "action": action})
+
+def record_precheck(app: Application, report: dict, by: Actor = "officer", at=None,
+                    switched_off: list[str] | None = None) -> Application:
+    """Store a pre-check of the file on record and move to checked. switched_off: components whose switch was on during the
+    run (their checks went to the officer)."""
     at = at or _now()
     if app.state not in CHECKABLE:
         raise Refused(f"a pre-check runs only in {sorted(CHECKABLE)}, not {app.state!r}")
@@ -483,7 +491,8 @@ def record_precheck(app: Application, report: dict, by: Actor = "officer", at=No
     _settled(app)
     pc = Precheck(at=at, status=report["status"], policy_version=report.get("policy_version"), report=report)
     return _with(app, by, at, "precheck_recorded",
-                 {"from": app.state, "status": pc.status, "policy_version": pc.policy_version},
+                 {"from": app.state, "status": pc.status, "policy_version": pc.policy_version,
+                  "switched_off": sorted(switched_off or [])},
                  state="checked", precheck=pc, paused_run=None)
 
 # ------------------------------------------------------------------ store

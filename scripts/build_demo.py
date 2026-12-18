@@ -8,7 +8,7 @@ from scripts.build_reports import EXAMPLES
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CODE = ["precheck/__init__.py", "precheck/completeness.py", "precheck/engine.py", "precheck/flow.py",
-        "precheck/judge.py", "precheck/onea.py", "precheck/options.py", "precheck/report.py", "precheck/rules.py",
+        "precheck/judge.py", "precheck/killswitch.py", "precheck/onea.py", "precheck/options.py", "precheck/report.py", "precheck/rules.py",
         "precheck/schema.py", "eval/__init__.py", "eval/recorded.py", "eval/recorded_answers.json", "web/demo.py", "web/blank.py"]
 PYODIDE = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "pyodide-lock.json", "python_stdlib.zip"]
 

@@ -21,7 +21,8 @@ second (open-source OCR with rules, S3) will be compared with it on the same 30 
    included**: 1A masks text, not pictures. Synthetic slips only. A real bank would need a model in its own environment, OCR on its
    own servers, or redaction first; the S3 comparison is meant to show what that costs in accuracy.
 5. **Kill switch per component** (`precheck/killswitch.py`): `KILL_SWITCH_MODEL_READER`, or `KILL_SWITCH` for all, as a
-   variable or a file in the repo folder; read before each call, no restart.
+   variable or a file in the repo folder; read before each call, no restart. *Since Week 16 S2 (ADR-015) it stops the slip
+   reader only; the ITR reader has `KILL_SWITCH_ITR_READER`.*
 6. **An upload that would be refused is never sent** (stale version, same image twice, too many slips, not an image).
 7. **Each read records** model and prompt version, time, tokens and cost, on the application.
 

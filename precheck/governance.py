@@ -16,7 +16,6 @@ REQUIRED = ("id", "name", "status", "is_model", "model_basis", "kind", "source",
 ROLES = ("owner", "developer", "validator", "approver")
 TIERS = ("high", "medium", "low")
 STATUS = ("active", "off by default", "decommissioned")
-OUTSIDE = "other service (1A)"           # its models are in 1A's own inventory; this one records the dependency
 
 # What in a module's source means it uses a model (or 1A's). A module with any of these must be in some entry's "code".
 # Calls, not mentions: comments are removed before matching (a report heading naming 1A is not a call).
@@ -55,10 +54,8 @@ def entry_problems(c: dict, ids: set[str], root: pathlib.Path = ROOT) -> list[st
             out.append(f"{cid}: the validator is the developer (para 7(8))")
         if not c["roles"]["approver"] and "approv" not in finds:
             out.append(f"{cid}: no approver and no finding saying so")
-        if c["switch"] is None and c["source"] != OUTSIDE:
-            out.append(f"{cid}: a model in this service needs a kill switch")
-        if c["switch"] is None and "switch" not in finds:
-            out.append(f"{cid}: no switch of its own and no finding saying so")
+        if c["switch"] is None:                        # Week 16 S2 (ADR-015): every model, 1A-backed ones too (para 56)
+            out.append(f"{cid}: a model needs a kill switch of its own")
         if not c["validation"]:
             out.append(f"{cid}: a model with no validation result")
     else:

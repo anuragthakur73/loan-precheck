@@ -28,7 +28,7 @@
         "approver": null
       },
       "switch": "model_reader",
-      "switch_note": "KILL_SWITCH_MODEL_READER or KILL_SWITCH, as a variable or a file; read before each call",
+      "switch_note": "KILL_SWITCH_MODEL_READER or KILL_SWITCH; stops the slip reader only (since Week 16 S2)",
       "fallback": "The slip is kept with the reason; the officer types the five fields",
       "personal_data_out": "The whole image, name and PAN included, goes to the model provider; synthetic slips only",
       "upstream": [],
@@ -81,8 +81,8 @@
         "validator": null,
         "approver": null
       },
-      "switch": "model_reader",
-      "switch_note": "Shares the slip reader's switch: stopping one stops both (own switch in S2)",
+      "switch": "itr_reader",
+      "switch_note": "KILL_SWITCH_ITR_READER or KILL_SWITCH; independent of the slip reader's",
       "fallback": "The return is kept with the reason; the officer types the five fields",
       "personal_data_out": "The whole image, name and PAN included, goes to the model provider; synthetic returns only",
       "upstream": [],
@@ -101,7 +101,6 @@
       "findings": [
         "No independent validation: tested by its developer (para 7(8), 28)",
         "No approver: generative AI is approved by the MRMC (para 12)",
-        "Cannot be stopped without also stopping the slip reader",
         "No held-out layouts yet, unlike the slip reader (para 49(4))",
         "Personal data in the image reaches a third party; no redaction before the model"
       ]
@@ -184,9 +183,9 @@
         "validator": null,
         "approver": null
       },
-      "switch": null,
-      "switch_note": "Only 1A's own KILL_SWITCH (in 1A's folder) stops it today; this service has no switch of its own (S2)",
-      "fallback": "needs_judgement: the file becomes Query with an officer-to-confirm item",
+      "switch": "judgement_checks",
+      "switch_note": "KILL_SWITCH_JUDGEMENT_CHECKS or KILL_SWITCH: no call to 1A /v1/answer; 1A's own KILL_SWITCH also stops it",
+      "fallback": "needs_judgement: the notes checks go to the officer (Query, officer to confirm); the switch is recorded on the pre-check event",
       "personal_data_out": "Masked notes only (masking runs first and fails closed)",
       "upstream": [
         "masking"
@@ -204,7 +203,6 @@
         }
       ],
       "findings": [
-        "No switch in this service (RAAI 162-164)",
         "No independent validation (para 7(8), 28)",
         "No approver: generative AI is approved by the MRMC (para 12)"
       ]
@@ -234,9 +232,9 @@
         "validator": null,
         "approver": null
       },
-      "switch": null,
-      "switch_note": "Stopping it stops the notes going anywhere (fails closed); 1A's KILL_SWITCH covers 1A's models - not checked for /v1/mask",
-      "fallback": "Fails closed: no judgement check runs; the officer confirms those rules",
+      "switch": "masking",
+      "switch_note": "KILL_SWITCH_MASKING or KILL_SWITCH: the notes are not sent to 1A; they are replaced by a notice, never dropped",
+      "fallback": "Notes withheld: every check that reads the notes goes to the officer (a file with no notes would pass DB-HL-002, so the notes are replaced, not removed)",
       "personal_data_out": "None itself; it is the control on what leaves",
       "upstream": [],
       "downstream": [
@@ -254,7 +252,6 @@
       "findings": [
         "Recall on real officer notes never measured (para 49(6))",
         "No independent validation (para 7(8), 28)",
-        "Whether 1A's KILL_SWITCH stops /v1/mask is not checked",
         "No approver: high-risk models are approved by the MRMC (para 12)"
       ]
     },
@@ -285,7 +282,7 @@
       },
       "switch": "bureau",
       "switch_note": "KILL_SWITCH_BUREAU or KILL_SWITCH",
-      "fallback": "The officer types the score and EMIs from the bureau report",
+      "fallback": "The officer types the score and EMIs from the bureau report; the refused pull is recorded as an event",
       "personal_data_out": "None",
       "upstream": [],
       "downstream": [

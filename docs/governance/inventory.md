@@ -7,11 +7,11 @@ Component inventory (Week 16 S1, ADR-014). RBI Guidance on Regulatory Principles
 | Component | Model? | Tier / materiality | Source | Version | Autonomy | Kill switch | Fallback | Personal data out |
 |---|---|---|---|---|---|---|---|---|
 | **Salary-slip model reader** (`model_reader`) | yes | medium | third-party | slip-v1 | proposes only; the officer accepts or corrects every field (ADR-009) | `model_reader` | The slip is kept with the reason; the officer types the five fields | The whole image, name and PAN included, goes to the model provider; synthetic slips only |
-| **ITR model reader** (`itr_reader`) | yes | medium | third-party | itr-v1 | proposes only; the officer accepts or corrects every field (ADR-013) | `model_reader` | The return is kept with the reason; the officer types the five fields | The whole image, name and PAN included, goes to the model provider; synthetic returns only |
+| **ITR model reader** (`itr_reader`) | yes | medium | third-party | itr-v1 | proposes only; the officer accepts or corrects every field (ADR-013) | `itr_reader` | The return is kept with the reason; the officer types the five fields | The whole image, name and PAN included, goes to the model provider; synthetic returns only |
 | **Salary-slip OCR reader** (`ocr_reader`) | yes | low | open-source | ocr-v1 | proposes only; the officer accepts or corrects every field | `ocr_reader` | The officer types the five fields | None: runs on the machine |
-| **Judgement checks through 1A /v1/answer** (`judgement_checks`) | yes | medium | other service (1A) | — | can fail or pass one check; doubt, refusal or no citation = officer to confirm (ADR-005) | Only 1A's own KILL_SWITCH (in 1A's folder) stops it today; this service has no switch of its own (S2) | needs_judgement: the file becomes Query with an officer-to-confirm item | Masked notes only (masking runs first and fails closed) |
-| **Masking of the officer's notes through 1A /v1/mask** (`masking`) | yes | high | other service (1A) | — | automatic; fails closed (MaskUnavailable: the notes go nowhere) | Stopping it stops the notes going anywhere (fails closed); 1A's KILL_SWITCH covers 1A's models - not checked for /v1/mask | Fails closed: no judgement check runs; the officer confirms those rules | None itself; it is the control on what leaves |
-| **Mock credit bureau** (`bureau`) | no | material | in-house | — | none: every open loan is decided by the officer (ADR-012) | `bureau` | The officer types the score and EMIs from the bureau report | None |
+| **Judgement checks through 1A /v1/answer** (`judgement_checks`) | yes | medium | other service (1A) | — | can fail or pass one check; doubt, refusal or no citation = officer to confirm (ADR-005) | `judgement_checks` | needs_judgement: the notes checks go to the officer (Query, officer to confirm); the switch is recorded on the pre-check event | Masked notes only (masking runs first and fails closed) |
+| **Masking of the officer's notes through 1A /v1/mask** (`masking`) | yes | high | other service (1A) | — | automatic; fails closed (MaskUnavailable: the notes go nowhere) | `masking` | Notes withheld: every check that reads the notes goes to the officer (a file with no notes would pass DB-HL-002, so the notes are replaced, not removed) | None itself; it is the control on what leaves |
+| **Mock credit bureau** (`bureau`) | no | material | in-house | — | none: every open loan is decided by the officer (ADR-012) | `bureau` | The officer types the score and EMIs from the bureau report; the refused pull is recorded as an event | None |
 | **Pre-check engine (1B rules)** (`precheck_engine`) | no | material | in-house | — | reports only; the officer decides what to do | Not a model; switching it off means the officer checks by hand, as today | Manual check by the officer | None |
 | **Options search** (`options_search`) | no | not material | in-house | — | suggests only | Not a model | No options shown | None |
 
@@ -52,7 +52,6 @@ Purpose: Propose five fields from an ITR (assessment year, form, gross total inc
 - Validation: 15 synthetic returns x 3 runs: 225/225 values right, same every run (itr/recorded_model.json)
 - Finding: No independent validation: tested by its developer (para 7(8), 28)
 - Finding: No approver: generative AI is approved by the MRMC (para 12)
-- Finding: Cannot be stopped without also stopping the slip reader
 - Finding: No held-out layouts yet, unlike the slip reader (para 49(4))
 - Finding: Personal data in the image reaches a third party; no redaction before the model
 
@@ -75,7 +74,6 @@ Why a model: Generative AI answering a question about the officer's notes (para 
 Purpose: Say whether the masked officer's notes show a use or property a rule excludes (DB-HL-001/002, DB-LAP-001/015). Not for: Passing a check on doubt: anything but a clear, cited 'No' goes back to the officer.
 
 - Validation: Golden gate (recorded answers): 59/59 files; missed 0, wrongly passed 0 (README.md)
-- Finding: No switch in this service (RAAI 162-164)
 - Finding: No independent validation (para 7(8), 28)
 - Finding: No approver: generative AI is approved by the MRMC (para 12)
 
@@ -88,7 +86,6 @@ Purpose: Remove personal data from the officer's notes before they reach a model
 - Validation: 1A's masking tests: kept in 1A, not re-run here (https://github.com/anuragthakur73/bank-policy-qa)
 - Finding: Recall on real officer notes never measured (para 49(6))
 - Finding: No independent validation (para 7(8), 28)
-- Finding: Whether 1A's KILL_SWITCH stops /v1/mask is not checked
 - Finding: No approver: high-risk models are approved by the MRMC (para 12)
 
 ### Mock credit bureau (`bureau`)
