@@ -1,0 +1,48 @@
+# ADR-017: Hosting on Fly.io, an API key per named user, rate limits, and 1A kept private (Project 2)
+
+Date: 18 Dec 2026 · Status: proposed (Week 17 S1) · Builds on ADR-008, ADR-010, ADR-015, ADR-016
+
+## Context
+Design v0.3, section 10, Week 17: a live URL with authentication, and `/v1` auth and rate limits (decision 28 Nov). Week 16
+carried three items to hosting: record who acts (the audit view showed "officer"), run the retention job daily, and record
+who turns a kill switch on. Decisions (Anurag, 18 Dec): host Fly.io; one API key per named user (B); model reader off in the
+hosted demo (E); region Singapore; 1A private, with login in place before anything is public.
+
+Found while preparing (18 Dec): 1A's API has no login, and `/v1/answer` calls paid models, so a public 1A would let anyone
+spend the API credit. Fly.io has no Indian region (docs.fly.io/reference/regions, read 18 Dec); Singapore is nearest.
+
+## Decision
+1. **Two Fly apps in Singapore.** `origination-precheck` (this service) is public over HTTPS. `bank-policy-qa` (1A) has **no
+   public IP**: it is reached only as `bank-policy-qa.flycast` from apps in the same Fly organisation (Flycast), deployed with
+   `--flycast --no-public-ips`.
+2. **API key per named user** (`precheck/auth.py`). Keys are 256-bit random; only their SHA-256 is stored (Fly secret
+   `LOANPRECHECK_USERS`). Sent as `X-API-Key` or `Authorization: Bearer`. Open without a key: `/health` and the OpenAPI
+   pages (no data). The image sets `LOANPRECHECK_AUTH=required`: with no users the service does not start. Without that
+   setting (local runs, tests) and with no users, auth is off and changes are by "officer", as before.
+3. **Names on the record.** Every change passes `by=` the user id (a handle such as "anurag", never customer data); events,
+   facts' sources and the audit view show it. "officer" and "system" are reserved. A test reads `api.py` and fails if any call
+   that writes an event omits the user.
+4. **Rate limits per user, in memory:** 120 requests a minute; costly requests (upload, pre-check, answers, bureau pull: they
+   may call a model) 10 a minute and 200 a day; 20 failed keys a minute per client address. Over a limit: 429 with
+   Retry-After. All configurable by environment variable.
+5. **Retention daily, inside the service** (`LOANPRECHECK_RETENTION_DAILY=1`): at start and every 24 hours; a failed run is
+   logged and retried the next day. So this machine stays up (`min_machines_running = 1`, auto stop off); a Fly volume can be
+   attached to one machine only, so a separate scheduled machine could not reach the data.
+6. **Same OCR engine as measured.** The image is Ubuntu 24.04, whose Tesseract is 5.3.4 (slips/RESULTS.md); the build fails
+   if the version differs. OCR reader on (it runs on the machine); the model reader stays off (ADR-010: images would leave).
+7. **Data on volumes, root dropped.** SQLite, runs and slip images on the `precheck_data` volume; 1A's audit logs on
+   `onea_logs`. Each container starts as root only to take the volume, then runs as an unprivileged user.
+
+## Consequences
+- **Measured (Claude's machine, 18 Dec, not on Fly yet):** loan-precheck idle ~93 MB; 1A 887 MB with the NER model loaded,
+  3.7 s from start to healthy and 2.6 s more on the first masking call. So 1A gets 2 GB and stops when idle; loan-precheck
+  gets 512 MB and stays up.
+- **Cost (MY ARITHMETIC from Fly's listed Ashburn rates, 18 Dec; Singapore rates not on the pricing page):** ~USD 16 a month
+  with both machines always on; 1A stopping when idle lowers it. To replace with the real bill (Week 17 S3).
+- Limits are per machine and reset on restart; enough for one machine, not for several.
+- 1A still has no login of its own: its protection is the private network. Anyone in the Fly organisation can reach it.
+- Not done yet: **who turns a kill switch on** (decision C, 18 Dec: an authenticated switch endpoint that writes an event;
+  next patch, own ADR). Today a switch is a Fly secret (`fly secrets set KILL_SWITCH_...=1`, which restarts the machine) and
+  Fly's own log, not this service, records who set it.
+- Not tested here: the Docker build itself (Docker Hub is not reachable from Claude's workspace). The image's command was run
+  on Ubuntu 24.04 with the same settings; Fly's remote builder does the real build.

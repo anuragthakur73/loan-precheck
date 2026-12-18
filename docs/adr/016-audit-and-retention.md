@@ -38,5 +38,6 @@ unless a law requires keeping it (erasure duties from 13 May 2027).
   confirmed by Anurag, 18 Dec 2026.
 - A run stamps the closing at the day it runs; with a daily job, at most a day after the 90 days.
 - After deletion the reader counts no longer include employer and joining date for that document (the readers' values are gone).
-- The audit view shows the officer as "officer": names come with authentication in Week 17.
+- The audit view shows the officer as "officer": names come with authentication in Week 17. **Done (ADR-017):** with auth
+  on, every event names its user; the retention job runs daily inside the hosted service.
 - Nothing here deletes the event log, the bureau report or the application itself; that is the bank's record-keeping policy.

@@ -48,7 +48,7 @@ MOVES: dict[str, set[str]] = {                         # plain state changes the
 EDITABLE: set[str] = {"draft", "documents_pending", "ready_for_precheck"}
 CHECKABLE: set[str] = {"ready_for_precheck"}          # to re-check a checked file, send it back first (S4, 12 Dec)
 SUBMITTABLE: set[str] = {OK, DEV}
-Actor = str                                            # "officer" until auth (Week 17); never a person's name
+Actor = str                                            # the user id with auth on (ADR-017), else "officer"; never customer data
 
 class ApplicationError(ValueError):
     """A refused change: the record is left exactly as it was. The data itself is invalid (API: 422)."""

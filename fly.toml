@@ -1,0 +1,39 @@
+# Fly.io config for this service (Week 17, ADR-017). Deploy steps: docs/deploy.md.
+# App names on Fly are global: if this one is taken, change it here and in the guide.
+app = "origination-precheck"
+primary_region = "sin"                    # Singapore: Fly has no Indian region (docs.fly.io/reference/regions, 18 Dec 2026)
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  LOANPRECHECK_1A = "http://bank-policy-qa.flycast"   # 1A, private: reachable only inside this Fly organisation
+  LOANPRECHECK_READER = "ocr"                         # OCR reads slips on this machine; nothing leaves it
+  # LOANPRECHECK_READER = "model,ocr" would send whole slip images to the model provider (ADR-010): off (decision E)
+  LOANPRECHECK_RETENTION_DAILY = "1"                  # ADR-016's job, inside the service, once a day
+  OMP_THREAD_LIMIT = "1"
+
+# Secrets (fly secrets set, never in this file): LOANPRECHECK_USERS (key hashes; python -m precheck.auth new <user>).
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"              # stays up so the retention job runs daily
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[[mounts]]
+  source = "precheck_data"
+  destination = "/data"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

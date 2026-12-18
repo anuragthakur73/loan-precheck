@@ -56,6 +56,7 @@ Status: **met** (built and tested here), **partial** (built, with a stated limit
 3. **Images go to a third-party model.** The OCR reader keeps them in-house but finds only 42% of fields on new layouts. A
    later option (not built): OCR in-house, mask the text, then a model finds the fields.
 4. **No red-team or prompt-injection test set**, and no incident process.
-5. **Who turned a switch on is not recorded**, and nothing alerts. Both wait for authentication in Week 17.
+5. **Who turned a switch on is not recorded** by this service (a switch is a Fly secret; Fly's own log shows who set it),
+   and nothing alerts. Every other change now names its user (ADR-017, Week 17); the switch endpoint is next (decision C).
 6. **Retention**: whether a salary slip is a record the PMLA rules keep for 10 years, and the bank's own period for loan
    documents, are for a bank's compliance team ([ADR-016](adr/016-audit-and-retention.md)).

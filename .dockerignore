@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+**/__pycache__
+.pytest_cache
+logs
+reports
+build
+web/node_modules
+tests
+.env
+KILL_SWITCH*
+*.patch

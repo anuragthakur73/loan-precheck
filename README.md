@@ -227,8 +227,9 @@ after a change to `golden/build.py` ([list of golden files and how to review one
   to the officer to confirm). Only the main applicant's figures and the notes can be changed. A change of figures
   replays the recorded answer because the question to the model carries the notes, purpose and property type, not
   the figures.
-- **Not deployed as a service.** 1A's `/v1` API has no authentication yet; both projects run on one PC. The demo is
-  static files on GitHub Pages.
+- **Hosting: ready, not live yet.** The service can be deployed to Fly.io (Singapore) with an API key per named user and
+  rate limits; 1A stays private, with no login of its own ([deploy guide](docs/deploy.md), ADR-017). Until it is live,
+  both projects run on one PC and the demo is static files on GitHub Pages.
 - **Links to RBI pages.** Reports link to the RBI paragraph each rule follows. RBI's website terms (checked
   11 Dec 2026) ask for written notice before linking to its home page and for prior permission before linking to
   other pages; no permission has been sought. Decision (10 Dec 2026): keep the links on the public pages and record

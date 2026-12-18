@@ -25,8 +25,10 @@
 # Errors: 404 no such application; 409 the state or version doesn't allow it (Refused: reload, or move the
 # application first); 422 the data is invalid (malformed file, identity field). A refused change changes nothing.
 # Every write names the version it was read at, so two officers editing at once can't overwrite each other.
-# No authentication until hosting (decision 28 Nov / 12 Dec): every change is recorded as by "officer". Bind it to
-# 127.0.0.1 only.
+# Auth (Week 17, ADR-017): one API key per named user (precheck/auth.py); every change is recorded as by that user.
+# Without users (local runs, tests) auth is off and changes are by "officer": bind it to 127.0.0.1 only. GET /health is
+# open (the host's check); GET /me says who you are. LOANPRECHECK_RETENTION_DAILY=1 runs the retention job (ADR-016) at
+# start and every 24 hours inside the service.
 #
 # Pre-check (S4): the LangGraph workflow of 1B, unchanged (precheck/graph.py). A missing fact pauses it; the run is
 # kept in logs/precheck_runs.sqlite and the application remembers it (paused_run) until the officer answers (a value,
@@ -39,12 +41,12 @@
 # LOANPRECHECK_READER=model (S2, ADR-010) has Claude read each slip on upload - THE IMAGE LEAVES THIS PC. =ocr (S3, ADR-011)
 # reads it here with Tesseract; =model,ocr does both. LOANPRECHECK_ITR_READER=model reads ITRs (S5, ADR-013; no OCR for ITRs).
 # Off by default.
-import copy, datetime, hashlib, json, os, pathlib, sqlite3
+import asyncio, contextlib, copy, datetime, hashlib, json, logging, os, pathlib, sqlite3
 from typing import Any, Literal
-from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
-from precheck import application as A, audit, bureau as B, documents as D, governance, graph as G, killswitch, readers as R
+from precheck import application as A, audit, auth, bureau as B, documents as D, governance, graph as G, killswitch, readers as R
 from precheck.flow import Rejected, _set
 from precheck.onea import HttpOneA, MaskUnavailable
 from precheck.rules import SnapshotRules
@@ -146,9 +148,23 @@ class Line(BaseModel):
 def _plain(x):
     return json.loads(json.dumps(x, default=str))      # dates -> ISO strings, as the CLI's --json prints them
 
+LOG = logging.getLogger("precheck")
+
+async def _retention_daily(store, images, every: float = 86400):
+    """ADR-016's job, inside the service (one always-on machine, Week 17): at start, then every 24 hours."""
+    from precheck import retention
+    while True:
+        try:
+            done = await asyncio.to_thread(retention.run, store, images, datetime.date.today())
+            LOG.warning("retention: %d application(s) done on %s", len(done), datetime.date.today())
+        except Exception:                              # a failed run is logged and tried again tomorrow, never fatal
+            LOG.exception("retention run failed")
+        await asyncio.sleep(every)
+
 def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer=None,
                images: Images | None = None, readers: dict | None = None, bureau=None,
-               itr_readers: dict | None = None) -> FastAPI:
+               itr_readers: dict | None = None, users: dict | None = None) -> FastAPI:
+    gate = auth.Gate(auth.load_users() if users is None else users)     # refuses to start if required and none are set
     if store is None:
         LOGS.mkdir(exist_ok=True)
         images = images or Images(pathlib.Path(os.environ.get("LOANPRECHECK_IMAGES", str(IMAGES))))
@@ -168,8 +184,27 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
     bureau = bureau or B.MockBureau()
     rules = rules or SnapshotRules()
     graph = G.build(rules, checkpointer, onea)
-    api = FastAPI(title="loan-precheck applications", version="0.2 (Project 2, Week 15)",
+    @contextlib.asynccontextmanager
+    async def lifespan(_):
+        task = asyncio.create_task(_retention_daily(store, images)) if os.environ.get("LOANPRECHECK_RETENTION_DAILY") == "1" \
+            else None
+        yield
+        if task:
+            task.cancel()
+
+    api = FastAPI(title="loan-precheck applications", version="0.3 (Project 2, Week 17)", lifespan=lifespan,
+                  dependencies=[Depends(gate)],
                   description="Demo Bank (fictional), synthetic files only. Never predicts the credit decision.")
+    api.state.gate = gate
+
+    @api.get("/health")
+    def health():
+        """For the host's health check: open, says nothing about any application."""
+        return {"ok": True, "auth": "on" if gate.on else "off"}
+
+    @api.get("/me")
+    def me(request: Request):
+        return {"user": auth.by(), "role": getattr(request.state, "role", None), "auth": "on" if gate.on else "off"}
     api.state.store, api.state.images = store, images
 
     def _get(aid: str) -> A.Application:
@@ -195,7 +230,7 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
     @api.post("/applications", status_code=201, response_model=A.Application)
     def create(body: NewApplication):
         try:
-            return store.save(A.create(body.product, body.as_on), 0)
+            return store.save(A.create(body.product, body.as_on, by=auth.by()), 0)
         except A.ApplicationError as e:
             raise HTTPException(422, str(e)) from None
 
@@ -212,19 +247,19 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
     @api.put("/applications/{aid}/file", response_model=A.Application)
     def update_file(aid: str, body: FileUpdate):
         cur = _get(aid)
-        return _save(lambda: A.update_file(cur, body.loan_file), cur, body.version)
+        return _save(lambda: A.update_file(cur, body.loan_file, by=auth.by()), cur, body.version)
 
     @api.post("/applications/{aid}/state", response_model=A.Application)
     def change_state(aid: str, body: StateChange):
         cur = _get(aid)
-        return _save(lambda: A.move(cur, body.to, reason=body.reason), cur, body.version)
+        return _save(lambda: A.move(cur, body.to, reason=body.reason, by=auth.by()), cur, body.version)
 
     @api.post("/applications/{aid}/close", response_model=A.Application)
     def close(aid: str, body: Close):
         """Submitted, declined (the officer did not submit it; never a credit decision) or withdrawn. Starts the retention
         clock: the document images are deleted 30 days later (Week 16 S3, ADR-016)."""
         cur = _get(aid)
-        return _save(lambda: A.close(cur, body.outcome, body.reason), cur, body.version)
+        return _save(lambda: A.close(cur, body.outcome, body.reason, by=auth.by()), cur, body.version)
 
     @api.get("/applications/{aid}/audit")
     def audit_view(aid: str):
@@ -257,7 +292,7 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
             raise HTTPException(415, "send a PNG or JPEG image")
         sha = hashlib.sha256(data).hexdigest()
         media, use = kind_of_image, (readers if kind == "salary_slip" else itr_readers)
-        add = lambda readings=None: A.add_document(cur, applicant, sha, media, len(data), readings, kind=kind)
+        add = lambda readings=None: A.add_document(cur, applicant, sha, media, len(data), readings, kind=kind, by=auth.by())
         if use:                                        # refuse first: an upload that can't be kept is never sent to a model
             _allowed(add, cur, version)
         readings = {name: await run_in_threadpool(r.read, data, media) for name, r in use.items()}
@@ -281,19 +316,19 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
     def confirm(aid: str, doc: str, body: Confirm):
         cur = _get(aid)
         _document(cur, doc)
-        return _save(lambda: A.confirm_document(cur, doc, body.fields), cur, body.version)
+        return _save(lambda: A.confirm_document(cur, doc, body.fields, by=auth.by()), cur, body.version)
 
     @api.post("/applications/{aid}/documents/{doc}/count", response_model=A.Application)
     def count(aid: str, doc: str, body: Count):
         cur = _get(aid)
         _document(cur, doc)
-        return _save(lambda: A.count_month(cur, doc, body.reason), cur, body.version)
+        return _save(lambda: A.count_month(cur, doc, body.reason, by=auth.by()), cur, body.version)
 
     @api.delete("/applications/{aid}/documents/{doc}", response_model=A.Application)
     def discard(aid: str, doc: str, version: int = Query(ge=1)):
         cur = _get(aid)
         d = _document(cur, doc)
-        new = _save(lambda: A.discard_document(cur, doc), cur, version)
+        new = _save(lambda: A.discard_document(cur, doc, by=auth.by()), cur, version)
         images.drop(aid, d.sha256)
         return new
 
@@ -307,7 +342,7 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
     def fill(aid: str, applicant: int, body: PrecheckRun):
         cur = _get(aid)
         _applicant(cur, applicant)
-        return _save(lambda: A.fill_income(cur, applicant), cur, body.version)
+        return _save(lambda: A.fill_income(cur, applicant, by=auth.by()), cur, body.version)
 
     # -------------------------------------------------------------- credit bureau, mock (Week 15 S4)
     def _reported(cur: A.Application, i: int):
@@ -321,11 +356,11 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         _applicant(cur, applicant)
         def go():
             on = datetime.date.fromisoformat(cur.loan_file["as_on"])       # the mock's reports are dated as the file
-            return A.add_bureau(cur, applicant, bureau.pull(aid, applicant, on, body.case))
+            return A.add_bureau(cur, applicant, bureau.pull(aid, applicant, on, body.case), by=auth.by())
         try:
             return _save(go, cur, body.version)
         except B.Unavailable as e:                     # switched off: the refusal is an event (ADR-015), then 503
-            _save(lambda: A.record_switched_off(cur, "bureau", f"bureau pull for applicant {applicant}"), cur, body.version)
+            _save(lambda: A.record_switched_off(cur, "bureau", f"bureau pull for applicant {applicant}", by=auth.by()), cur, body.version)
             raise HTTPException(503, f"{e} (recorded; reload: the application is now at version {body.version + 1})") from None
         except KeyError as e:
             raise HTTPException(422, f"the mock bureau has no case {e}; it has: {', '.join(sorted(bureau.cases))}") from None
@@ -341,19 +376,19 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
         cur = _get(aid)
         _reported(cur, applicant)
         return _save(lambda: A.confirm_bureau(cur, applicant, [d.model_dump() for d in body.decisions],
-                                              [x.model_dump() for x in body.also]), cur, body.version)
+                                              [x.model_dump() for x in body.also], by=auth.by()), cur, body.version)
 
     @api.delete("/applications/{aid}/bureau/{applicant}", response_model=A.Application)
     def drop_report(aid: str, applicant: int, version: int = Query(ge=1)):
         cur = _get(aid)
         _reported(cur, applicant)
-        return _save(lambda: A.discard_bureau(cur, applicant), cur, version)
+        return _save(lambda: A.discard_bureau(cur, applicant, by=auth.by()), cur, version)
 
     def _finish(cur: A.Application, run: str, out: dict) -> PrecheckOut:
         """The graph stopped: either it asks the officer again, or the report is ready."""
         q = G.paused(graph, run)
         if q:
-            new = store.save(A.record_pause(cur, run, [x["id"] for x in q["questions"]]), cur.version)
+            new = store.save(A.record_pause(cur, run, [x["id"] for x in q["questions"]], by=auth.by()), cur.version)
             return PrecheckOut(application=new, questions=q["questions"], run=run, error=q.get("error"))
         nxt = cur
         given = [a for a in out.get("answers", []) if a["value"] is not None]
@@ -361,11 +396,11 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
             lf = copy.deepcopy(cur.loan_file)
             for a in given:
                 _set(lf, a["id"], a["value"])
-            nxt = A.update_file(nxt, lf)
+            nxt = A.update_file(nxt, lf, by=auth.by())
         report = _plain(out["report"])
         off = (["masking"] if out.get("notes_withheld") else []) + \
               (["judgement_checks"] if any(j.get("not_read") == "switched off" for j in out.get("judgements") or []) else [])
-        new = store.save(A.record_precheck(nxt, report, switched_off=off), cur.version)
+        new = store.save(A.record_precheck(nxt, report, switched_off=off, by=auth.by()), cur.version)
         return PrecheckOut(application=new, report=report)
 
     def _guard(fn):
