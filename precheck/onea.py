@@ -4,7 +4,7 @@
 # answer() (Week 8 S3, ADR-005): POST /v1/answer for judgement checks. Any failure raises AnswerUnavailable; the
 # judgement check then stays "needs_judgement" (officer to confirm) - a failed call never becomes a pass.
 # Tests use fakes with the same methods.
-import json, urllib.error, urllib.request
+import json, os, urllib.error, urllib.request
 
 class MaskUnavailable(RuntimeError):
     """1A could not mask the text; nothing was sent on and nothing was saved."""
@@ -24,13 +24,18 @@ def _detail(e: urllib.error.HTTPError) -> str:
         return ""
     return f": {d[:300]}" if isinstance(d, str) and d else ""
 
+def headers(token: str | None = None) -> dict:
+    """1A's service token (Week 17, ADR-017): LOANPRECHECK_1A_TOKEN, sent as a bearer token when set."""
+    token = token if token is not None else os.environ.get("LOANPRECHECK_1A_TOKEN")
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
 class HttpOneA:
-    def __init__(self, base_url: str = "http://127.0.0.1:8000", timeout: float = 30):
-        self.base, self.timeout = base_url.rstrip("/"), timeout
+    def __init__(self, base_url: str = "http://127.0.0.1:8000", timeout: float = 30, token: str | None = None):
+        self.base, self.timeout, self.token = base_url.rstrip("/"), timeout, token
 
     def _post(self, path: str, body: dict, timeout: float | None = None) -> dict:
         req = urllib.request.Request(f"{self.base}{path}", data=json.dumps(body).encode("utf-8"), method="POST",
-                                     headers={"Content-Type": "application/json"})
+                                     headers={"Content-Type": "application/json", **headers(self.token)})
         with urllib.request.urlopen(req, timeout=timeout or self.timeout) as r:
             return json.loads(r.read().decode("utf-8"))
 

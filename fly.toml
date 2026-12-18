@@ -13,7 +13,8 @@ primary_region = "sin"                    # Singapore: Fly has no Indian region 
   LOANPRECHECK_RETENTION_DAILY = "1"                  # ADR-016's job, inside the service, once a day
   OMP_THREAD_LIMIT = "1"
 
-# Secrets (fly secrets set, never in this file): LOANPRECHECK_USERS (key hashes; python -m precheck.auth new <user>).
+# Secrets (fly secrets set, never in this file): LOANPRECHECK_USERS (key hashes; python -m precheck.auth new <user>) and
+# LOANPRECHECK_1A_TOKEN (the same value as ONEA_SERVICE_TOKEN on bank-policy-qa; without it this service won't start).
 
 [http_service]
   internal_port = 8080

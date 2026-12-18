@@ -14,7 +14,10 @@ spend the API credit. Fly.io has no Indian region (docs.fly.io/reference/regions
 ## Decision
 1. **Two Fly apps in Singapore.** `origination-precheck` (this service) is public over HTTPS. `bank-policy-qa` (1A) has **no
    public IP**: it is reached only as `bank-policy-qa.flycast` from apps in the same Fly organisation (Flycast), deployed with
-   `--flycast --no-public-ips`.
+   `--flycast --no-public-ips`. **And 1A needs a service token** (`ONEA_SERVICE_TOKEN` on 1A, the same value as
+   `LOANPRECHECK_1A_TOKEN` here; Anurag, 18 Dec: "apply the suggested fixes"): every 1A route except `/v1/health` refuses
+   a call without it, so a public address allocated by mistake, or another app in the organisation, gets only 401s and no
+   paid model call. Hosted, neither service starts without it; a 401 from 1A fails closed here (notes not processed, 503).
 2. **API key per named user** (`precheck/auth.py`). Keys are 256-bit random; only their SHA-256 is stored (Fly secret
    `LOANPRECHECK_USERS`). Sent as `X-API-Key` or `Authorization: Bearer`. Open without a key: `/health` and the OpenAPI
    pages (no data). The image sets `LOANPRECHECK_AUTH=required`: with no users the service does not start. Without that
@@ -40,7 +43,8 @@ spend the API credit. Fly.io has no Indian region (docs.fly.io/reference/regions
 - **Cost (MY ARITHMETIC from Fly's listed Ashburn rates, 18 Dec; Singapore rates not on the pricing page):** ~USD 16 a month
   with both machines always on; 1A stopping when idle lowers it. To replace with the real bill (Week 17 S3).
 - Limits are per machine and reset on restart; enough for one machine, not for several.
-- 1A still has no login of its own: its protection is the private network. Anyone in the Fly organisation can reach it.
+- 1A is protected twice: no public address, and the service token. It has no per-user login of its own: every call is
+  on behalf of this service, which records the user. The token is one shared secret; rotating it means setting both apps.
 - Not done yet: **who turns a kill switch on** (decision C, 18 Dec: an authenticated switch endpoint that writes an event;
   next patch, own ADR). Today a switch is a Fly secret (`fly secrets set KILL_SWITCH_...=1`, which restarts the machine) and
   Fly's own log, not this service, records who set it.

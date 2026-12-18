@@ -49,7 +49,9 @@ class LiveRules:
         if (product, as_on) in self._seen:
             return self._seen[product, as_on]
         q = urllib.parse.urlencode({"product": product, "as_on": as_on.isoformat()})
-        with urllib.request.urlopen(f"{self.base}/v1/rules?{q}", timeout=30) as r:
+        from precheck.onea import headers           # 1A's service token, if set (Week 17, ADR-017)
+        url, h = f"{self.base}/v1/rules?{q}", headers()
+        with urllib.request.urlopen(urllib.request.Request(url, headers=h) if h else url, timeout=30) as r:
             b = json.loads(r.read().decode("utf-8"))
         self.calls += 1
         if b.get("api") != "v1":

@@ -219,3 +219,63 @@ def test_every_change_in_the_api_passes_the_user():
     missing = [f"{c.func.attr} (line {c.lineno})" for c in calls
                if not any(k.arg == "by" and ast.unparse(k.value) == "auth.by()" for k in c.keywords)]
     assert len(calls) >= 16 and missing == []
+
+# ----------------------------------------------------------------- 1A's service token (Week 17, ADR-017)
+def test_1a_token_sent_on_every_call(monkeypatch):
+    """A local server stands in for 1A and records the headers of each call: mask, answer and the rules GET."""
+    import http.server, socketserver
+    from precheck import onea, rules
+    seen = []
+    class H(http.server.BaseHTTPRequestHandler):
+        def _reply(self, body):
+            seen.append(self.headers.get("Authorization"))
+            data = json.dumps(body).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
+            self.wfile.write(data)
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self._reply({"masked": "x", "entities": []} if self.path == "/v1/mask" else {"mode": "answer"})
+        def do_GET(self):
+            self._reply({"api": "v1", "rules": []})
+        def log_message(self, *a):
+            pass
+    srv = socketserver.TCPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        monkeypatch.setenv("LOANPRECHECK_1A_TOKEN", "s" * 40)
+        onea.HttpOneA(base).mask("Rahul")
+        onea.HttpOneA(base).answer("q?", "home_loan", "2027-01-15")
+        rules.LiveRules(base).in_force("home_loan", __import__("datetime").date(2027, 1, 15))
+        monkeypatch.delenv("LOANPRECHECK_1A_TOKEN")
+        onea.HttpOneA(base).mask("Rahul")                                 # local runs: no token, no header
+    finally:
+        srv.shutdown(); srv.server_close()
+    assert seen == ["Bearer " + "s" * 40] * 3 + [None]
+
+def test_hosted_without_1a_token_refuses_to_start(store, monkeypatch):
+    monkeypatch.setenv("LOANPRECHECK_AUTH", "required")
+    monkeypatch.setenv("LOANPRECHECK_1A", "http://bank-policy-qa.flycast")
+    monkeypatch.delenv("LOANPRECHECK_1A_TOKEN", raising=False)
+    with pytest.raises(auth.ConfigError, match="LOANPRECHECK_1A_TOKEN"):
+        create_app(store, users=USERS)
+    monkeypatch.setenv("LOANPRECHECK_1A_TOKEN", "s" * 40)
+    assert create_app(store, users=USERS)                                  # with it, it starts
+
+def test_1a_refusing_the_token_fails_closed(monkeypatch):
+    """1A answers 401 (wrong or missing token): masking is unavailable and the notes are not processed (503 upstream)."""
+    import http.server, socketserver
+    from precheck import onea
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(401); self.end_headers(); self.wfile.write(b'{"detail": "service token required"}')
+        def log_message(self, *a):
+            pass
+    srv = socketserver.TCPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with pytest.raises(onea.MaskUnavailable):
+            onea.HttpOneA(f"http://127.0.0.1:{srv.server_address[1]}", token="wrong" * 8).mask("Rahul")
+    finally:
+        srv.shutdown(); srv.server_close()

@@ -176,6 +176,9 @@ def create_app(store: A.Store | None = None, rules=None, onea=None, checkpointer
     if checkpointer is None:
         from langgraph.checkpoint.memory import InMemorySaver
         checkpointer = InMemorySaver()
+    if os.environ.get("LOANPRECHECK_AUTH") == "required" and os.environ.get("LOANPRECHECK_1A") \
+            and not os.environ.get("LOANPRECHECK_1A_TOKEN"):        # hosted: 1A refuses calls without it (ADR-017)
+        raise auth.ConfigError("LOANPRECHECK_1A is set but LOANPRECHECK_1A_TOKEN is not; refusing to start")
     if onea is None and os.environ.get("LOANPRECHECK_1A"):
         onea = HttpOneA(os.environ["LOANPRECHECK_1A"])
     images = images or Images()
