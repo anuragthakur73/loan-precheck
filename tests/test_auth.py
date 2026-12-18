@@ -221,6 +221,8 @@ def test_every_change_in_the_api_passes_the_user():
     assert len(calls) >= 16 and missing == []
 
 # ----------------------------------------------------------------- 1A's service token (Week 17, ADR-017)
+@pytest.mark.enable_socket
+@pytest.mark.allow_hosts(["127.0.0.1"])
 def test_1a_token_sent_on_every_call(monkeypatch):
     """A local server stands in for 1A and records the headers of each call: mask, answer and the rules GET."""
     import http.server, socketserver
@@ -262,6 +264,8 @@ def test_hosted_without_1a_token_refuses_to_start(store, monkeypatch):
     monkeypatch.setenv("LOANPRECHECK_1A_TOKEN", "s" * 40)
     assert create_app(store, users=USERS)                                  # with it, it starts
 
+@pytest.mark.enable_socket
+@pytest.mark.allow_hosts(["127.0.0.1"])
 def test_1a_refusing_the_token_fails_closed(monkeypatch):
     """1A answers 401 (wrong or missing token): masking is unavailable and the notes are not processed (503 upstream)."""
     import http.server, socketserver
