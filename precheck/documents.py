@@ -250,7 +250,7 @@ def summarise(docs: list[Document], product: str, as_on: datetime.date, applican
 
 
 # ------------------------------------------------------------------ ITRs (Week 15 S5, ADR-013)
-# Claude's defaults, 18 Dec 2026, to be approved by Anurag (not Demo Bank policy text):
+# Defaults proposed by Claude and approved by Anurag, 18 Dec 2026 (checks in code, not rules in the policy text):
 FILED_BY_MONTH = 11        # from November, the return for the assessment year that began that April is expected (due dates
                            # 31 July and 31 October; Income-tax Act s.139(1)); before November, the year before will do
 JUMP_PCT = 25              # say so when the latest year's income is this much above the year before (one-off income?)
