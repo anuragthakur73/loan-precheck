@@ -1,0 +1,414 @@
+{
+  "about": "Component inventory (Week 16 S1, ADR-014). RBI Guidance on Regulatory Principles for Model Risk Management, 2026 (final, 3 Dec 2026): no model may be used unless it is in the inventory (para 20); minimum fields para 21; decommissioned entries are kept (para 22). RBI RAAI Guidance, 2026 (10 Dec 2026, voluntary): AI inventory paras 106-107. tests/test_governance.py fails if the code uses a model, reader version or kill switch that is not here. Roles, tiers and dates are Demo Bank's (a fictional bank); in this portfolio one person builds and owns everything, so independence is stated as a finding, not claimed.",
+  "as_of": "2026-12-18",
+  "components": [
+    {
+      "id": "model_reader",
+      "name": "Salary-slip model reader",
+      "status": "off by default",
+      "is_model": true,
+      "model_basis": "Generative AI turning an image into values (para 7(3)); chatbots and similar AI are models (Illustration 4)",
+      "kind": "generative AI, image to five fields, structured output",
+      "source": "third-party",
+      "engine": "Anthropic Claude Haiku 5.5 (claude-haiku-5-5)",
+      "version": "slip-v1",
+      "code": [
+        "precheck/readers.py",
+        "precheck/slip_text.py"
+      ],
+      "purpose": "Propose five fields from a salary slip (employer, pay month, net pay, gross pay, date of joining) for the officer to confirm",
+      "not_for": "Deciding income or eligibility; any value entering the loan file without the officer's confirmation",
+      "autonomy": "proposes only; the officer accepts or corrects every field (ADR-009)",
+      "tier": "medium",
+      "tier_basis": "Feeds net income, which drives FOIR (material); third-party generative model; reduced by the officer confirming every field and by the reader being off by default",
+      "roles": {
+        "owner": "Anurag",
+        "developer": "Anurag (with Claude)",
+        "validator": null,
+        "approver": null
+      },
+      "switch": "model_reader",
+      "switch_note": "KILL_SWITCH_MODEL_READER or KILL_SWITCH, as a variable or a file; read before each call",
+      "fallback": "The slip is kept with the reason; the officer types the five fields",
+      "personal_data_out": "The whole image, name and PAN included, goes to the model provider; synthetic slips only",
+      "upstream": [],
+      "downstream": [
+        "precheck_engine"
+      ],
+      "commissioned": "2026-12-17",
+      "next_review": "2027-12-17",
+      "validation": [
+        {
+          "what": "30 synthetic slips x 3 runs",
+          "result": "450/450 values right, same every run",
+          "ref": "slips/RESULTS.md"
+        },
+        {
+          "what": "18 held-out slips, 3 new layouts x 3 runs",
+          "result": "270/270 values right",
+          "ref": "slips/RESULTS.md"
+        }
+      ],
+      "findings": [
+        "No independent validation: tested by its developer (para 7(8), 28)",
+        "No approver: generative AI is approved by the MRMC (para 12); none exists for Demo Bank",
+        "Synthetic slips only; accuracy on real slips unknown",
+        "Personal data in the image reaches a third party; no redaction before the model (RAAI 154, 157)"
+      ]
+    },
+    {
+      "id": "itr_reader",
+      "name": "ITR model reader",
+      "status": "off by default",
+      "is_model": true,
+      "model_basis": "Generative AI turning an image into values (para 7(3))",
+      "kind": "generative AI, image to five fields, structured output",
+      "source": "third-party",
+      "engine": "Anthropic Claude Haiku 5.5 (claude-haiku-5-5)",
+      "version": "itr-v1",
+      "code": [
+        "precheck/readers.py",
+        "precheck/slip_text.py"
+      ],
+      "purpose": "Propose five fields from an ITR (assessment year, form, gross total income, total income, filing date) for the officer to confirm",
+      "not_for": "Deciding income or eligibility; reading anything but synthetic returns",
+      "autonomy": "proposes only; the officer accepts or corrects every field (ADR-013)",
+      "tier": "medium",
+      "tier_basis": "Feeds total income and years of ITR for self-employed applicants (material); third-party generative model; officer confirms every field",
+      "roles": {
+        "owner": "Anurag",
+        "developer": "Anurag (with Claude)",
+        "validator": null,
+        "approver": null
+      },
+      "switch": "model_reader",
+      "switch_note": "Shares the slip reader's switch: stopping one stops both (own switch in S2)",
+      "fallback": "The return is kept with the reason; the officer types the five fields",
+      "personal_data_out": "The whole image, name and PAN included, goes to the model provider; synthetic returns only",
+      "upstream": [],
+      "downstream": [
+        "precheck_engine"
+      ],
+      "commissioned": "2026-12-18",
+      "next_review": "2027-12-18",
+      "validation": [
+        {
+          "what": "15 synthetic returns x 3 runs",
+          "result": "225/225 values right, same every run",
+          "ref": "itr/recorded_model.json"
+        }
+      ],
+      "findings": [
+        "No independent validation: tested by its developer (para 7(8), 28)",
+        "No approver: generative AI is approved by the MRMC (para 12)",
+        "Cannot be stopped without also stopping the slip reader",
+        "No held-out layouts yet, unlike the slip reader (para 49(4))",
+        "Personal data in the image reaches a third party; no redaction before the model"
+      ]
+    },
+    {
+      "id": "ocr_reader",
+      "name": "Salary-slip OCR reader",
+      "status": "off by default",
+      "is_model": true,
+      "model_basis": "Tesseract's recogniser is an LSTM network (ML) under fixed layout rules; the ML part makes it a model (para 7(3)) - Claude's reading, to confirm",
+      "kind": "open-source OCR (ML) + in-house layout rules",
+      "source": "open-source",
+      "engine": "Tesseract OCR (LSTM) on the officer's machine",
+      "version": "ocr-v1",
+      "code": [
+        "precheck/slip_ocr.py",
+        "precheck/slip_text.py"
+      ],
+      "purpose": "Propose the same five slip fields without sending the image outside the bank",
+      "not_for": "ITRs (design decision, 10 Dec); any value entering the file unconfirmed",
+      "autonomy": "proposes only; the officer accepts or corrects every field",
+      "tier": "low",
+      "tier_basis": "Runs in-house, never wrong on 48 slips (blank when unsure), officer confirms every field",
+      "roles": {
+        "owner": "Anurag",
+        "developer": "Anurag (with Claude)",
+        "validator": null,
+        "approver": null
+      },
+      "switch": "ocr_reader",
+      "switch_note": "KILL_SWITCH_OCR_READER or KILL_SWITCH",
+      "fallback": "The officer types the five fields",
+      "personal_data_out": "None: runs on the machine",
+      "upstream": [],
+      "downstream": [
+        "precheck_engine"
+      ],
+      "commissioned": "2026-12-17",
+      "next_review": "2027-12-17",
+      "validation": [
+        {
+          "what": "30 slips the rules were written on",
+          "result": "143/150 = 95.3%, 0 wrong, 7 blank",
+          "ref": "slips/RESULTS.md"
+        },
+        {
+          "what": "18 held-out slips, rules frozen first",
+          "result": "38/90 = 42.2%, 0 wrong, 52 blank",
+          "ref": "slips/RESULTS.md"
+        }
+      ],
+      "findings": [
+        "No independent validation: the same author drew the held-out slips and wrote the rules",
+        "Generalises poorly to new layouts (42.2% on held-out, para 49(4)); safe only because unsure means blank",
+        "No approver: medium- and low-risk approvals are delegated by the MRMC (para 12); none named for Demo Bank"
+      ]
+    },
+    {
+      "id": "judgement_checks",
+      "name": "Judgement checks through 1A /v1/answer",
+      "status": "active",
+      "is_model": true,
+      "model_basis": "Generative AI answering a question about the officer's notes (para 7(3))",
+      "kind": "generative AI over retrieved policy, called through 1A",
+      "source": "other service (1A)",
+      "engine": "1A bank-policy-qa /v1/answer (Claude Haiku 5.5 by default)",
+      "version": null,
+      "code": [
+        "precheck/judge.py",
+        "precheck/onea.py"
+      ],
+      "purpose": "Say whether the masked officer's notes show a use or property a rule excludes (DB-HL-001/002, DB-LAP-001/015)",
+      "not_for": "Passing a check on doubt: anything but a clear, cited 'No' goes back to the officer",
+      "autonomy": "can fail or pass one check; doubt, refusal or no citation = officer to confirm (ADR-005)",
+      "tier": "medium",
+      "tier_basis": "Can pass a check without the officer; limited to four rules, needs a cited, unhedged answer",
+      "roles": {
+        "owner": "Anurag",
+        "developer": "Anurag (with Claude)",
+        "validator": null,
+        "approver": null
+      },
+      "switch": null,
+      "switch_note": "Only 1A's own KILL_SWITCH (in 1A's folder) stops it today; this service has no switch of its own (S2)",
+      "fallback": "needs_judgement: the file becomes Query with an officer-to-confirm item",
+      "personal_data_out": "Masked notes only (masking runs first and fails closed)",
+      "upstream": [
+        "masking"
+      ],
+      "downstream": [
+        "precheck_engine"
+      ],
+      "commissioned": "2026-11-29",
+      "next_review": "2027-11-29",
+      "validation": [
+        {
+          "what": "Golden gate (recorded answers)",
+          "result": "59/59 files; missed 0, wrongly passed 0",
+          "ref": "README.md"
+        }
+      ],
+      "findings": [
+        "No switch in this service (RAAI 162-164)",
+        "No independent validation (para 7(8), 28)",
+        "No approver: generative AI is approved by the MRMC (para 12)"
+      ]
+    },
+    {
+      "id": "masking",
+      "name": "Masking of the officer's notes through 1A /v1/mask",
+      "status": "active",
+      "is_model": true,
+      "model_basis": "Presidio patterns plus spaCy NER (a statistical model) for names (para 7(3)) - Claude's reading, to confirm",
+      "kind": "pattern rules + statistical NER, called through 1A",
+      "source": "other service (1A)",
+      "engine": "1A bank-policy-qa /v1/mask (Presidio + spaCy en_core_web_lg)",
+      "version": null,
+      "code": [
+        "precheck/flow.py",
+        "precheck/onea.py"
+      ],
+      "purpose": "Remove personal data from the officer's notes before they reach a model or the checkpoint file",
+      "not_for": "Images (slip and ITR images are not masked)",
+      "autonomy": "automatic; fails closed (MaskUnavailable: the notes go nowhere)",
+      "tier": "high",
+      "tier_basis": "A miss sends personal data to a third-party model (DPDP Act 2023; RAAI 154); runs with no human check",
+      "roles": {
+        "owner": "Anurag",
+        "developer": "Anurag (with Claude)",
+        "validator": null,
+        "approver": null
+      },
+      "switch": null,
+      "switch_note": "Stopping it stops the notes going anywhere (fails closed); 1A's KILL_SWITCH covers 1A's models - not checked for /v1/mask",
+      "fallback": "Fails closed: no judgement check runs; the officer confirms those rules",
+      "personal_data_out": "None itself; it is the control on what leaves",
+      "upstream": [],
+      "downstream": [
+        "judgement_checks"
+      ],
+      "commissioned": "2026-11-29",
+      "next_review": "2027-11-29",
+      "validation": [
+        {
+          "what": "1A's masking tests",
+          "result": "kept in 1A, not re-run here",
+          "ref": "https://github.com/anuragthakur73/bank-policy-qa"
+        }
+      ],
+      "findings": [
+        "Recall on real officer notes never measured (para 49(6))",
+        "No independent validation (para 7(8), 28)",
+        "Whether 1A's KILL_SWITCH stops /v1/mask is not checked",
+        "No approver: high-risk models are approved by the MRMC (para 12)"
+      ]
+    },
+    {
+      "id": "bureau",
+      "name": "Mock credit bureau",
+      "status": "active",
+      "is_model": false,
+      "model_basis": "Returns fixed synthetic reports; no estimation. A real bureau score is a credit information company's model, used here only as an input",
+      "kind": "synthetic data source",
+      "source": "in-house",
+      "engine": "precheck/mock_bureau.json",
+      "version": null,
+      "code": [
+        "precheck/bureau.py"
+      ],
+      "purpose": "Give the officer a score and open loans to decide one by one",
+      "not_for": "Real bureau pulls or real identifiers",
+      "autonomy": "none: every open loan is decided by the officer (ADR-012)",
+      "tier": null,
+      "materiality": "material",
+      "tier_basis": "Fills score and EMIs that drive the score check and FOIR",
+      "roles": {
+        "owner": "Anurag",
+        "developer": "Anurag (with Claude)",
+        "validator": null,
+        "approver": null
+      },
+      "switch": "bureau",
+      "switch_note": "KILL_SWITCH_BUREAU or KILL_SWITCH",
+      "fallback": "The officer types the score and EMIs from the bureau report",
+      "personal_data_out": "None",
+      "upstream": [],
+      "downstream": [
+        "precheck_engine"
+      ],
+      "commissioned": "2026-12-17",
+      "next_review": "2027-12-17",
+      "validation": [
+        {
+          "what": "Golden F36 filled from the bureau vs typed",
+          "result": "same report",
+          "ref": "tests/test_bureau.py"
+        }
+      ],
+      "findings": []
+    },
+    {
+      "id": "precheck_engine",
+      "name": "Pre-check engine (1B rules)",
+      "status": "active",
+      "is_model": false,
+      "model_basis": "Fixed criteria (age, income, FOIR, score); RBI Illustration 3: a loan eligibility tool on fixed criteria is not a model. Material, so governed (para 7(3))",
+      "kind": "deterministic rules over Demo Bank policy versions",
+      "source": "in-house",
+      "engine": "precheck/engine.py + rules_snapshot (1A /v1/rules)",
+      "version": null,
+      "code": [
+        "precheck/engine.py",
+        "precheck/rules.py",
+        "precheck/completeness.py"
+      ],
+      "purpose": "Say what is missing or outside policy before the file is submitted",
+      "not_for": "A credit decision, sanction recommendation or approval prediction (design section 11)",
+      "autonomy": "reports only; the officer decides what to do",
+      "tier": null,
+      "materiality": "material",
+      "tier_basis": "It is the gate before submission",
+      "roles": {
+        "owner": "Anurag",
+        "developer": "Anurag (with Claude)",
+        "validator": null,
+        "approver": "Anurag (golden files, reviewed_by)"
+      },
+      "switch": null,
+      "switch_note": "Not a model; switching it off means the officer checks by hand, as today",
+      "fallback": "Manual check by the officer",
+      "personal_data_out": "None",
+      "upstream": [
+        "model_reader",
+        "itr_reader",
+        "ocr_reader",
+        "bureau",
+        "judgement_checks"
+      ],
+      "downstream": [
+        "options_search"
+      ],
+      "commissioned": "2026-11-28",
+      "next_review": "2027-11-28",
+      "validation": [
+        {
+          "what": "Golden gate",
+          "result": "59/59; missed 0, wrongly passed 0",
+          "ref": "README.md"
+        },
+        {
+          "what": "Banker set",
+          "result": "701/701",
+          "ref": "banker/README.md"
+        },
+        {
+          "what": "Officer re-test (3 officers)",
+          "result": "see discovery notes",
+          "ref": "docs/discovery/officer-retest-2026-12-09.md"
+        }
+      ],
+      "findings": [
+        "Golden files reviewed by the same person who wrote the rules"
+      ]
+    },
+    {
+      "id": "options_search",
+      "name": "Options search",
+      "status": "active",
+      "is_model": false,
+      "model_basis": "Searches fixed changes (tenure, amount, closing a loan) and re-runs the rules; no estimation",
+      "kind": "deterministic search",
+      "source": "in-house",
+      "engine": "precheck/options.py",
+      "version": null,
+      "code": [
+        "precheck/options.py"
+      ],
+      "purpose": "Show at most three changes that would make the file pass",
+      "not_for": "Advice to the customer; any change made without the officer",
+      "autonomy": "suggests only",
+      "tier": null,
+      "materiality": "not material",
+      "tier_basis": "Every option is re-checked by the engine before it is shown",
+      "roles": {
+        "owner": "Anurag",
+        "developer": "Anurag (with Claude)",
+        "validator": null,
+        "approver": null
+      },
+      "switch": null,
+      "switch_note": "Not a model",
+      "fallback": "No options shown",
+      "personal_data_out": "None",
+      "upstream": [
+        "precheck_engine"
+      ],
+      "downstream": [],
+      "commissioned": "2026-12-04",
+      "next_review": "2027-12-04",
+      "validation": [
+        {
+          "what": "Golden gate",
+          "result": "options that fail when re-checked: see README",
+          "ref": "README.md"
+        }
+      ],
+      "findings": []
+    }
+  ]
+}
