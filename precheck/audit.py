@@ -93,7 +93,10 @@ def view(app: A.Application) -> dict:
         "retention": {"images_kept": sum(d.image_deleted_at is None for d in app.documents),
                       "images_deleted": sum(d.image_deleted_at is not None for d in app.documents),
                       "images_due_for_deletion_on": (due.isoformat() if (due := retention.due_on(app)) else None),
-                      "rule": "deleted 30 days after the application is closed; untouched for 90 days counts as withdrawn"},
+                      "notes_kept": A.has_notes(app),
+                      "notes_due_for_clearing_on": (nd.isoformat() if (nd := retention.notes_due_on(app)) else None),
+                      "rule": "images deleted and notes cleared 30 days after the application is closed; untouched for "
+                              "90 days counts as withdrawn"},
         "facts": facts(app),
         "readers": reader_counts([app]), "readers_note": AUTOMATION_BIAS,
         "precheck": None if pc is None else {

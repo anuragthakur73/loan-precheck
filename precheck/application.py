@@ -63,7 +63,8 @@ class Event(_Strict):
     at: datetime.datetime
     kind: Literal["created", "file_updated", "state_changed", "precheck_paused", "precheck_recorded",
                   "document_added", "document_confirmed", "document_discarded", "month_counted", "month_not_counted", "facts_filled",
-                  "bureau_pulled", "bureau_confirmed", "bureau_discarded", "switched_off", "closed", "images_deleted"]
+                  "bureau_pulled", "bureau_confirmed", "bureau_discarded", "switched_off", "closed", "images_deleted",
+                  "notes_cleared"]
     by: Actor
     detail: dict[str, Any] = {}
 
@@ -515,6 +516,25 @@ def delete_images(app: Application, by: Actor = "system", at=None) -> Applicatio
                  {"documents": [d.id for d in todo], "cleared": list(D.CLEARED_WITH_IMAGE)},
                  documents=_docs_with(app, *[D.without_image(d, at) for d in todo]))
 
+NOTES_CLEARED = "(cleared by the retention rule)"      # the notes, once cleared; a closed file is never checked again
+
+def has_notes(app: Application) -> bool:
+    n = app.loan_file.get("notes")
+    return bool(n and n.strip() and n != NOTES_CLEARED)
+
+def clear_notes(app: Application, by: Actor = "system", at=None) -> Application:
+    """Clear the officer's notes with the images (Anurag, 19 Dec 2026): they are free text and may hold a name or an
+    address, stored as typed (masking applies only to what goes to a model). Kept: who wrote them and when (the fact's
+    source), the event, and the masked copy the pre-check worked from (what the model was shown, ADR-016)."""
+    at = at or _now()
+    if app.state != "closed":
+        raise Refused("notes are cleared only from a closed application")
+    if not has_notes(app):
+        raise Refused("no notes to clear")
+    lf = copy.deepcopy(app.loan_file)
+    lf["notes"] = NOTES_CLEARED
+    return _with(app, by, at, "notes_cleared", {"chars": len(app.loan_file["notes"])}, loan_file=lf)
+
 def record_pause(app: Application, run: str, questions: list[str], by: Actor = "officer", at=None) -> Application:
     """The pre-check stopped to ask the officer for missing facts (the LangGraph pause): remember the run."""
     at = at or _now()
@@ -549,7 +569,8 @@ class Store:
     save() refuses a record whose version is not the stored one + 1 (two officers editing at once)."""
     def __init__(self, path: str = ":memory:"):
         self._db = sqlite3.connect(path, check_same_thread=False)
-        self._lock = threading.Lock()
+        self._db.execute("PRAGMA secure_delete = ON")    # overwrite replaced text (cleared notes) instead of leaving it in
+        self._lock = threading.Lock()                     # free pages of the file (19 Dec 2026)
         self._db.execute("CREATE TABLE IF NOT EXISTS applications (id TEXT PRIMARY KEY, version INTEGER NOT NULL, "
                          "state TEXT NOT NULL, updated_at TEXT NOT NULL, doc TEXT NOT NULL)")
         self._db.commit()

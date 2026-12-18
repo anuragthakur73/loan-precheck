@@ -41,3 +41,15 @@ unless a law requires keeping it (erasure duties from 13 May 2027).
 - The audit view shows the officer as "officer": names come with authentication in Week 17. **Done (ADR-017):** with auth
   on, every event names its user; the retention job runs daily inside the hosted service.
 - Nothing here deletes the event log, the bureau report or the application itself; that is the bank's record-keeping policy.
+
+## Addendum, 19 Dec 2026: notes cleared with the images (Anurag)
+Found on the hosted service (Week 17): the officer's notes are stored in the application exactly as typed, a name or an
+address included. Masking (1A `/v1/mask`) applies only to what is sent to a model. **Decision (Anurag, 19 Dec): clear the
+notes on the same day as the images** (rule e in `precheck/retention.py`): 30 days after the application is closed, with
+or without documents. The notes become "(cleared by the retention rule)" and a `notes_cleared` event records the length
+only, never the text. Kept: who wrote them and when (the fact's source), and the masked copy the pre-check worked from
+(in its report and run record: what the model was shown). The store sets SQLite `secure_delete`, so the old text is
+overwritten in the database file, not left in a free page (tested: the bytes are gone). The audit view gives
+`notes_kept` and `notes_due_for_clearing_on`.
+Limits: before the 30 days the notes are stored as typed; masking can miss a name, so the masked copy may still hold one;
+image files are removed but the disk's blocks are not overwritten.

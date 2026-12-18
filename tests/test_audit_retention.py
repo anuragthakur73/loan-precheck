@@ -89,6 +89,7 @@ def test_the_audit_view_shows_the_precheck_and_every_event(env):
     assert [e["kind"] for e in v["events"]] == [e["kind"] for e in a["events"]]
     assert v["retention"] == {"images_kept": 3, "images_deleted": 0, "images_due_for_deletion_on":
                               str(retention.last_activity(A.Application.model_validate(a)) + 120 * DAY),
+                              "notes_kept": False, "notes_due_for_clearing_on": None,
                               "rule": v["retention"]["rule"]}
     assert S.PAN not in json.dumps(v) and S.EMPLOYEE not in json.dumps(v)
 

@@ -6,6 +6,8 @@
 #      deletes its own copy 30 days after submission. It is not the bank's record-keeping system.
 #   d. kept: confirmed figures, each image's SHA-256, who confirmed what and when. Cleared with the image: employer name and
 #      date of joining.
+#   e. the officer's notes are cleared on the same day (Anurag, 19 Dec 2026), with or without documents: free text, stored
+#      as typed. Kept: who wrote them and when, and the masked copy the pre-check used.
 # Basis: DPDP Act 2023 s.8(7), erase once the purpose is served (erasure duties from 13 May 2027). Not known: whether a slip is
 # a record the PMLA rules keep for 10 years, and the bank's own retention period for loan documents (ADR-016, gaps).
 #
@@ -28,13 +30,23 @@ def plan(app: A.Application, today: datetime.date) -> list[str]:
         steps.append("withdraw")
         closed_on = today
     left = any(d.image_deleted_at is None for d in app.documents)
-    if closed_on and left and today >= closed_on + datetime.timedelta(days=KEEP_DAYS):
+    due = closed_on and today >= closed_on + datetime.timedelta(days=KEEP_DAYS)
+    if due and left:
         steps.append("delete_images")
+    if due and A.has_notes(app):
+        steps.append("clear_notes")
     return steps
 
 def due_on(app: A.Application) -> datetime.date | None:
     """When the images go (for the audit view); None if nothing is left to delete."""
     if not any(d.image_deleted_at is None for d in app.documents):
+        return None
+    start = app.closed_at.date() if app.closed_at else last_activity(app) + datetime.timedelta(days=INACTIVE_DAYS)
+    return start + datetime.timedelta(days=KEEP_DAYS)
+
+def notes_due_on(app: A.Application) -> datetime.date | None:
+    """When the notes are cleared (for the audit view); None if there are none left."""
+    if not A.has_notes(app):
         return None
     start = app.closed_at.date() if app.closed_at else last_activity(app) + datetime.timedelta(days=INACTIVE_DAYS)
     return start + datetime.timedelta(days=KEEP_DAYS)
@@ -61,13 +73,15 @@ def run(store: A.Store, images, today: datetime.date, dry_run: bool = False, now
                 if d.image_deleted_at is None:
                     images.drop(app.application_id, d.sha256)
             new = A.delete_images(new, by="system", at=now)
+        if "clear_notes" in steps:
+            new = A.clear_notes(new, by="system", at=now)
         store.save(new, app.version)
     return done
 
 if __name__ == "__main__":
     import os, pathlib
     from precheck.api import DB, IMAGES, Images
-    ap = argparse.ArgumentParser(description="Delete document images under the retention rules (ADR-016).")
+    ap = argparse.ArgumentParser(description="Delete document images and clear notes under the retention rules (ADR-016).")
     ap.add_argument("--db", default=os.environ.get("LOANPRECHECK_DB", str(DB)))
     ap.add_argument("--images", default=os.environ.get("LOANPRECHECK_IMAGES", str(IMAGES)))
     ap.add_argument("--today", type=datetime.date.fromisoformat, default=datetime.date.today())

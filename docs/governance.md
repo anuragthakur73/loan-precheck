@@ -46,7 +46,7 @@ Status: **met** (built and tested here), **partial** (built, with a stated limit
 | Automation bias | 57 | — | Kept / changed per reader, read beside measured accuracy | `/governance/readers` | partial: measured, no action threshold |
 | Reviewer expertise | 58 | — | — | — | **gap**: officer training is the bank's |
 | Consumer harm, grievance, disclosure | 24, 55 | 149–152 | An officer's tool, not customer-facing; never predicts the credit decision | design section 11 | not applicable as built |
-| Personal data | — | 77, 154, 157 | Notes masked before any model (fails closed); identity fields refused; images deleted 30 days after closing; model readers off by default | `tests/test_audit_retention.py`, `tests/test_graph.py` | partial: slip and ITR images go whole to the model provider when its reader is on |
+| Personal data | — | 77, 154, 157 | Notes masked before any model (fails closed); identity fields refused; images deleted and notes cleared 30 days after closing (stored notes overwritten on disk); model readers off by default | `tests/test_audit_retention.py`, `tests/test_graph.py` | partial: slip and ITR images go whole to the model provider when its reader is on |
 | Incident response | — | 168–170 | Switches stop a component; refusals are events | — | **gap**: no detection, escalation or root-cause process |
 
 ## The gaps, in one place
