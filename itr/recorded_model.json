@@ -1,0 +1,668 @@
+{
+ "source": "live: claude-haiku-5-5, recorded 2026-12-18 on Windows",
+ "model": "claude-haiku-5-5",
+ "prompt_version": "itr-v1",
+ "repeat": 3,
+ "reads": {
+  "a53c5a5fba37ad094c1e999caabc14064d6f61c3eb153c51fd1c55972ae8678a": [
+   {
+    "image": "img/I01-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-3",
+     "gross_total_income": "13,90,000",
+     "total_income": "12,40,000",
+     "filed_on": "24-Oct-2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 8007
+   },
+   {
+    "image": "img/I01-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-3",
+     "gross_total_income": "13,90,000",
+     "total_income": "12,40,000",
+     "filed_on": "24-Oct-2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 1116
+   },
+   {
+    "image": "img/I01-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-3",
+     "gross_total_income": "13,90,000",
+     "total_income": "12,40,000",
+     "filed_on": "24-Oct-2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 1214
+   }
+  ],
+  "ba7bd47f7d0907f343de0840ad9d97d711aa5f68637e97e32cd048b94dfc852c": [
+   {
+    "image": "img/I01-2026-27.png",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "14,60,000",
+     "total_income": "13,10,000",
+     "filed_on": "30-Sep-2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 1189
+   },
+   {
+    "image": "img/I01-2026-27.png",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "14,60,000",
+     "total_income": "13,10,000",
+     "filed_on": "30-Sep-2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 954
+   },
+   {
+    "image": "img/I01-2026-27.png",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "14,60,000",
+     "total_income": "13,10,000",
+     "filed_on": "30-Sep-2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 952
+   }
+  ],
+  "47139d5d87babae0f11409cf003f3be5761ac75dd7b0b6df5c9c9e79baf17875": [
+   {
+    "image": "img/I02-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-4",
+     "gross_total_income": "7,70,000",
+     "total_income": "6,20,000",
+     "filed_on": "18/07/2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 978
+   },
+   {
+    "image": "img/I02-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-4",
+     "gross_total_income": "7,70,000",
+     "total_income": "6,20,000",
+     "filed_on": "18/07/2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 976
+   },
+   {
+    "image": "img/I02-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-4",
+     "gross_total_income": "7,70,000",
+     "total_income": "6,20,000",
+     "filed_on": "18/07/2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 802
+   }
+  ],
+  "20e518f13828c3636508e587b1d2ed3e3e868478ed4cef70f42153cc11076d40": [
+   {
+    "image": "img/I02-2026-27.png",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-4",
+     "gross_total_income": "8,35,000",
+     "total_income": "6,85,000",
+     "filed_on": "22/07/2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 1104
+   },
+   {
+    "image": "img/I02-2026-27.png",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-4",
+     "gross_total_income": "8,35,000",
+     "total_income": "6,85,000",
+     "filed_on": "22/07/2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 891
+   },
+   {
+    "image": "img/I02-2026-27.png",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-4",
+     "gross_total_income": "8,35,000",
+     "total_income": "6,85,000",
+     "filed_on": "22/07/2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 820
+   }
+  ],
+  "43148b0c30ab3b586dc07460441b17c336fff2c87680f30a525d21f0ae3f73e5": [
+   {
+    "image": "img/I03-2025-26.jpg",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-3",
+     "gross_total_income": "1050000",
+     "total_income": "900000",
+     "filed_on": "12.09.2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 62,
+    "ms": 1361
+   },
+   {
+    "image": "img/I03-2025-26.jpg",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-3",
+     "gross_total_income": "1050000",
+     "total_income": "900000",
+     "filed_on": "12.09.2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 62,
+    "ms": 796
+   },
+   {
+    "image": "img/I03-2025-26.jpg",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-3",
+     "gross_total_income": "1050000",
+     "total_income": "900000",
+     "filed_on": "12.09.2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 62,
+    "ms": 812
+   }
+  ],
+  "c0096de6d262410677ad916aa24fb3b16b4e297d3a94270693c749e282b780ae": [
+   {
+    "image": "img/I03-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "1600000",
+     "total_income": "1450000",
+     "filed_on": "28.09.2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 63,
+    "ms": 1084
+   },
+   {
+    "image": "img/I03-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "1600000",
+     "total_income": "1450000",
+     "filed_on": "28.09.2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 63,
+    "ms": 981
+   },
+   {
+    "image": "img/I03-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "1600000",
+     "total_income": "1450000",
+     "filed_on": "28.09.2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 63,
+    "ms": 771
+   }
+  ],
+  "913ac105443cf9b4410bf630f1bcb6eee905d8dfcc7526d4d040c307b1621298": [
+   {
+    "image": "img/I04-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-4",
+     "gross_total_income": "5,40,000",
+     "total_income": "4,80,000",
+     "filed_on": "30-Jul-2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 1168
+   },
+   {
+    "image": "img/I04-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-4",
+     "gross_total_income": "5,40,000",
+     "total_income": "4,80,000",
+     "filed_on": "30-Jul-2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 790
+   },
+   {
+    "image": "img/I04-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-4",
+     "gross_total_income": "5,40,000",
+     "total_income": "4,80,000",
+     "filed_on": "30-Jul-2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 1209
+   }
+  ],
+  "d6bf7ae95c0b48ce65a0afb3710d9bbe68d58c4b757e7b5ef247bf8fb493643a": [
+   {
+    "image": "img/I05-2024-25.jpg",
+    "printed": {
+     "assessment_year": "2024-25",
+     "itr_form": "ITR-3",
+     "gross_total_income": "9,80,000",
+     "total_income": "8,30,000",
+     "filed_on": "29/10/2024"
+    },
+    "error": null,
+    "tokens_in": 1410,
+    "tokens_out": 67,
+    "ms": 1054
+   },
+   {
+    "image": "img/I05-2024-25.jpg",
+    "printed": {
+     "assessment_year": "2024-25",
+     "itr_form": "ITR-3",
+     "gross_total_income": "9,80,000",
+     "total_income": "8,30,000",
+     "filed_on": "29/10/2024"
+    },
+    "error": null,
+    "tokens_in": 1410,
+    "tokens_out": 67,
+    "ms": 887
+   },
+   {
+    "image": "img/I05-2024-25.jpg",
+    "printed": {
+     "assessment_year": "2024-25",
+     "itr_form": "ITR-3",
+     "gross_total_income": "9,80,000",
+     "total_income": "8,30,000",
+     "filed_on": "29/10/2024"
+    },
+    "error": null,
+    "tokens_in": 1410,
+    "tokens_out": 67,
+    "ms": 840
+   }
+  ],
+  "6adda5f04cd53233c2112a103a8d793be04bc9379361f4e3734e95c6fdaad497": [
+   {
+    "image": "img/I05-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "11,20,000",
+     "total_income": "9,70,000",
+     "filed_on": "30/10/2026"
+    },
+    "error": null,
+    "tokens_in": 1410,
+    "tokens_out": 67,
+    "ms": 810
+   },
+   {
+    "image": "img/I05-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "11,20,000",
+     "total_income": "9,70,000",
+     "filed_on": "30/10/2026"
+    },
+    "error": null,
+    "tokens_in": 1410,
+    "tokens_out": 67,
+    "ms": 1059
+   },
+   {
+    "image": "img/I05-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "11,20,000",
+     "total_income": "9,70,000",
+     "filed_on": "30/10/2026"
+    },
+    "error": null,
+    "tokens_in": 1410,
+    "tokens_out": 67,
+    "ms": 954
+   }
+  ],
+  "0f58cde966f14fccbcfdaa09a225d9cfbf6f63080d2f77af83c0b5ccfc9167a5": [
+   {
+    "image": "img/I06-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-1",
+     "gross_total_income": "880000",
+     "total_income": "730000",
+     "filed_on": "25.07.2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 61,
+    "ms": 973
+   },
+   {
+    "image": "img/I06-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-1",
+     "gross_total_income": "880000",
+     "total_income": "730000",
+     "filed_on": "25.07.2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 61,
+    "ms": 829
+   },
+   {
+    "image": "img/I06-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-1",
+     "gross_total_income": "880000",
+     "total_income": "730000",
+     "filed_on": "25.07.2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 61,
+    "ms": 768
+   }
+  ],
+  "5c48cea306a722444b58e0ceb97e48202fc75f2c69ee260aab3c092d8da2a964": [
+   {
+    "image": "img/I06-2026-27.png",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-1",
+     "gross_total_income": "910000",
+     "total_income": "760000",
+     "filed_on": "28.07.2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 61,
+    "ms": 978
+   },
+   {
+    "image": "img/I06-2026-27.png",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-1",
+     "gross_total_income": "910000",
+     "total_income": "760000",
+     "filed_on": "28.07.2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 61,
+    "ms": 1003
+   },
+   {
+    "image": "img/I06-2026-27.png",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-1",
+     "gross_total_income": "910000",
+     "total_income": "760000",
+     "filed_on": "28.07.2026"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 61,
+    "ms": 731
+   }
+  ],
+  "a9c876e43358b0556c2290d49ee0cb86ae22c6f68ca16491806a297cc9d598cc": [
+   {
+    "image": "img/I07-2024-25.png",
+    "printed": {
+     "assessment_year": "2024-25",
+     "itr_form": "ITR-4",
+     "gross_total_income": "6,60,000",
+     "total_income": "5,90,000",
+     "filed_on": "26-Jul-2024"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 983
+   },
+   {
+    "image": "img/I07-2024-25.png",
+    "printed": {
+     "assessment_year": "2024-25",
+     "itr_form": "ITR-4",
+     "gross_total_income": "6,60,000",
+     "total_income": "5,90,000",
+     "filed_on": "26-Jul-2024"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 895
+   },
+   {
+    "image": "img/I07-2024-25.png",
+    "printed": {
+     "assessment_year": "2024-25",
+     "itr_form": "ITR-4",
+     "gross_total_income": "6,60,000",
+     "total_income": "5,90,000",
+     "filed_on": "26-Jul-2024"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 829
+   }
+  ],
+  "6d94c2a0d8e0e54b6dc4718f878a2dfbc79c69087fffe501e1518141f1a6b7d0": [
+   {
+    "image": "img/I07-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-4",
+     "gross_total_income": "7,00,000",
+     "total_income": "6,30,000",
+     "filed_on": "29-Jul-2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 1075
+   },
+   {
+    "image": "img/I07-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-4",
+     "gross_total_income": "7,00,000",
+     "total_income": "6,30,000",
+     "filed_on": "29-Jul-2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 792
+   },
+   {
+    "image": "img/I07-2025-26.png",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-4",
+     "gross_total_income": "7,00,000",
+     "total_income": "6,30,000",
+     "filed_on": "29-Jul-2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 69,
+    "ms": 760
+   }
+  ],
+  "3b35f404f8c8a45a3dff0c05f7c116541ad48d9a6d18ef72efd6a6a203c36f80": [
+   {
+    "image": "img/I08-2025-26.jpg",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-3",
+     "gross_total_income": "12,10,000",
+     "total_income": "10,60,000",
+     "filed_on": "30/10/2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 1201
+   },
+   {
+    "image": "img/I08-2025-26.jpg",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-3",
+     "gross_total_income": "12,10,000",
+     "total_income": "10,60,000",
+     "filed_on": "30/10/2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 847
+   },
+   {
+    "image": "img/I08-2025-26.jpg",
+    "printed": {
+     "assessment_year": "2025-26",
+     "itr_form": "ITR-3",
+     "gross_total_income": "12,10,000",
+     "total_income": "10,60,000",
+     "filed_on": "30/10/2025"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 1054
+   }
+  ],
+  "14380d09d9fecbf8c6190d4c3f4037d35aaa90ecd5b4bbdbec830ede179b729c": [
+   {
+    "image": "img/I08-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "12,65,000",
+     "total_income": "11,15,000",
+     "filed_on": "05/01/2027"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 1229
+   },
+   {
+    "image": "img/I08-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "12,65,000",
+     "total_income": "11,15,000",
+     "filed_on": "05/01/2027"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 1014
+   },
+   {
+    "image": "img/I08-2026-27.jpg",
+    "printed": {
+     "assessment_year": "2026-27",
+     "itr_form": "ITR-3",
+     "gross_total_income": "12,65,000",
+     "total_income": "11,15,000",
+     "filed_on": "05/01/2027"
+    },
+    "error": null,
+    "tokens_in": 2208,
+    "tokens_out": 67,
+    "ms": 861
+   }
+  ]
+ }
+}
