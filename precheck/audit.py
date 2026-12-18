@@ -1,6 +1,6 @@
 # The audit view (Week 16 S3, ADR-016): for one application, where every fact on file came from, what each reader proposed and
 # what the officer confirmed, which switches were off, what the pre-check said, when the images go, and the event log.
-# Design v0.3 section 8; RBI MRM guidance (final, 3 Dec 2026) paras 34, 52: decisions traceable and auditable; para 57:
+# Design v0.3 section 8; RBI MRM guidance (final, 3 Dec 2026) para 34 (decision records), 52 (traceability); para 57:
 # automation bias, so each reader's proposals are counted as accepted or corrected by the officer.
 # Built from the application record alone: nothing here calls a model, and nothing here changes the record.
 import re

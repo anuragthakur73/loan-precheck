@@ -9,7 +9,7 @@ from scripts import build_reports
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 README = (ROOT / "README.md").read_text(encoding="utf-8")
-DOCS = ["README.md", "golden/README.md", "banker/README.md", "docs/reports/index.md", "docs/case-study.md", "docs/governance/inventory.md"]
+DOCS = ["README.md", "golden/README.md", "banker/README.md", "docs/reports/index.md", "docs/case-study.md", "docs/governance/inventory.md", "docs/governance.md"]
 
 @pytest.mark.parametrize("doc", DOCS)
 def test_relative_links_resolve(doc):

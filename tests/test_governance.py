@@ -108,3 +108,28 @@ def test_the_inventory_carries_no_customer_identity():
     text = json.dumps(INV)
     assert not re.search(r"\b[A-Z]{5}\d{4}[A-Z]\b", text)              # PAN
     assert not re.search(r"\b\d{4}\s?\d{4}\s?\d{4}\b", text)           # Aadhaar-like
+
+# --- Week 16 S4: the RBI mapping page keeps up with the inventory ------------------------------------------------------
+MAPPING = (G.ROOT / "docs" / "governance.md").read_text(encoding="utf-8")
+
+def test_the_mapping_names_every_inventory_component():
+    for c in INV["components"]:
+        assert f"`{c['id']}`" in MAPPING, c["id"]
+
+def test_the_mapping_calls_the_mrm_guidance_final_and_raai_voluntary():
+    assert "**Final**, 3 Dec 2026" in MAPPING and "**Voluntary** (para 4)" in MAPPING
+    assert "draft guidance" not in MAPPING.lower()
+
+def test_every_status_in_the_mapping_is_one_of_four():
+    import re
+    rows = [r for r in MAPPING.split("## Control by control")[1].split("## The gaps")[0].splitlines()
+            if r.startswith("| ") and not r.startswith("| Control") and not r.startswith("|---")]
+    assert len(rows) >= 20
+    for r in rows:
+        status = r.rstrip(" |").rsplit("|", 1)[1].strip()
+        assert re.match(r"^(met|partial|\*\*gap\*\*|not applicable)", status), r
+
+def test_every_gap_in_the_table_is_a_finding_or_listed_below():
+    gaps = MAPPING.split("## The gaps, in one place")[1]
+    for word in ("independent validation", "bias", "third-party model", "prompt-injection", "incident", "switch", "PMLA"):
+        assert word in gaps, word

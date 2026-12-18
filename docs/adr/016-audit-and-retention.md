@@ -5,8 +5,8 @@ Date: 18 Dec 2026 · Status: proposed (Week 16 S3) · Builds on ADR-008, ADR-009
 ## Context
 Design v0.3 section 8: every component gets an audit trail. The event log has held every change since Week 14, but nothing
 answered "where did this figure come from?" in one place. Slip and ITR images were kept for ever; the application had no end
-state, so no clock could start. RBI's MRM guidance (final, 3 Dec 2026) asks for traceable, auditable decisions (paras 34, 52)
-and names automation bias (para 57). The DPDP Act 2023, s.8(7), asks for personal data to be erased once its purpose is served,
+state, so no clock could start. RBI's MRM guidance (final, 3 Dec 2026) asks for recorded decisions (para 34) and traceable AI (para 52)
+and names automation bias (para 57); change logs and versions are para 40. The DPDP Act 2023, s.8(7), asks for personal data to be erased once its purpose is served,
 unless a law requires keeping it (erasure duties from 13 May 2027).
 
 ## Decision

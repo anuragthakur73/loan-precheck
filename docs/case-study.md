@@ -156,7 +156,8 @@ pass or fail.
 
 **Project 2 started before these results (12 Dec 2026).** It grows this into a loan origination flow: an application
 with states, salary slips and ITRs read into the file with the officer confirming every field, a mock credit bureau,
-and governance mapped to RBI's model-risk guidance (final since 3 Dec 2026) and its AI guidance (RAAI, 10 Dec 2026). It was first planned to start only after A1 and A2; it
+and governance mapped to RBI's model-risk guidance (final since 3 Dec 2026) and its AI guidance (RAAI, 10 Dec 2026):
+[control by control, with the gaps a one-person project can't close](governance.md). It was first planned to start only after A1 and A2; it
 started earlier as a portfolio build, because the skills it needs are worth building whatever the officers say. A1 and
 A2 now decide only whether this becomes a pilot. If A1 fails, Project 2 rests on a premise officers did not back, and
 this page will say so. The pre-check as it stood before Project 2 is tagged
