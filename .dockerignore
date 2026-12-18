@@ -11,3 +11,6 @@ tests
 .env
 KILL_SWITCH*
 *.patch
+*.xlsx
+Officer re-test pack*
+*.mp4
