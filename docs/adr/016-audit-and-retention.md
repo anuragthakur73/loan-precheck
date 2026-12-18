@@ -1,6 +1,6 @@
 # ADR-016: The audit view, closing an application, and deleting document images (Project 2)
 
-Date: 18 Dec 2026 · Status: proposed (Week 16 S3) · Builds on ADR-008, ADR-009, ADR-012, ADR-014, ADR-015
+Date: 18 Dec 2026 · Status: accepted (Anurag, 18 Dec 2026; Week 16 S3) · Builds on ADR-008, ADR-009, ADR-012, ADR-014, ADR-015
 
 ## Context
 Design v0.3 section 8: every component gets an audit trail. The event log has held every change since Week 14, but nothing
@@ -34,7 +34,8 @@ unless a law requires keeping it (erasure duties from 13 May 2027).
 - **Gaps, stated rather than guessed:** whether a salary slip in a loan file is a record the PMLA rules keep for 10 years (RBI's
   2009 circulars: 10 years from the end of the relationship), and the bank's own retention period for loan documents. A real
   bank's compliance team sets both; the 30 days here assume the bank's loan system holds the record copy.
-- "Untouched for 90 days" applies to every open state, not only draft: Claude's reading of decision 3a, to confirm.
+- "Untouched for 90 days" applies to every open state, not only draft (a file left at ready_to_submit is abandoned too):
+  confirmed by Anurag, 18 Dec 2026.
 - A run stamps the closing at the day it runs; with a daily job, at most a day after the 90 days.
 - After deletion the reader counts no longer include employer and joining date for that document (the readers' values are gone).
 - The audit view shows the officer as "officer": names come with authentication in Week 17.

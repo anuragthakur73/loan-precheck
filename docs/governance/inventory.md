@@ -57,7 +57,7 @@ Purpose: Propose five fields from an ITR (assessment year, form, gross total inc
 
 ### Salary-slip OCR reader (`ocr_reader`)
 
-Why a model: Tesseract's recogniser is an LSTM network (ML) under fixed layout rules; the ML part makes it a model (para 7(3)) - Claude's reading, to confirm.
+Why a model: Tesseract's recogniser is an LSTM network (ML) under fixed layout rules; the ML part makes it a model (para 7(3)); confirmed by Anurag, 18 Dec 2026.
 
 Purpose: Propose the same five slip fields without sending the image outside the bank. Not for: ITRs (design decision, 10 Dec); any value entering the file unconfirmed.
 
@@ -79,7 +79,7 @@ Purpose: Say whether the masked officer's notes show a use or property a rule ex
 
 ### Masking of the officer's notes through 1A /v1/mask (`masking`)
 
-Why a model: Presidio patterns plus spaCy NER (a statistical model) for names (para 7(3)) - Claude's reading, to confirm.
+Why a model: Presidio patterns plus spaCy NER (a statistical model) for names (para 7(3)); confirmed by Anurag, 18 Dec 2026.
 
 Purpose: Remove personal data from the officer's notes before they reach a model or the checkpoint file. Not for: Images (slip and ITR images are not masked).
 

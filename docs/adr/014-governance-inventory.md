@@ -1,6 +1,6 @@
 # ADR-014: A component inventory, checked against the code (Project 2)
 
-Date: 18 Dec 2026 · Status: proposed (Week 16 S1) · Builds on ADR-005, ADR-009 to ADR-013
+Date: 18 Dec 2026 · Status: accepted (Anurag, 18 Dec 2026; Week 16 S1) · Builds on ADR-005, ADR-009 to ADR-013
 
 ## Context
 Design v0.3, section 8: in Week 16 every component gets an owner, a kill switch and an audit trail, mapped to RBI guidance
@@ -18,7 +18,7 @@ governance. Its Illustration 3 is a loan eligibility tool on fixed criteria - no
    106-107 (autonomy, model and provider). `docs/governance/inventory.md` is generated from it.
 2. **Model or not, with the reason written down.** The two model readers, the OCR reader (Tesseract's LSTM), 1A's answer and 1A's
    masking (spaCy NER) are models; 1B's engine and options search are not (Illustration 3), the engine is recorded as material.
-   Calling OCR and masking models is Claude's reading of para 7(3), to confirm.
+   Calling OCR and masking models is this project's reading of para 7(3), confirmed by Anurag on 18 Dec 2026.
 3. **Checked like code** (`precheck/governance.py`, `tests/test_governance.py`): the build fails if a module calls a model API,
    Tesseract or 1A without being listed (para 20: no model used unless inventoried), if a reader's prompt or rules version or its
    model differs from the entry, if a kill switch is read in code but not recorded (or the reverse), or if an entry breaks para 7,

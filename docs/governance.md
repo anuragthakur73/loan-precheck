@@ -14,7 +14,7 @@ Paragraph numbers below were checked against both texts on 18 Dec 2026. "Para" m
 The final MRM guidance excludes deterministic rule systems from "model" but still expects governance for material ones (para
 7(3)); its Illustration 3 is a loan eligibility tool on fixed criteria: not a model. So the **pre-check engine and options search
 are not models**, and the **two model readers, the OCR reader and 1A's answer and masking are**. Calling OCR (Tesseract's LSTM)
-and masking (spaCy NER) models is this project's reading. The full list, with tiers, owners, switches and findings:
+and masking (spaCy NER) models is this project's reading, confirmed by Anurag (18 Dec 2026). The full list, with tiers, owners, switches and findings:
 [component inventory](governance/inventory.md) (`model_reader`, `itr_reader`, `ocr_reader`, `judgement_checks`, `masking`,
 `bureau`, `precheck_engine`, `options_search`).
 
@@ -25,7 +25,7 @@ Status: **met** (built and tested here), **partial** (built, with a stated limit
 |---|---|---|---|---|---|
 | Inventory; no model used unless listed | 20, 21 | 106–107 | `governance/inventory.json`; the build fails if code calls a model, reader version or switch not listed ([ADR-014](adr/014-governance-inventory.md)) | `tests/test_governance.py` | met |
 | Decommissioned models kept | 22 | — | `status: decommissioned` allowed; none yet | — | partial (unused) |
-| Model or not, and why | 7(3), Illus. 3–4 | — | `model_basis` per entry | inventory page | met (two readings to confirm) |
+| Model or not, and why | 7(3), Illus. 3–4 | — | `model_basis` per entry | inventory page | met |
 | Risk tiering | 17–19 | 35–39 | High / medium / low per model, materiality for non-models; next review within a year | `tests/test_governance.py` | partial: set by the owner, no annual review run yet |
 | Owner, developer, validator, approver | 7(4)–(8), 15 | — | Owner and developer named; validator and approver empty, each with a finding | inventory page | **gap**: one person builds everything; no independent validator |
 | Board policy; MRMC approves generative AI | 8, 10, 12 | 18–21 | — | — | **gap**: needs a bank |

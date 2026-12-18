@@ -1,6 +1,6 @@
 # Retention of document images (Week 16 S3, ADR-016). Rules approved by Anurag, 18 Dec 2026 (Week 16 decision 3):
 #   a. the clock starts when the application is closed: submitted, declined or withdrawn. An application nobody has touched
-#      for 90 days counts as withdrawn: this job closes it (by "system").
+#      for 90 days, in any open state, counts as withdrawn: this job closes it (by "system"). Any open state: confirmed 18 Dec.
 #   b. images are deleted 30 days after the clock starts.
 #   c. a submitted file's images went with it to the bank's loan system, whose retention policy governs there; this service
 #      deletes its own copy 30 days after submission. It is not the bank's record-keeping system.
