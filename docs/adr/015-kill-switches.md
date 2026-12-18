@@ -1,6 +1,6 @@
 # ADR-015: A kill switch for each model, each with a tested fallback (Project 2)
 
-Date: 18 Dec 2026 · Status: proposed (Week 16 S2) · Builds on ADR-005, ADR-010 to ADR-014
+Date: 18 Dec 2026 · Status: accepted (Anurag, 18 Dec 2026; Week 16 S2) · Builds on ADR-005, ADR-010 to ADR-014
 
 ## Context
 ADR-014's inventory showed two models that couldn't be stopped on their own: the ITR reader shared the slip reader's switch, and
