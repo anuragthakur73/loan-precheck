@@ -91,7 +91,8 @@ def test_co_applicant_details():
     assert {"applicants[1].relationship", "applicants[1].co_owner"} <= set(ids(f))
     silent = lf(HL_BASE, applicants=HL_BASE["applicants"] + [{**co, "income_counted": False, "net_monthly_income": None,
                                                              "relationship": "spouse", "co_owner": True}])
-    assert ids(silent) == []                            # income not used -> income not asked
+    assert ids(silent) == ["applicants[1].credit_score"]   # income not used -> income not asked; the score always is
+                                                        # (Anurag, 18 Dec 2026: same score rule for every applicant)
 
 def test_car_needs_the_tcs_and_warranty_lines():
     f = lf(CAR_BASE, vehicle={"tcs": None, "extended_warranty": None})

@@ -21,6 +21,8 @@
   "guarantor": {"says": "own loan, and guarantor on someone else's", "score": 755, "accounts": [
     {"ref": "AC-CAR02", "kind": "car", "holder": "single", "status": "open", "emi": 8700, "outstanding": 205000},
     {"ref": "AC-BUS01", "kind": "business", "holder": "guarantor", "status": "open", "emi": 31000, "outstanding": 1480000}]},
+  "guarantor_overdue": {"says": "guarantor on a loan the borrower is not paying", "score": 735, "accounts": [
+    {"ref": "AC-BUS02", "kind": "business", "holder": "guarantor", "status": "open", "emi": 27000, "outstanding": 1120000, "days_past_due": 62}]},
   "joint_husband": {"says": "joint home loan with the spouse (joint_wife), and a car loan", "score": 772, "accounts": [
     {"ref": "AC-JNT01", "kind": "home", "holder": "joint", "status": "open", "emi": 18000, "outstanding": 1650000},
     {"ref": "AC-CAR03", "kind": "car", "holder": "single", "status": "open", "emi": 9000, "outstanding": 240000}]},

@@ -46,14 +46,14 @@ def two(a=None):
 
 # ------------------------------------------------------------------ the mock
 def test_every_case_is_valid_invented_and_repeats():
-    assert len(CASES) == 10
+    assert len(CASES) == 11
     for name in CASES:
         r = BUREAU.pull("A-00000001", 0, AS_ON, name)
         assert r == BUREAU.pull("A-00000002", 1, AS_ON, name) and r.source == "mock"
     keys = {k for c in CASES.values() for x in c["accounts"] for k in x}
     assert not keys & IDENTITY_KEYS
     assert BUREAU.pull("A-00000001", 0, AS_ON) == BUREAU.pull("A-00000001", 0, AS_ON)
-    assert len({BUREAU.pull(f"A-{i:08d}", 0, AS_ON).case for i in range(200)}) == 10
+    assert len({BUREAU.pull(f"A-{i:08d}", 0, AS_ON).case for i in range(200)}) == 11
 
 # ------------------------------------------------------------------ nothing before the officer decides
 def test_a_pulled_report_changes_nothing_and_holds_up_the_precheck():
@@ -80,7 +80,8 @@ def test_a_report_pulled_after_ready_still_stops_the_precheck_being_recorded():
     ("emi_missing", yes("AC-EDU01", EDU01=7400), 765, [("education", 7400)], 0),
     ("overdue", yes("AC-PER02"), 655, [("personal", 9500)], 0),
     ("reported_twice", [*yes("AC-HOM02"), no("AC-HOM01", "reported_twice")], 748, [("home", 24500)], 0),
-    ("guarantor", yes("AC-CAR02", "AC-BUS01"), 755, [("car", 8700), ("business", 31000)], 0),
+    ("guarantor", yes("AC-CAR02"), 755, [("car", 8700)], 0),                     # guarantee paid on time: not asked, not counted
+    ("guarantor_overdue", yes("AC-BUS02"), 735, [("business", 27000)], 0),        # overdue: his EMI
 ])
 def test_each_confirmed_emi_appears_once(case, decisions, score, loans, cards):
     a = A.confirm_bureau(pull(app(), case), 0, decisions, at=T0)
@@ -164,6 +165,16 @@ def test_a_loan_left_out_is_recorded_with_its_reason(why, purpose):
     a = A.confirm_bureau(pull(app(purpose=purpose), "two_loans"), 0, [*yes("AC-CAR01"), no("AC-PER01", why)], at=T0)
     assert who(a)["existing_emis"] == 12000 and a.events[-1].detail["left_out"] == {"AC-PER01": why}
 
+def test_a_guarantee_paid_on_time_is_not_a_decision_and_cannot_be_counted():
+    a = pull(app(), "guarantor")
+    assert A.bureau_summary(a, 0).to_decide == ["AC-CAR02"]
+    with pytest.raises(A.ApplicationError, match="not an open loan"):
+        A.confirm_bureau(a, 0, yes("AC-CAR02", "AC-BUS01"), at=T0)
+
+def test_an_overdue_guarantee_must_be_decided():
+    with pytest.raises(A.ApplicationError, match="no decision on: AC-BUS02"):
+        A.confirm_bureau(pull(app(), "guarantor_overdue"), 0, [], at=T0)
+
 # ------------------------------------------------------------------ a joint loan on both reports
 def couple():
     a = pull(pull(app(co=True), "joint_husband", 0), "joint_wife", 1)
@@ -234,7 +245,7 @@ def test_an_application_saved_before_this_week_still_loads():
 
 # ------------------------------------------------------------------ what the officer is told
 @pytest.mark.parametrize("case,codes", [("clean", []), ("two_loans", []), ("emi_missing", ["emi_missing"]), ("overdue", ["overdue"]),
-                                        ("reported_twice", ["maybe_twice"]), ("guarantor", ["guarantor"]), ("joint_husband", ["joint"])])
+                                        ("reported_twice", ["maybe_twice"]), ("guarantor", ["guarantee"]), ("guarantor_overdue", ["overdue", "guarantor"]), ("joint_husband", ["joint"])])
 def test_notices(case, codes):
     s = A.bureau_summary(pull(app(), case), 0)
     assert [n.code for n in s.notices] == codes and s.confirmed is False

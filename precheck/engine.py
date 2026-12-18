@@ -292,7 +292,7 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
     out["DB-HL-004"] = _age_check("DB-HL-004", f, P, years)
     out["DB-HL-005"] = _income_check("DB-HL-005", a, P("DB-HL-005"))
 
-    out["DB-HL-007"] = _score("DB-HL-007", a.credit_score, P("DB-HL-007"))
+    out["DB-HL-007"] = _scores("DB-HL-007", f, P("DB-HL-007"))
 
     p = P("DB-HL-008")                                       # amount
     if L.amount is None:
@@ -444,6 +444,22 @@ def hl_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
                                  dev_key="residual_life_years")
     return out
 
+def _scores(rid, f, p) -> "Check":
+    """Every applicant's score against the minimum (Anurag, 18 Dec 2026: a co-applicant meets the same rule as the primary).
+    The worst decides: a fail no deviation can cover, then the lowest score, then a missing score, then no credit history.
+    When all pass, the primary's score is shown, as before."""
+    order = ("fail", "pending", "needs_judgement", "pass")
+    worst, who = None, None
+    for i, a in enumerate(f.applicants):
+        c = _score(rid, a.credit_score, p)
+        key = (order.index(c.status) - (c.status == "fail" and c.dev_key is None), -(c.excess or 0), i)
+        if worst is None or key < worst[0]:
+            worst, who = (key, c), a
+    c = worst[1]
+    if who.role != "primary" and c.status != "pass":
+        c.note = (f"co-applicant ({who.relationship or 'co-applicant'})" + (f": {c.note}" if c.note else ""))
+    return c
+
 def _score(rid, score, p):
     if score is None:
         return Check(rid, "pending")
@@ -524,7 +540,7 @@ def lap_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
     lo_t, hi_t = int(P("DB-LAP-009")["min_tenure_years"] * 12), int(P("DB-LAP-009")["max_tenure_years"] * 12)
     out["DB-LAP-003"] = _age_check("DB-LAP-003", f, P, years, min_tenure_months=lo_t)
     out["DB-LAP-004"] = _income_check("DB-LAP-004", a, P("DB-LAP-004"))
-    out["DB-LAP-005"] = _score("DB-LAP-005", a.credit_score, P("DB-LAP-005"))
+    out["DB-LAP-005"] = _scores("DB-LAP-005", f, P("DB-LAP-005"))
 
     p = P("DB-LAP-006")                                   # amount
     if L.amount is None:
@@ -663,7 +679,7 @@ def car_checks(f: LoanFile, pol: Policy) -> dict[str, Check]:
     else:
         out["DB-VL-004"] = Check("DB-VL-004", "pass", observed=annual, limit=s["min_net_annual_income"])
 
-    out["DB-VL-005"] = _score("DB-VL-005", a.credit_score, P("DB-VL-005"))
+    out["DB-VL-005"] = _scores("DB-VL-005", f, P("DB-VL-005"))
 
     p = P("DB-VL-006")
     inc = _income(f)

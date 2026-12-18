@@ -53,8 +53,14 @@ class Report(_Strict):
         return self
 
     def loans(self) -> list[Account]:
-        """The open loans: what the officer decides. Cards are counted by their outstanding instead."""
-        return [a for a in self.accounts if a.status == "open" and a.kind != "credit_card"]
+        """The open loans: what the officer decides. Cards are counted by their outstanding instead. A loan the customer only
+        guarantees is not his EMI while the borrower pays (Anurag, 18 Dec 2026); once it is overdue it is, like his own."""
+        return [a for a in self.accounts if a.status == "open" and a.kind != "credit_card"
+                and (a.holder != "guarantor" or a.days_past_due > 0)]
+
+    def guaranteed(self) -> list[Account]:
+        """Guarantees running normally: shown, not counted."""
+        return [a for a in self.accounts if a.status == "open" and a.holder == "guarantor" and a.days_past_due == 0]
 
     def cards(self) -> int:
         return sum(a.outstanding for a in self.accounts if a.status == "open" and a.kind == "credit_card")
@@ -179,10 +185,14 @@ def summarise(rec: Record, applicant: dict, as_on: datetime.date, co_applicants:
         if a.days_past_due:
             say("overdue", f"{what}: payment {a.days_past_due} days late. No pre-check rule covers this; credit will see it")
         if a.holder == "guarantor":
-            say("guarantor", f"{what}: the customer is guarantor, not borrower. Counted unless a reason applies")
+            say("guarantor", f"{what}: the customer is guarantor and the borrower is {a.days_past_due} days late, so it counts "
+                "as his EMI unless a reason applies")
         if a.holder == "joint":
             say("joint", f"{what}: held jointly. Count it once on this application" + ("" if co_applicants else
                 "; no co-applicant is on the file"))
+    for a in r.guaranteed():
+        say("guarantee", f"{a.ref} {a.kind.replace('_', ' ')} loan: the customer is guarantor; paid on time, so not counted "
+            f"(EMI {_rs(a.emi) if a.emi else 'not reported'})")
     pairs = [(a, b) for i, a in enumerate(loans) for b in loans[i + 1:] if a.kind == b.kind and a.emi and a.emi == b.emi]
     for a, b in pairs:
         say("maybe_twice", f"{a.ref} and {b.ref}: same kind, same EMI ({_rs(a.emi)}). One loan reported by two lenders?")

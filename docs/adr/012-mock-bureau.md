@@ -1,6 +1,6 @@
 # ADR-012: The mock credit bureau and the officer's decision on each loan (Project 2)
 
-Date: 17 Dec 2026 · Status: proposed (Week 15 S4) · Builds on ADR-008, ADR-009
+Date: 17 Dec 2026 · Status: accepted (Week 15 S4; banker decisions 18 Dec 2026, S4b) · Builds on ADR-008, ADR-009
 
 ## Context
 Score and existing EMIs are typed today. Project 2 takes them from a bureau report. The risk is not reading the report but
@@ -33,9 +33,16 @@ co-applicant's score: the pre-check tests the primary applicant's score only.**
 - `tests/test_bureau.py`; 40 planted faults each fail a test. Two design gaps were found that way: a typed loan
   could be dropped when the report did not show it, first by total, then by kind.
 
+## Banker decisions (Anurag, 18 Dec 2026; S4b)
+- **The five reasons and the 30 days are Demo Bank's**, as built.
+- **A guarantee is not the customer's EMI while the borrower pays.** It is shown, not asked about and not counted. Once the bureau
+  shows it overdue, it is a loan to decide like his own. (Mock case `guarantor_overdue` added.)
+- **A co-applicant's score meets the same rule as the primary's**, in all three products (1B's engine, `_scores`): below the
+  deviation floor declined, in the band a deviation (not for LAP), no credit history as the product allows. The worst score
+  decides; a co-applicant's score is now a pending item when missing. No golden or banker result changed: every co-applicant in
+  them already scores 700 or more.
+
 ## Limits and open questions
-- The 30 days and the five reasons are Claude's, not Demo Bank policy. To be reviewed by the banker, with: does a guarantor's EMI
-  count, and must a co-applicant's score meet the minimum?
 - The code can't see a closure letter or a dispute: those two reasons rest on the officer's word, and are in the event log.
 - A real bureau pull needs the customer's consent and leaves an enquiry on his record; the mock models neither (Week 16).
 - A figure the officer types over after confirming is recorded as typed, but nothing stops him. For the audit view (Week 16).

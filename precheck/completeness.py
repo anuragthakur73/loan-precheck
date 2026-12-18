@@ -66,6 +66,8 @@ def pending(f: LoanFile) -> list[Pending]:
                 if _missing(getattr(a, k)):
                     need(f"{p}.{k}", label, "credit_score" if k == "credit_score" else "obligations")
         else:
+            if _missing(a.credit_score):                 # Anurag, 18 Dec 2026: same score rule for every applicant
+                need(f"{p}.credit_score", "Co-applicant credit score", "credit_score")
             if _missing(a.relationship):
                 need(f"{p}.relationship", "Co-applicant relationship", "co")
             if f.product in (HL, LAP) and _missing(a.co_owner):
